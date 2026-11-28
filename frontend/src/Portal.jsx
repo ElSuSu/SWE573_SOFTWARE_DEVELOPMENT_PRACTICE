@@ -43,8 +43,8 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
           {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
           {(craft.attributes || []).length > 0 && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
           <DescriptionDetails value={craft.description} />
-          {craft.cultural_story && <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>}
         </>}
+        {craft.cultural_story && <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>}
         {craft.photographed_at && <p><strong>Photographed At:</strong> {craft.photographed_at}</p>}
         {craft.parts?.length > 0 && <section>
           <h3>Craft description by part</h3>

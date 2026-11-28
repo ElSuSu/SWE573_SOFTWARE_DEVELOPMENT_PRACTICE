@@ -243,10 +243,11 @@ def test_partial_draft_reopens_and_requires_completion_to_publish(client):
 def test_description_saved_on_craft_and_part(client):
     headers = auth(client)
     data = craft(client)
-    data['description'] = {'colors': ['Blue', 'White'], 'form': '3D'}
+    data['description'] = {'colors': ['Blue', 'White'], 'form': '3D', 'textures': ['Woven']}
     data['parts'] = [{'name': 'Border', 'description': {
         'measurements': {'width': 20, 'unit': 'mm'},
         'process_observation': 'The artisan tapped a tool against the wood.',
+        'tools': ['Chisel', 'Mallet'],
     }}]
     result = client.post('/api/v1/products', headers=headers, json=data)
     assert result.status_code == 201, result.text
@@ -259,6 +260,8 @@ def test_description_saved_on_craft_and_part(client):
     assert client.put(owner_path, headers=headers, json=data).status_code == 200
     public = client.get(f'/api/v1/products/{product_id}').json()
     assert public['description']['form'] == '3D'
+    assert public['description']['textures'] == ['Woven']
+    assert public['parts'][0]['description']['tools'] == ['Chisel', 'Mallet']
     assert public['parts'][0]['description']['process_observation'] == data['parts'][0]['description']['process_observation']
 
 

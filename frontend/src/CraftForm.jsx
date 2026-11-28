@@ -1,4 +1,4 @@
-import { DescriptionFields, MakingObservation, descriptionPayload } from './CraftDescription'
+import { DescriptionFields, MakingTools } from './CraftDescription'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
@@ -242,8 +242,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     setBusy(true)
     try {
       const payload = { ...value, status, description_mode: descriptionMode,
-        description: descriptionPayload(value.description),
-        parts: activeParts.map((part) => ({ ...part, description: descriptionPayload(part.description) })),
+        description: value.description,
+        parts: activeParts,
         location: {
         ...value.location, latitude: hasPoint ? Number(value.location.latitude) : null,
         longitude: hasPoint ? Number(value.location.longitude) : null,
@@ -353,13 +353,13 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                   <div className="craft-section-fields">
                     <button type="button" className="portal-text-button" disabled={busy}
                       onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
-                    <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
+                    <DescriptionFields choices={options.physical_options} value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
                     {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
                       <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
                         selected={part[selectionKeys[kind]]} busy={busy}
                         onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
                         onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
-                    <MakingObservation value={part.description} disabled={busy}
+                    <MakingTools choices={options.physical_options?.tools} value={part.description} disabled={busy}
                       onChange={(description) => updatePart(index, { description })} />
                     {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                       selected={part.attribute_option_ids} busy={busy}
@@ -374,7 +374,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           <details className="craft-section">
             <summary>Appearance and measurements</summary>
             <div className="craft-section-fields">
-              <DescriptionFields value={value.description} disabled={busy} onChange={(description) => update({ description })} />
+              <DescriptionFields choices={options.physical_options} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
               <h3>Product Type Attributes</h3>
               {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                 selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
@@ -398,17 +398,17 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                 onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
               <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
                 onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
-              <MakingObservation value={value.description} disabled={busy} onChange={(description) => update({ description })} />
+              <MakingTools choices={options.physical_options?.tools} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
             </div>
           </details>
+        </>}
           <details className="craft-section">
-            <summary>Cultural story *</summary>
+            <summary>Cultural story{descriptionMode === 'whole' ? ' *' : ''}</summary>
             <div className="craft-section-fields">
               <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
                 onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
             </div>
           </details>
-        </>}
         {error && <p role="alert" className="portal-error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <div className="portal-save-actions">

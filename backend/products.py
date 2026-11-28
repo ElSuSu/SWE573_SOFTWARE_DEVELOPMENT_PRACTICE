@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from .db import get_db, Database, Row
 from .auth import current_user
 from .catalog import serialize_product
+from .type_fields import PHYSICAL_OPTIONS
 
 router = APIRouter(prefix='/api/v1', tags=['Product Management'])
 
@@ -52,9 +53,18 @@ class Measurements(BaseModel):
 class Description(BaseModel):
     form: Literal['2D', '3D'] | None = None
     colors: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(default_factory=list, max_length=20)
+    textures: list[str] = Field(default_factory=list, max_length=10)
+    tools: list[str] = Field(default_factory=list, max_length=20)
     measurements: Measurements | None = None
     appearance: str = Field(default='', max_length=2000)
     process_observation: str = Field(default='', max_length=2000)
+
+    @field_validator('textures', 'tools')
+    @classmethod
+    def validate_physical_options(cls, values, info):
+        if len(values) != len(set(values)) or any(value not in PHYSICAL_OPTIONS[info.field_name] for value in values):
+            raise ValueError('Select distinct catalog options')
+        return values
 
 
 class Selections(BaseModel):
