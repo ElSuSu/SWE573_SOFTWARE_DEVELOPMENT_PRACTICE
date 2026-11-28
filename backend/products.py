@@ -108,6 +108,7 @@ def load_own(db:sqlite3.Connection,product_id:int,user_id:int):
 def serialize_own(row:sqlite3.Row,db:sqlite3.Connection):
     data=serialize_product(row,db)
     data['status']=row['status']
+    data['product_type_id']=row['product_type_id']
     data['material_ids']=[r['option_id'] for r in db.execute('''SELECT pc.option_id FROM product_choices pc
         JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.kind='material' ''',(row['id'],))]
     data['technique_ids']=[r['option_id'] for r in db.execute('''SELECT pc.option_id FROM product_choices pc
