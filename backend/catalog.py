@@ -48,7 +48,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
                           JOIN attribute_definitions d ON d.id=o.attribute_definition_id
                           WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
     owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
-    context = db.execute('SELECT photographed_at FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
+    context = db.execute('SELECT photographed_at,description_mode FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
     descriptions = {
         entry['position']: json.loads(entry['details'])
         for entry in db.execute('SELECT position, details FROM product_descriptions WHERE product_id=?', (row['id'],))
@@ -56,6 +56,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
     return {
         'description': descriptions.get(-1),
         'parts': serialize_parts(db, row['id'], include_part_ids, descriptions),
+        'description_mode': context['description_mode'] if context else None,
         'photographed_at': context['photographed_at'] if context else '',
         'id':row['id'], 'name':row['name'],
         'author':dict(owner) if owner else None,

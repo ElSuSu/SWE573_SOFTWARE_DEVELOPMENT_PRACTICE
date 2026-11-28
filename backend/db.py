@@ -101,7 +101,8 @@ CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
 CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,is_deleted,created_at);
 CREATE TABLE IF NOT EXISTS product_context (
  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
- photographed_at TEXT NOT NULL
+ photographed_at TEXT NOT NULL,
+ description_mode TEXT CHECK(description_mode IN ('whole', 'parts'))
 );
 CREATE TABLE IF NOT EXISTS product_parts (
  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -216,6 +217,9 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
         if option_cols and 'is_active' not in option_cols:
             db.execute('ALTER TABLE ' + table + ' ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1))')
     db.executescript(SCHEMA)
+    context_columns = {row['name'] for row in db.execute('PRAGMA table_info(product_context)')}
+    if 'description_mode' not in context_columns:
+        db.execute("ALTER TABLE product_context ADD COLUMN description_mode TEXT CHECK(description_mode IN ('whole', 'parts'))")
     if seed:
         seed_defaults(db)
     db.commit()

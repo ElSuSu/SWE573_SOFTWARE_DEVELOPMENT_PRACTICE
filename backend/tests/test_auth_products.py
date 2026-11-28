@@ -260,3 +260,23 @@ def test_description_saved_on_craft_and_part(client):
     public = client.get(f'/api/v1/products/{product_id}').json()
     assert public['description']['form'] == '3D'
     assert public['parts'][0]['description']['process_observation'] == data['parts'][0]['description']['process_observation']
+
+
+def test_part_mode_publishes_without_a_duplicate_whole_description(client):
+    headers = auth(client)
+    data = craft(client)
+    data.update(description_mode='parts', cultural_story='')
+    part = {key: data.pop(key) for key in ('material_ids', 'technique_ids', 'production_process_ids')}
+    created = client.post('/api/v1/products', headers=headers, json=data)
+    assert created.status_code == 201, created.text
+    product_id = created.json()['id']
+    path = f'/api/v1/users/me/products/{product_id}'
+    assert client.get(path, headers=headers).json()['description_mode'] == 'parts'
+    data['status'] = 'published'
+    assert client.put(path, headers=headers, json=data).status_code == 422
+    data['parts'] = [dict(part, name='Body'), {'name': 'Border', 'description': {'colors': ['Blue']}}]
+    assert client.put(path, headers=headers, json=data).status_code == 200
+    public = client.get(f'/api/v1/products/{product_id}').json()
+    assert public['description_mode'] == 'parts'
+    assert public['cultural_story'] == ''
+    assert [part['name'] for part in public['parts']] == ['Body', 'Border']
