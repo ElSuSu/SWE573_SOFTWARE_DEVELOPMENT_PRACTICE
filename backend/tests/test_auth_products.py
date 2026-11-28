@@ -17,7 +17,7 @@ def auth(c,username='alice',email='alice@example.com'):
 
 def craft(c,status='draft',kind=1):
     options=c.get('/api/v1/product-types').json()
-    assert len(options)==4
+    assert {item["name"] for item in options} >= {"Kilim", "Bowl", "Bag", "Necklace", "Chess Set"}
     db=open_db()
     ids={k:db.execute('SELECT id FROM choice_options WHERE kind=? AND (product_type_id=? OR product_type_id IS NULL) ORDER BY id LIMIT 1',(k,kind)).fetchone()['id'] for k in ('material','technique','process')}
     db.close()

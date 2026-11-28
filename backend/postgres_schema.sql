@@ -94,3 +94,28 @@ CREATE TABLE IF NOT EXISTS uploaded_images (
  filename TEXT PRIMARY KEY,
  data BYTEA NOT NULL CHECK(octet_length(data) BETWEEN 1 AND 5242880)
 );
+
+CREATE TABLE IF NOT EXISTS product_context (
+ product_id BIGINT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+ photographed_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS product_parts (
+ product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+ position INTEGER NOT NULL,
+ name TEXT NOT NULL,
+ PRIMARY KEY(product_id,position)
+);
+CREATE TABLE IF NOT EXISTS product_part_choices (
+ product_id BIGINT NOT NULL,
+ position INTEGER NOT NULL,
+ option_id BIGINT NOT NULL REFERENCES choice_options(id),
+ PRIMARY KEY(product_id,position,option_id),
+ FOREIGN KEY(product_id,position) REFERENCES product_parts(product_id,position) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS product_part_attributes (
+ product_id BIGINT NOT NULL,
+ position INTEGER NOT NULL,
+ option_id BIGINT NOT NULL REFERENCES attribute_options(id),
+ PRIMARY KEY(product_id,position,option_id),
+ FOREIGN KEY(product_id,position) REFERENCES product_parts(product_id,position) ON DELETE CASCADE
+);

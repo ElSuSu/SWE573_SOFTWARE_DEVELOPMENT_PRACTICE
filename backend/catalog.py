@@ -5,7 +5,37 @@ from .db import get_db, Database, Row
 
 router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
 
-def serialize_product(row: Row, db: Database) -> dict:
+def serialize_parts(db: Database, product_id: int, include_ids: bool) -> list[dict]:
+    parts = db.execute(
+        'SELECT position,name FROM product_parts WHERE product_id=? ORDER BY position', (product_id,)
+    ).fetchall()
+    result = []
+    for part in parts:
+        key = (product_id, part['position'])
+        choices = db.execute("""SELECT c.id,c.kind,c.label FROM product_part_choices pc
+            JOIN choice_options c ON c.id=pc.option_id
+            WHERE pc.product_id=? AND pc.position=? AND c.is_active=1 ORDER BY c.label""", key).fetchall()
+        attributes = db.execute("""SELECT o.id,d.name AS attribute,o.value FROM product_part_attributes pa
+            JOIN attribute_options o ON o.id=pa.option_id
+            JOIN attribute_definitions d ON d.id=o.attribute_definition_id
+            WHERE pa.product_id=? AND pa.position=? AND o.is_active=1 ORDER BY d.name,o.value""", key).fetchall()
+        data = {'name': part['name'], 'attributes': [
+            {'attribute': item['attribute'], 'value': item['value']} for item in attributes
+        ]}
+        for kind, labels, ids in (
+            ('material', 'materials', 'material_ids'), ('technique', 'techniques', 'technique_ids'),
+            ('process', 'production_process', 'production_process_ids'),
+        ):
+            data[labels] = [item['label'] for item in choices if item['kind'] == kind]
+            if include_ids:
+                data[ids] = [item['id'] for item in choices if item['kind'] == kind]
+        if include_ids:
+            data['attribute_option_ids'] = [item['id'] for item in attributes]
+        result.append(data)
+    return result
+
+
+def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False) -> dict:
     images = db.execute('''SELECT image_url,caption,source_name,source_url,is_cover
                            FROM product_images WHERE product_id=? ORDER BY sort_order,id''',
                         (row['id'],)).fetchall()
@@ -17,7 +47,10 @@ def serialize_product(row: Row, db: Database) -> dict:
                           JOIN attribute_definitions d ON d.id=o.attribute_definition_id
                           WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
     owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
+    context = db.execute('SELECT photographed_at FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
     return {
+        'parts': serialize_parts(db, row['id'], include_part_ids),
+        'photographed_at': context['photographed_at'] if context else '',
         'id':row['id'], 'name':row['name'],
         'author':dict(owner) if owner else None,
         'product_type':row['product_type'],
@@ -58,8 +91,14 @@ def list_products(
                WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
             OR EXISTS(SELECT 1 FROM product_attribute_selections pas
                JOIN attribute_options ao ON ao.id=pas.option_id
-               WHERE pas.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?))''')
-        params.extend([f'%{q.lower()}%']*6)
+               WHERE pas.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_parts pp WHERE pp.product_id=p.id AND LOWER(pp.name) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_part_choices pc JOIN choice_options c ON c.id=pc.option_id
+               WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_part_attributes pa JOIN attribute_options ao ON ao.id=pa.option_id
+               WHERE pa.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND LOWER(ctx.photographed_at) LIKE ?))''')
+        params.extend([f'%{q.lower()}%']*10)
     if product_type:
         filters.append('LOWER(pt.name)=LOWER(?)')
         params.append(product_type)
@@ -68,9 +107,11 @@ def list_products(
         params.append(f'%{location.lower()}%')
     for kind,value in [('material',material),('technique',technique)]:
         if value:
-            filters.append('''EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
-                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?))''')
-            params.extend([kind,value])
+            filters.append('''(EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
+                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?))
+                 OR EXISTS(SELECT 1 FROM product_part_choices pc JOIN choice_options c
+                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?)))''')
+            params.extend([kind,value,kind,value])
     order = 'p.created_at ASC,p.id ASC' if sort=='oldest' else 'p.created_at DESC,p.id DESC'
     if sort=='explore':
         order = '((CAST(p.id AS BIGINT) * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'

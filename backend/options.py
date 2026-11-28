@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from .auth import current_user
 from .db import get_db, Database
+from .type_fields import PART_ATTRIBUTES, PART_SUGGESTIONS
 
 router = APIRouter(prefix='/api/v1/product-types',tags=['Craft Options'])
 
@@ -46,7 +47,10 @@ def options(type_id:int,db:Annotated[Database,Depends(get_db)]):
     for definition in db.execute('SELECT id,name FROM attribute_definitions WHERE product_type_id=? ORDER BY name',(type_id,)).fetchall():
         options=[dict(r) for r in db.execute('SELECT id,value FROM attribute_options WHERE attribute_definition_id=? AND is_active=1 ORDER BY value',(definition['id'],))]
         attributes.append({'id':definition['id'],'name':definition['name'],'options':options})
-    return {'product_type_id':type_id,'choices':choices,'attributes':attributes}
+    name = db.execute('SELECT name FROM product_types WHERE id=?', (type_id,)).fetchone()['name']
+    return {'product_type_id':type_id,'choices':choices,'attributes':attributes,
+            'part_suggestions':PART_SUGGESTIONS.get(name, ()),
+            'part_attributes':PART_ATTRIBUTES.get(name, {})}
 
 @router.post('/{type_id}/attributes',status_code=201)
 def create_attribute(type_id:int,data:NewName,user:Annotated[dict,Depends(current_user)],

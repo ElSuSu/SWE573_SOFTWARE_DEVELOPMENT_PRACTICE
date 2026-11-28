@@ -64,7 +64,7 @@ def test_reported_attribute_option_is_hidden_not_deleted(client):
     assert public.status_code==200
     assert public.json()['attributes']==[]
     values=client.get('/api/v1/product-types/1/options').json()['attributes']
-    assert values[0]['options']==[]
+    assert all(option['id'] != option_id for attribute in values for option in attribute['options'])
     assert client.post(f'/api/v1/product-types/1/attributes/{attribute_id}/options',
                        json={'value':'diamond'},headers=bob).status_code==409
     db=open_db()

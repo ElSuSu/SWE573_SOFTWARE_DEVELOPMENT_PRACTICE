@@ -28,8 +28,8 @@ def test_type_scoped_shared_attribute(client):
     assert client.post(f'/api/v1/product-types/2/attributes/{aid}/options',json={'value':'wrong'},headers=token).status_code==404
     kilim_options=client.get('/api/v1/product-types/1/options').json()['attributes']
     bowl_options=client.get('/api/v1/product-types/2/options').json()['attributes']
-    assert kilim_options[0]['options'][0]['value']=='Diamond'
-    assert bowl_options[0]['options']==[]
+    assert any(option['value']=='Diamond' for attr in kilim_options for option in attr['options'])
+    assert all(option['value']!='Diamond' for attr in bowl_options for option in attr['options'])
 
 def test_choices_scoped_and_no_blank(client):
     token=authorized(client)

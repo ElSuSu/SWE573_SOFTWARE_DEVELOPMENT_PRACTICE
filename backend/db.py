@@ -7,6 +7,8 @@ from typing import Iterator
 import psycopg
 from psycopg.rows import dict_row
 
+from .type_fields import TYPE_FIELDS
+
 DEFAULT_DB = Path(__file__).resolve().parent / "indigenouscraft.db"
 
 SCHEMA = """
@@ -97,6 +99,31 @@ CREATE INDEX IF NOT EXISTS idx_reports_pending ON moderation_reports(status,crea
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
 CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,is_deleted,created_at);
+CREATE TABLE IF NOT EXISTS product_context (
+ product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+ photographed_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS product_parts (
+ product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+ position INTEGER NOT NULL,
+ name TEXT NOT NULL,
+ PRIMARY KEY(product_id,position)
+);
+CREATE TABLE IF NOT EXISTS product_part_choices (
+ product_id INTEGER NOT NULL,
+ position INTEGER NOT NULL,
+ option_id INTEGER NOT NULL REFERENCES choice_options(id),
+ PRIMARY KEY(product_id,position,option_id),
+ FOREIGN KEY(product_id,position) REFERENCES product_parts(product_id,position) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS product_part_attributes (
+ product_id INTEGER NOT NULL,
+ position INTEGER NOT NULL,
+ option_id INTEGER NOT NULL REFERENCES attribute_options(id),
+ PRIMARY KEY(product_id,position,option_id),
+ FOREIGN KEY(product_id,position) REFERENCES product_parts(product_id,position) ON DELETE CASCADE
+);
+
 """
 
 class PostgresConnection:
@@ -146,13 +173,12 @@ def initialize_postgres(url: str):
     try:
         create_postgres_schema(db)
         seed_defaults(db)
-        for table in ("product_types", "choice_options"):
-            db.execute(f"""
-                SELECT setval(pg_get_serial_sequence('{table}', 'id'),
+        db.execute("""
+                SELECT setval(pg_get_serial_sequence('product_types', 'id'),
                     GREATEST(COALESCE(MAX(id), 1),
-                        nextval(pg_get_serial_sequence('{table}', 'id'))))
-                FROM {table}
-            """)
+                        nextval(pg_get_serial_sequence('product_types', 'id'))))
+                FROM product_types
+        """)
         db.commit()
     finally:
         db.close()
@@ -193,6 +219,7 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
 def seed_defaults(db: Database):
     db.executemany("INSERT INTO product_types(id,name) VALUES(?,?) ON CONFLICT DO NOTHING",
                    ((1,"Kilim"),(2,"Bowl"),(3,"Bag"),(4,"Necklace")))
+    db.execute("INSERT INTO product_types(id,name) SELECT COALESCE(MAX(id), 0) + 1, 'Chess Set' FROM product_types WHERE 1=1 ON CONFLICT DO NOTHING")
     db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,?) ON CONFLICT DO NOTHING",(
         (1,'material','Wool'),(1,'material','Cotton'),
         (1,'technique','Weaving'),(2,'material','Clay'),
@@ -202,6 +229,27 @@ def seed_defaults(db: Database):
         (None,'process','Preparing Materials'),(None,'process','Assembly'),
         (None,'process','Finishing'),
     ))
+
+    for product_type, fields in TYPE_FIELDS.items():
+        type_id = db.execute("SELECT id FROM product_types WHERE name=?", (product_type,)).fetchone()["id"]
+        for name, values in fields.items():
+            db.execute("INSERT INTO attribute_definitions(product_type_id,name) VALUES(?,?) ON CONFLICT DO NOTHING",
+                       (type_id, name))
+            attribute_id = db.execute(
+                "SELECT id FROM attribute_definitions WHERE product_type_id=? AND LOWER(name)=LOWER(?)",
+                (type_id, name),
+            ).fetchone()["id"]
+            db.executemany("INSERT INTO attribute_options(attribute_definition_id,value) VALUES(?,?) ON CONFLICT DO NOTHING",
+                           [(attribute_id, value) for value in values])
+    chess = db.execute("SELECT id FROM product_types WHERE name='Chess Set'").fetchone()["id"]
+    db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,?) ON CONFLICT DO NOTHING", (
+        (chess, "material", "Wood"), (chess, "material", "Mother-of-pearl"),
+        (chess, "material", "Ceramic"), (chess, "material", "Unknown / Unverified"),
+        (chess, "technique", "Inlay"), (chess, "technique", "Carving"),
+        (chess, "technique", "Painting"), (chess, "technique", "Unknown / Unverified"),
+        (chess, "process", "Unknown / Unverified"),
+    ))
+
 
 def get_db() -> Iterator[Database]:
     db = open_db()

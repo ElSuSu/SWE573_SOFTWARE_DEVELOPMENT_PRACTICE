@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 
-function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy }) {
+function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy, required = false }) {
   const [custom, setCustom] = useState('')
   const [adding, setAdding] = useState(false)
   const available = choices.filter((item) => item.kind === kind)
@@ -14,7 +14,7 @@ function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy }) 
   }
   return (
     <fieldset className="portal-fieldset">
-      <legend>{title} *</legend>
+      <legend>{title}{required ? ' *' : ''}</legend>
       <div className="portal-checks">
         {available.map((item) => (
           <label key={item.id} className="portal-check">
@@ -35,11 +35,18 @@ function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy }) 
   )
 }
 
+const unknownOrigin = 'Unknown / Unverified'
+const selectionKeys = { material: 'material_ids', technique: 'technique_ids', process: 'production_process_ids' }
+const blankPart = (name) => ({
+  name, material_ids: [], technique_ids: [], production_process_ids: [], attribute_option_ids: [],
+})
+const toggle = (values, id) => values.includes(id) ? values.filter((item) => item !== id) : [...values, id]
+
 const blank = () => ({
   name: '', product_type_id: 1, cultural_story: '',
   location: { place_name: '', latitude: '', longitude: '' },
   images: [], material_ids: [], technique_ids: [], production_process_ids: [],
-  attribute_option_ids: [], status: 'draft', cover_index: 0,
+  attribute_option_ids: [], parts: [], photographed_at: '', status: 'draft', cover_index: 0,
 })
 
 export default function CraftForm({ token, types, initial, onSave, onCancel }) {
@@ -49,6 +56,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     cover_index: Math.max(0, initial.images?.findIndex((image) => image.is_cover) ?? 0),
   }) : blank())
   const [options, setOptions] = useState({ choices: [], attributes: [] })
+  const [partName, setPartName] = useState('')
+  const [customPart, setCustomPart] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -81,18 +90,43 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   }
 
   function setType(id) {
-    update({ product_type_id: Number(id), material_ids: [], technique_ids: [], production_process_ids: [], attribute_option_ids: [] })
+    if (value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return
+    setOptions({ choices: [], attributes: [] })
+    setPartName('')
+    setCustomPart('')
+    update({ product_type_id: Number(id), material_ids: [], technique_ids: [],
+      production_process_ids: [], attribute_option_ids: [], parts: [] })
   }
 
-  async function addChoice(kind, label) {
+  function updatePart(index, patch) {
+    update({ parts: value.parts.map((part, i) => i === index ? { ...part, ...patch } : part) })
+  }
+
+  function addPart() {
+    const name = (partName === 'custom' ? customPart : partName).trim().replace(/\s+/g, ' ')
+    if (!name) return
+    if (value.parts.some((part) => part.name.toLowerCase() === name.toLowerCase())) {
+      setError('This part is already included. Use a distinct name.')
+      return
+    }
+    update({ parts: [...value.parts, blankPart(name)] })
+    setPartName('')
+    setCustomPart('')
+    setError('')
+  }
+
+  async function addChoice(kind, label, partIndex = null) {
     setBusy(true); setError('')
     try {
       const created = await api('/api/v1/product-types/' + value.product_type_id + '/choices', {
         method: 'POST', token, body: { kind, name: label },
       })
       setOptions((before) => ({ ...before, choices: [...before.choices.filter((item) => item.id !== created.id), created] }))
-      const key = kind === 'material' ? 'material_ids' : kind === 'technique' ? 'technique_ids' : 'production_process_ids'
-      update({ [key]: [...new Set([...value[key], created.id])] })
+      const key = selectionKeys[kind]
+      const item = partIndex === null ? value : value.parts[partIndex]
+      const patch = { [key]: [...new Set([...item[key], created.id])] }
+      if (partIndex === null) update(patch)
+      else updatePart(partIndex, patch)
     } catch (failure) { setError(failure.message) }
     finally { setBusy(false) }
   }
@@ -112,7 +146,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     finally { setBusy(false) }
   }
 
-  async function addAttributeOption(attributeId, entered) {
+  async function addAttributeOption(attributeId, entered, partIndex = null) {
     setBusy(true); setError('')
     try {
       const option = await api('/api/v1/product-types/' + value.product_type_id + '/attributes/' + attributeId + '/options', {
@@ -121,7 +155,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
       setOptions((previous) => ({ ...previous, attributes: previous.attributes.map((a) =>
         a.id === attributeId ? { ...a, options: [...a.options.filter((o) => o.id !== option.id), option] } : a,
       ) }))
-      update({ attribute_option_ids: [...new Set([...value.attribute_option_ids, option.id])] })
+      const item = partIndex === null ? value : value.parts[partIndex]
+      const patch = { attribute_option_ids: [...new Set([...item.attribute_option_ids, option.id])] }
+      if (partIndex === null) update(patch)
+      else updatePart(partIndex, patch)
     } catch (failure) { setError(failure.message) }
     finally { setBusy(false) }
   }
@@ -176,14 +213,15 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   async function save(status) {
     setError(''); setNotice('')
     if (!value.name.trim() || !value.cultural_story.trim() || !value.location.place_name ||
-        value.location.latitude === '' || value.location.longitude === '' || !value.images.length ||
-        !value.material_ids.length || !value.technique_ids.length || !value.production_process_ids.length) {
+        (!originUnknown && (value.location.latitude === '' || value.location.longitude === '')) || !value.images.length ||
+        Object.values(selectionKeys).some((key) => ![value, ...value.parts].some((item) => item[key].length))) {
       setError('Complete all required fields before saving, including Drafts.'); return
     }
     setBusy(true)
     try {
       const payload = { ...value, status, location: {
-        ...value.location, latitude: Number(value.location.latitude), longitude: Number(value.location.longitude),
+        ...value.location, latitude: originUnknown ? null : Number(value.location.latitude),
+        longitude: originUnknown ? null : Number(value.location.longitude),
       }, images: value.images.map(({ image_url, caption, source_name, source_url }) => ({ image_url, caption, source_name, source_url })) }
       const path = initial ? '/api/v1/users/me/products/' + initial.id : '/api/v1/products'
       const result = await api(path, { method: initial ? 'PUT' : 'POST', token, body: payload })
@@ -195,7 +233,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
 
   const lat = Number(value.location.latitude)
   const lon = Number(value.location.longitude)
-  const hasPoint = value.location.place_name && value.location.latitude !== '' && value.location.longitude !== ''
+  const originUnknown = value.location.place_name === unknownOrigin
+  const hasPoint = !originUnknown && value.location.latitude != null && value.location.longitude != null && value.location.place_name && value.location.latitude !== '' && value.location.longitude !== ''
   const bbox = [lon - 0.06, lat - 0.04, lon + 0.06, lat + 0.04].join(',')
 
   return (
@@ -226,7 +265,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         </div>
         <h2>2. Craft Information *</h2>
         <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
-        <label>Product Type<select value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
+        <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
           {types.map((type) => <option value={type.id} key={type.id}>{type.name}</option>)}
         </select></label>
         <ChoiceGroup title="Materials" kind="material" choices={options.choices} selected={value.material_ids} busy={busy}
@@ -235,7 +274,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
         <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
           onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
-        <h3>Product-specific attributes</h3>
+        <h3>Product Type Attributes</h3>
         {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
           selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
             value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
@@ -247,10 +286,52 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             <button type="button" onClick={() => setAddingAttribute(false)}>Cancel</button>
           </div>
         )}
-        <h2>3. Cultural Origin *</h2>
+        <h3>Parts</h3>
+        <p className="portal-muted">Add parts when they have different materials, techniques or details. Required selections can describe the whole craft or its parts.</p>
+        {value.parts.map((part, index) => {
+          const namedAttributes = options.part_attributes?.[part.name]
+          const attributes = namedAttributes
+            ? options.attributes.filter((attribute) => namedAttributes.includes(attribute.name)
+              || !Object.values(options.part_attributes).flat().includes(attribute.name)
+              || attribute.options.some((option) => part.attribute_option_ids.includes(option.id)))
+            : options.attributes
+          return <fieldset className="portal-fieldset" key={part.name}>
+            <legend>{part.name}</legend>
+            <button type="button" className="portal-text-button" disabled={busy}
+              onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
+            {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
+              <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
+                selected={part[selectionKeys[kind]]} busy={busy}
+                onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
+                onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
+            {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+              selected={part.attribute_option_ids} busy={busy}
+              onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
+              onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
+          </fieldset>
+        })}
+        {value.parts.length < 20 && <div className="portal-inline">
+          <select aria-label="Part to add" value={partName} onChange={(event) => setPartName(event.target.value)}>
+            <option value="">Select a part</option>
+            {(options.part_suggestions || []).filter((name) => !value.parts.some((part) => part.name === name))
+              .map((name) => <option key={name} value={name}>{name}</option>)}
+            <option value="custom">Other / Add New</option>
+          </select>
+          {partName === 'custom' && <input aria-label="Part name" maxLength={80} value={customPart}
+            onChange={(event) => setCustomPart(event.target.value)} />}
+          <button type="button" disabled={busy || !partName || (partName === 'custom' && !customPart.trim())}
+            onClick={addPart}>Add Part</button>
+        </div>}
+        <h2>3. Location</h2>
+        <label>Photographed At<input maxLength={200} value={value.photographed_at || ''}
+          onChange={(event) => update({ photographed_at: event.target.value })} /></label>
+        <h3>Cultural Origin *</h3>
+        <label className="portal-check"><input type="checkbox" checked={originUnknown}
+          onChange={(event) => update({ location: { place_name: event.target.checked ? unknownOrigin : '',
+            latitude: '', longitude: '' } })} /> Origin is unverified</label>
         <div className="portal-inline"><input aria-label="Find location" placeholder="Search a town, region, or country" value={query}
-          onChange={(event) => setQuery(event.target.value)} /><button type="button" disabled={searching} onClick={lookUpPlace}>{searching ? 'Searching...' : 'Find location'}</button></div>
-        {placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button key={place.place_id} type="button"
+          onChange={(event) => setQuery(event.target.value)} /><button type="button" disabled={searching || originUnknown} onClick={lookUpPlace}>{searching ? 'Searching...' : 'Find location'}</button></div>
+        {!originUnknown && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button key={place.place_id} type="button"
           onClick={() => { update({ location: { place_name: place.display_name, latitude: Number(place.lat), longitude: Number(place.lon) } }); setPlaceResults([]) }}>
           {place.display_name}</button>)}</div>}
         <p className="portal-muted">Selected: {value.location.place_name || 'No location selected'}</p>

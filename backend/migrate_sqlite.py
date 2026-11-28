@@ -13,6 +13,7 @@ TABLES = (
     'users', 'sessions', 'password_reset_tokens', 'product_types', 'products',
     'bookmarks', 'product_images', 'attribute_definitions', 'attribute_options',
     'product_attribute_selections', 'choice_options', 'product_choices', 'moderation_reports',
+    'product_context', 'product_parts', 'product_part_choices', 'product_part_attributes',
 )
 
 

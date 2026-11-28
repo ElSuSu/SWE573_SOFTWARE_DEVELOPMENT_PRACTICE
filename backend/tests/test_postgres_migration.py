@@ -31,6 +31,11 @@ def test_postgres_import_and_restart(tmp_path, monkeypatch):
         image_url = upload.json()['image_url']
         data = craft(client, status='published')
         data['images'] = [{'image_url': image_url}]
+        data['photographed_at'] = 'Tashkent'
+        data['parts'] = [
+            {'name': 'Main textile', 'material_ids': data['material_ids']},
+            {'name': 'Fringe', 'technique_ids': data['technique_ids']},
+        ]
         product = client.post('/api/v1/products', headers=headers, json=data)
         assert product.status_code == 201
         product_id = product.json()['id']
@@ -50,6 +55,13 @@ def test_postgres_import_and_restart(tmp_path, monkeypatch):
         assert client.get(f'/api/v1/products/{product_id}').json() == original
         assert client.get('/api/v1/products', params={'material': 'wOOL', 'sort': 'explore'}).json() == [original]
         assert client.get(image_url).content == image
+        owner_product = client.get(f'/api/v1/users/me/products/{product_id}', headers=headers).json()
+        assert owner_product['parts'][0]['material_ids'] == data['material_ids']
+        assert original['parts'][0]['materials'] == ['Wool']
+        assert client.get('/api/v1/products', params={'q': 'Fringe'}).json() == [original]
+        assert client.get('/api/v1/products', params={'q': 'Tashkent'}).json() == [original]
+        assert client.put(f'/api/v1/users/me/products/{product_id}', headers=headers,
+                          json={**data, 'parts': [{'name': 'Fringe', 'material_ids': [999999]}]}).status_code == 422
         assert len(client.get('/api/v1/users/me/bookmarks', headers=headers).json()) == 1
         upload = client.post('/api/v1/images', headers=headers,
                              files={'file': ('new.png', image, 'image/png')})
