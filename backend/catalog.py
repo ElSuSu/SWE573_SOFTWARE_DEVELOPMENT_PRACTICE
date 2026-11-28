@@ -12,11 +12,11 @@ def serialize_product(row: sqlite3.Row, db: sqlite3.Connection) -> dict:
                         (row['id'],)).fetchall()
     choices = db.execute('''SELECT c.kind,c.label FROM product_choices pc
                             JOIN choice_options c ON c.id=pc.option_id
-                            WHERE pc.product_id=? ORDER BY c.kind,c.label''',(row['id'],)).fetchall()
+                            WHERE pc.product_id=? AND c.is_active=1 ORDER BY c.kind,c.label''',(row['id'],)).fetchall()
     attrs = db.execute('''SELECT d.name AS attribute,o.value FROM product_attribute_selections ps
                           JOIN attribute_options o ON o.id=ps.option_id
                           JOIN attribute_definitions d ON d.id=o.attribute_definition_id
-                          WHERE ps.product_id=? ORDER BY d.name,o.value''',(row['id'],)).fetchall()
+                          WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
     owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
     return {
         'id':row['id'], 'name':row['name'],
@@ -56,10 +56,10 @@ def list_products(
         filters.append('''(LOWER(p.name) LIKE ? OR LOWER(p.cultural_story) LIKE ?
             OR LOWER(p.origin_name) LIKE ? OR LOWER(pt.name) LIKE ?
             OR EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c ON c.id=pc.option_id
-               WHERE pc.product_id=p.id AND LOWER(c.label) LIKE ?)
+               WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
             OR EXISTS(SELECT 1 FROM product_attribute_selections pas
                JOIN attribute_options ao ON ao.id=pas.option_id
-               WHERE pas.product_id=p.id AND LOWER(ao.value) LIKE ?))''')
+               WHERE pas.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?))''')
         params.extend([f'%{q.lower()}%']*6)
     if product_type:
         filters.append('pt.name = ? COLLATE NOCASE')
@@ -70,7 +70,7 @@ def list_products(
     for kind,value in [('material',material),('technique',technique)]:
         if value:
             filters.append('''EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
-                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.kind=? AND c.label=? COLLATE NOCASE)''')
+                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND c.label=? COLLATE NOCASE)''')
             params.extend([kind,value])
     order = 'p.created_at ASC,p.id ASC' if sort=='oldest' else 'p.created_at DESC,p.id DESC'
     if sort=='explore':
