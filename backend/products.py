@@ -3,7 +3,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from .db import get_db
 from .auth import current_user
 from .catalog import serialize_product
@@ -15,11 +15,26 @@ class Origin(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
 
+    @field_validator('place_name')
+    @classmethod
+    def nonblank_place(cls, value):
+        cleaned = ' '.join(value.split())
+        if not cleaned:
+            raise ValueError('Origin is required')
+        return cleaned
+
 class ImageInput(BaseModel):
     image_url: str = Field(min_length=1, max_length=2000)
     caption: str | None = Field(default=None,max_length=500)
     source_name: str | None = Field(default=None,max_length=200)
     source_url: str | None = Field(default=None,max_length=2000)
+
+    @field_validator('image_url')
+    @classmethod
+    def allowed_reference(cls, value):
+        if not value.startswith(('/crafts/', '/media/', 'https://')):
+            raise ValueError('Image references must be local paths or HTTPS URLs')
+        return value
 
 class CraftInput(BaseModel):
     name: str = Field(min_length=1,max_length=100)
@@ -33,6 +48,14 @@ class CraftInput(BaseModel):
     attribute_option_ids: list[int] = Field(default_factory=list)
     status: Literal['draft','published']
     cover_index: int = 0
+
+    @field_validator('name', 'cultural_story')
+    @classmethod
+    def nonblank_text(cls, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError('Text cannot be blank')
+        return cleaned
 
     @model_validator(mode='after')
     def check_cover_and_duplicates(self):
