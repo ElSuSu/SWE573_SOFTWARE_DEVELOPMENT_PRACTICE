@@ -124,3 +124,18 @@ def test_public_product_author_has_no_email(client):
     product=client.get(f'/api/v1/products/{pid}').json()
     assert product['author']['username']=='alice'
     assert 'email' not in product['author']
+
+
+def test_seeded_explore_is_stable_and_no_duplicates_across_pages(client):
+    alice=auth(client)
+    for i in range(28):
+        data=craft(client,status='published')
+        data['name']='Demo '+str(i)
+        assert client.post('/api/v1/products',json=data,headers=alice).status_code==201
+    params={'sort':'explore','seed':54321,'limit':20}
+    first=client.get('/api/v1/products',params=params).json()
+    second=client.get('/api/v1/products',params={**params,'offset':20}).json()
+    again=client.get('/api/v1/products',params=params).json()
+    assert [p['id'] for p in first]==[p['id'] for p in again]
+    assert len(first)==20 and len(second)==8
+    assert len({p['id'] for p in first+second})==28
