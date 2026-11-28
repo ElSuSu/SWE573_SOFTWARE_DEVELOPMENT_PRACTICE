@@ -72,3 +72,7 @@ python -m pytest backend/tests -q
 - [Issues](../../issues) · [Draft PR #45](../../pull/45)
 
 **Instructor constraints:** Python backend is required. Confirm exact hosting/Node development restrictions and release deadline in issue #17 before deployment.
+
+## PostgreSQL and deployment
+
+See [PostgreSQL migration and deployment](docs/postgresql-deployment.md) for data import, persistent uploads, and Docker hosting.

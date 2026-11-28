@@ -1,12 +1,11 @@
 """Public read-only catalogue. Draft/deleted records are never exposed."""
-import sqlite3
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
-from .db import get_db
+from .db import get_db, Database, Row
 
 router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
 
-def serialize_product(row: sqlite3.Row, db: sqlite3.Connection) -> dict:
+def serialize_product(row: Row, db: Database) -> dict:
     images = db.execute('''SELECT image_url,caption,source_name,source_url,is_cover
                            FROM product_images WHERE product_id=? ORDER BY sort_order,id''',
                         (row['id'],)).fetchall()
@@ -34,12 +33,12 @@ def serialize_product(row: sqlite3.Row, db: sqlite3.Connection) -> dict:
     }
 
 @router.get('/product-types')
-def list_product_types(db: Annotated[sqlite3.Connection, Depends(get_db)]):
+def list_product_types(db: Annotated[Database, Depends(get_db)]):
     return [dict(row) for row in db.execute('SELECT id,name FROM product_types ORDER BY id').fetchall()]
 
 @router.get('/products')
 def list_products(
-    db: Annotated[sqlite3.Connection, Depends(get_db)],
+    db: Annotated[Database, Depends(get_db)],
     q: str | None = Query(default=None, max_length=100),
     product_type: str | None = None,
     location: str | None = Query(default=None,max_length=100),
@@ -62,7 +61,7 @@ def list_products(
                WHERE pas.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?))''')
         params.extend([f'%{q.lower()}%']*6)
     if product_type:
-        filters.append('pt.name = ? COLLATE NOCASE')
+        filters.append('LOWER(pt.name)=LOWER(?)')
         params.append(product_type)
     if location:
         filters.append('LOWER(p.origin_name) LIKE ?')
@@ -70,11 +69,11 @@ def list_products(
     for kind,value in [('material',material),('technique',technique)]:
         if value:
             filters.append('''EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
-                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND c.label=? COLLATE NOCASE)''')
+                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?))''')
             params.extend([kind,value])
     order = 'p.created_at ASC,p.id ASC' if sort=='oldest' else 'p.created_at DESC,p.id DESC'
     if sort=='explore':
-        order = '((p.id * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'
+        order = '((CAST(p.id AS BIGINT) * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'
         params.append(seed)
     if q and sort=='relevance':
         order = 'CASE WHEN LOWER(p.name) LIKE ? THEN 0 ELSE 1 END, '+order
@@ -86,7 +85,7 @@ def list_products(
     return [serialize_product(row,db) for row in rows]
 
 @router.get('/products/{product_id}')
-def get_product(product_id: int, db: Annotated[sqlite3.Connection, Depends(get_db)]):
+def get_product(product_id: int, db: Annotated[Database, Depends(get_db)]):
     row = db.execute('''SELECT p.*,pt.name AS product_type FROM products p
                         JOIN product_types pt ON pt.id=p.product_type_id
                         WHERE p.id=? AND p.status='published' AND p.is_deleted=0''',
@@ -96,7 +95,7 @@ def get_product(product_id: int, db: Annotated[sqlite3.Connection, Depends(get_d
     return serialize_product(row,db)
 
 @router.get('/products/{product_id}/related')
-def related_products(product_id:int,db:Annotated[sqlite3.Connection,Depends(get_db)]):
+def related_products(product_id:int,db:Annotated[Database,Depends(get_db)]):
     selected=db.execute("SELECT product_type_id FROM products WHERE id=? AND status='published' AND is_deleted=0",(product_id,)).fetchone()
     if selected is None:
         raise HTTPException(404,'Product not found')

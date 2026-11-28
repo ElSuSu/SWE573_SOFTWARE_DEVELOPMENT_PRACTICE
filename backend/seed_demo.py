@@ -27,8 +27,8 @@ def seed():
             if db.execute('SELECT 1 FROM products WHERE name=? AND owner_id IS NULL', (name,)).fetchone():
                 continue
             row = db.execute('''INSERT INTO products(name,product_type_id,cultural_story,origin_name,status)
-                                VALUES(?,?,?,?,'published')''',(name,type_id,story,origin))
-            pid = row.lastrowid
+                                VALUES(?,?,?,?,'published') RETURNING id''',(name,type_id,story,origin))
+            pid = row.fetchone()['id']
             db.execute('INSERT INTO product_images(product_id,image_url,is_cover) VALUES(?,?,1)',(pid,image))
             choices = db.execute('''SELECT id,kind FROM choice_options WHERE product_type_id=?
                                      OR product_type_id IS NULL AND kind='process' ORDER BY id''',(type_id,))

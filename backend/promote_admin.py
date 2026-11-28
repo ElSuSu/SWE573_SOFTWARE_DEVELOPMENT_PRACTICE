@@ -18,7 +18,7 @@ def main():
         parser.error('Explicit --confirm and INDIGENOUSCRAFT_ALLOW_ADMIN_PROMOTION=1 are required')
     db=open_db()
     try:
-        row=db.execute('SELECT id,username FROM users WHERE username=? COLLATE NOCASE',(args.username,)).fetchone()
+        row=db.execute('SELECT id,username FROM users WHERE LOWER(username)=LOWER(?)',(args.username,)).fetchone()
         if row is None:
             parser.error('User not found; register the account first')
         db.execute('UPDATE users SET is_admin=1 WHERE id=?',(row['id'],))

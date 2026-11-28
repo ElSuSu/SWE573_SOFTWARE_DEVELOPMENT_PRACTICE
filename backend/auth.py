@@ -3,13 +3,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
-from .db import get_db
+from .db import get_db, Database, INTEGRITY_ERRORS
 
 router = APIRouter(prefix='/api/v1/auth', tags=['Authentication'])
 bearer = HTTPBearer(auto_error=False)
@@ -36,7 +35,7 @@ def matches_password(password: str, saved: str) -> bool:
     except (ValueError, TypeError):
         return False
 
-def new_session(db: sqlite3.Connection, user_id: int) -> str:
+def new_session(db: Database, user_id: int) -> str:
     token = secrets.token_urlsafe(32)
     digest = hashlib.sha256(token.encode()).hexdigest()
     expiry = (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
@@ -44,7 +43,7 @@ def new_session(db: sqlite3.Connection, user_id: int) -> str:
     db.commit()
     return token
 
-def current_user(db: Annotated[sqlite3.Connection,Depends(get_db)],
+def current_user(db: Annotated[Database,Depends(get_db)],
                  credentials: Annotated[HTTPAuthorizationCredentials | None,Depends(bearer)]) -> dict:
     if credentials is None or credentials.scheme.lower()!='bearer':
         raise HTTPException(status_code=401,detail='Authentication required')
@@ -56,20 +55,21 @@ def current_user(db: Annotated[sqlite3.Connection,Depends(get_db)],
     return {'id':row['id'],'username':row['username'],'email':row['email'],'is_admin':bool(row['is_admin'])}
 
 @router.post('/register', status_code=status.HTTP_201_CREATED)
-def register(data: Registration, db: Annotated[sqlite3.Connection,Depends(get_db)]):
+def register(data: Registration, db: Annotated[Database,Depends(get_db)]):
     email = str(data.email).strip().lower()
     try:
-        cursor = db.execute('INSERT INTO users(username,email,password_hash) VALUES(?,?,?)',
+        cursor = db.execute('INSERT INTO users(username,email,password_hash) VALUES(?,?,?) RETURNING id',
                             (data.username,email,password_hash(data.password)))
+        user_id = cursor.fetchone()['id']
         db.commit()
-    except sqlite3.IntegrityError:
+    except INTEGRITY_ERRORS:
         db.rollback()
         raise HTTPException(status_code=409,detail='Username or email already exists')
-    return {'id':cursor.lastrowid,'username':data.username,'email':email}
+    return {'id':user_id,'username':data.username,'email':email}
 
 @router.post('/login')
-def login(data: Credentials, db: Annotated[sqlite3.Connection,Depends(get_db)]):
-    row = db.execute('SELECT * FROM users WHERE email=?', (str(data.email).lower(),)).fetchone()
+def login(data: Credentials, db: Annotated[Database,Depends(get_db)]):
+    row = db.execute('SELECT * FROM users WHERE LOWER(email)=LOWER(?)', (str(data.email).lower(),)).fetchone()
     if row is None or not matches_password(data.password,row['password_hash']):
         raise HTTPException(status_code=401,detail='Invalid credentials')
     token = new_session(db,row['id'])
@@ -78,7 +78,7 @@ def login(data: Credentials, db: Annotated[sqlite3.Connection,Depends(get_db)]):
 @router.post('/logout',status_code=204)
 def logout(user: Annotated[dict,Depends(current_user)],
            credentials: Annotated[HTTPAuthorizationCredentials,Depends(bearer)],
-           db: Annotated[sqlite3.Connection,Depends(get_db)]):
+           db: Annotated[Database,Depends(get_db)]):
     digest = hashlib.sha256(credentials.credentials.encode()).hexdigest()
     db.execute('DELETE FROM sessions WHERE token_hash=? AND user_id=?',(digest,user['id']))
     db.commit()
@@ -119,11 +119,11 @@ def _send_reset_email(recipient:str, link:str) -> None:
         client.send_message(message)
 
 @router.post('/password-reset/request',status_code=202)
-def request_reset(data:ResetRequest,db:Annotated[sqlite3.Connection,Depends(get_db)]):
+def request_reset(data:ResetRequest,db:Annotated[Database,Depends(get_db)]):
     import os
     if not os.environ.get('INDIGENOUSCRAFT_SMTP_HOST') or not os.environ.get('INDIGENOUSCRAFT_SMTP_FROM'):
         raise HTTPException(503,'Email service is not configured')
-    row=db.execute('SELECT id FROM users WHERE email=?',(str(data.email).lower(),)).fetchone()
+    row=db.execute('SELECT id FROM users WHERE LOWER(email)=LOWER(?)',(str(data.email).lower(),)).fetchone()
     if row:
         token=secrets.token_urlsafe(32)
         digest=hashlib.sha256(token.encode()).hexdigest()
@@ -141,7 +141,7 @@ def request_reset(data:ResetRequest,db:Annotated[sqlite3.Connection,Depends(get_
     return {'message':'If the account exists, a reset message has been sent'}
 
 @router.post('/password-reset/confirm')
-def confirm_reset(data:ResetConfirm,db:Annotated[sqlite3.Connection,Depends(get_db)]):
+def confirm_reset(data:ResetConfirm,db:Annotated[Database,Depends(get_db)]):
     digest=hashlib.sha256(data.token.encode()).hexdigest()
     row=db.execute('SELECT user_id,expires_at,used FROM password_reset_tokens WHERE token_hash=?',(digest,)).fetchone()
     if row is None or row['used'] or datetime.fromisoformat(row['expires_at'])<=datetime.now(timezone.utc):

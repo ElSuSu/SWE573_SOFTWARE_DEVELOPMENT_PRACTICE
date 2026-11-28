@@ -1,10 +1,9 @@
 """Authenticated product creation, replacement, drafts and owner-only soft delete."""
 from __future__ import annotations
-import sqlite3
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
-from .db import get_db
+from .db import get_db, Database, Row
 from .auth import current_user
 from .catalog import serialize_product
 
@@ -67,7 +66,7 @@ class CraftInput(BaseModel):
                 raise ValueError(f'Duplicate selections in {field}')
         return self
 
-def check_type_and_selections(db:sqlite3.Connection, craft:CraftInput):
+def check_type_and_selections(db:Database, craft:CraftInput):
     if not db.execute('SELECT 1 FROM product_types WHERE id=?',(craft.product_type_id,)).fetchone():
         raise HTTPException(422,'Unknown Product Type')
     for kind,values in [('material',craft.material_ids),('technique',craft.technique_ids),('process',craft.production_process_ids)]:
@@ -83,7 +82,7 @@ def check_type_and_selections(db:sqlite3.Connection, craft:CraftInput):
                       (option_id,craft.product_type_id)).fetchone() is None:
             raise HTTPException(422,'Invalid attribute option for this Product Type')
 
-def replace_children(db:sqlite3.Connection, product_id:int, craft:CraftInput):
+def replace_children(db:Database, product_id:int, craft:CraftInput):
     db.execute('DELETE FROM product_images WHERE product_id=?',(product_id,))
     db.execute('DELETE FROM product_choices WHERE product_id=?',(product_id,))
     db.execute('DELETE FROM product_attribute_selections WHERE product_id=?',(product_id,))
@@ -97,7 +96,7 @@ def replace_children(db:sqlite3.Connection, product_id:int, craft:CraftInput):
     db.executemany('INSERT INTO product_attribute_selections(product_id,option_id) VALUES(?,?)',
                    [(product_id,option_id) for option_id in craft.attribute_option_ids])
 
-def load_own(db:sqlite3.Connection,product_id:int,user_id:int):
+def load_own(db:Database,product_id:int,user_id:int):
     row=db.execute('''SELECT p.*, pt.name AS product_type FROM products p
                       JOIN product_types pt ON pt.id=p.product_type_id
                       WHERE p.id=? AND p.owner_id=? AND p.is_deleted=0''',(product_id,user_id)).fetchone()
@@ -105,7 +104,7 @@ def load_own(db:sqlite3.Connection,product_id:int,user_id:int):
         raise HTTPException(404,'Product not found')
     return row
 
-def serialize_own(row:sqlite3.Row,db:sqlite3.Connection):
+def serialize_own(row:Row,db:Database):
     data=serialize_product(row,db)
     data['status']=row['status']
     data['product_type_id']=row['product_type_id']
@@ -122,14 +121,14 @@ def serialize_own(row:sqlite3.Row,db:sqlite3.Connection):
 @router.post('/products',status_code=201)
 def create_product(craft:CraftInput,
                    user:Annotated[dict,Depends(current_user)],
-                   db:Annotated[sqlite3.Connection,Depends(get_db)]):
+                   db:Annotated[Database,Depends(get_db)]):
     check_type_and_selections(db,craft)
     try:
         row=db.execute('''INSERT INTO products(owner_id,name,product_type_id,cultural_story,origin_name,latitude,longitude,status)
-                          VALUES(?,?,?,?,?,?,?,?)''',
+                          VALUES(?,?,?,?,?,?,?,?) RETURNING id''',
                        (user['id'],craft.name.strip(),craft.product_type_id,craft.cultural_story.strip(),
                         craft.location.place_name.strip(),craft.location.latitude,craft.location.longitude,craft.status))
-        product_id=row.lastrowid
+        product_id=row.fetchone()['id']
         replace_children(db,product_id,craft)
         db.commit()
     except Exception:
@@ -139,7 +138,7 @@ def create_product(craft:CraftInput,
 
 @router.get('/users/me/products')
 def my_products(user:Annotated[dict,Depends(current_user)],
-                db:Annotated[sqlite3.Connection,Depends(get_db)]):
+                db:Annotated[Database,Depends(get_db)]):
     rows=db.execute('''SELECT p.*,pt.name AS product_type FROM products p
                        JOIN product_types pt ON pt.id=p.product_type_id
                        WHERE p.owner_id=? AND p.is_deleted=0 ORDER BY p.id DESC''',(user['id'],)).fetchall()
@@ -147,12 +146,12 @@ def my_products(user:Annotated[dict,Depends(current_user)],
 
 @router.get('/users/me/products/{product_id}')
 def my_product(product_id:int,user:Annotated[dict,Depends(current_user)],
-               db:Annotated[sqlite3.Connection,Depends(get_db)]):
+               db:Annotated[Database,Depends(get_db)]):
     return serialize_own(load_own(db,product_id,user['id']),db)
 
 @router.put('/users/me/products/{product_id}')
 def replace_product(product_id:int,craft:CraftInput,user:Annotated[dict,Depends(current_user)],
-                    db:Annotated[sqlite3.Connection,Depends(get_db)]):
+                    db:Annotated[Database,Depends(get_db)]):
     old=load_own(db,product_id,user['id'])
     if old['status']=='published' and craft.status=='draft':
         raise HTTPException(422,'Published products cannot be unpublished')
@@ -172,7 +171,7 @@ def replace_product(product_id:int,craft:CraftInput,user:Annotated[dict,Depends(
 
 @router.delete('/users/me/products/{product_id}',status_code=204)
 def delete_product(product_id:int,user:Annotated[dict,Depends(current_user)],
-                   db:Annotated[sqlite3.Connection,Depends(get_db)]):
+                   db:Annotated[Database,Depends(get_db)]):
     load_own(db,product_id,user['id'])
     db.execute('UPDATE products SET is_deleted=1 WHERE id=? AND owner_id=?',(product_id,user['id']))
     db.commit()

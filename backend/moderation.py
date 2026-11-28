@@ -1,11 +1,10 @@
 """Minimal report-based moderation with durable soft hiding and auditable resolution."""
-import sqlite3
 from datetime import datetime,timezone
 from typing import Annotated,Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel,Field
 from .auth import current_user
-from .db import get_db
+from .db import get_db, Database, INTEGRITY_ERRORS
 
 router=APIRouter(prefix='/api/v1/moderation',tags=['Moderation'])
 
@@ -22,7 +21,7 @@ def require_admin(user:Annotated[dict,Depends(current_user)]) -> dict:
         raise HTTPException(403,'Administrator privileges required')
     return user
 
-def valid_subject(db:sqlite3.Connection,subject_type:str,subject_id:int)->bool:
+def valid_subject(db:Database,subject_type:str,subject_id:int)->bool:
     if subject_type=='product':
         return db.execute("SELECT 1 FROM products WHERE id=? AND status='published' AND is_deleted=0",(subject_id,)).fetchone() is not None
     table = {'choice_option':'choice_options','attribute_option':'attribute_options'}[subject_type]
@@ -30,7 +29,7 @@ def valid_subject(db:sqlite3.Connection,subject_type:str,subject_id:int)->bool:
 
 @router.post('/reports',status_code=201)
 def report_content(data:NewReport,user:Annotated[dict,Depends(current_user)],
-                   db:Annotated[sqlite3.Connection,Depends(get_db)]):
+                   db:Annotated[Database,Depends(get_db)]):
     reason=data.reason.strip()
     if len(reason)<5:
         raise HTTPException(422,'Report reason must be at least five characters')
@@ -43,23 +42,24 @@ def report_content(data:NewReport,user:Annotated[dict,Depends(current_user)],
             raise HTTPException(422,'Users cannot report their own product')
     try:
         row=db.execute('''INSERT INTO moderation_reports(reporter_id,subject_type,subject_id,reason)
-                          VALUES(?,?,?,?)''',(user['id'],data.subject_type,data.subject_id,reason))
+                          VALUES(?,?,?,?) RETURNING id''',(user['id'],data.subject_type,data.subject_id,reason))
+        report_id = row.fetchone()['id']
         db.commit()
-        return {'id':row.lastrowid,'status':'pending'}
-    except sqlite3.IntegrityError:
+        return {'id':report_id,'status':'pending'}
+    except INTEGRITY_ERRORS:
         db.rollback()
         raise HTTPException(409,'You have already reported this item')
 
 @router.get('/reports')
 def list_reports(admin:Annotated[dict,Depends(require_admin)],
-                 db:Annotated[sqlite3.Connection,Depends(get_db)],
+                 db:Annotated[Database,Depends(get_db)],
                  status:Literal['pending','dismissed','actioned']='pending'):
     return [dict(r) for r in db.execute('''SELECT id,subject_type,subject_id,reason,status,created_at
        FROM moderation_reports WHERE status=? ORDER BY created_at,id''',(status,))]
 
 @router.post('/reports/{report_id}/resolve')
 def resolve_report(report_id:int,data:Decision,admin:Annotated[dict,Depends(require_admin)],
-                   db:Annotated[sqlite3.Connection,Depends(get_db)]):
+                   db:Annotated[Database,Depends(get_db)]):
     row=db.execute('SELECT * FROM moderation_reports WHERE id=?',(report_id,)).fetchone()
     if row is None:
         raise HTTPException(404,'Report not found')
