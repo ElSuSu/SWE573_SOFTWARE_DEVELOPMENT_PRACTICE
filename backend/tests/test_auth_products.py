@@ -79,3 +79,22 @@ def test_bookmarks_private_and_published_only(client):
     assert client.get('/api/v1/users/me/bookmarks',headers=alice).json()==[]
     assert client.delete(f'/api/v1/users/me/bookmarks/{published}',headers=bob).status_code==204
     assert client.get('/api/v1/users/me/bookmarks',headers=bob).json()==[]
+
+
+def test_advanced_search_and_related(client):
+    alice=auth(client)
+    first=craft(client,status='published')
+    first['name']='Beautiful Kilim'
+    first['location']['place_name']='Anatolia'
+    other=craft(client,status='published',kind=2)
+    other['name']='Ceramic Bowl'
+    other['location']['place_name']='Iznik'
+    k=client.post('/api/v1/products',json=first,headers=alice).json()['id']
+    b=client.post('/api/v1/products',json=other,headers=alice).json()['id']
+    assert [x['id'] for x in client.get('/api/v1/products',params={'product_type':'Kilim','location':'Anatolia'}).json()]==[k]
+    assert client.get('/api/v1/products',params={'product_type':'Kilim','location':'Iznik'}).json()==[]
+    assert [x['id'] for x in client.get('/api/v1/products',params={'q':'Clay'}).json()]==[b]
+    assert [x['id'] for x in client.get('/api/v1/products',params={'material':'Wool'}).json()]==[k]
+    assert len(client.get(f'/api/v1/products/{k}').json()['materials'])==1
+    assert client.get(f'/api/v1/products/{k}/related').json()==[]
+    assert client.get('/api/v1/products',params={'sort':'what'}).status_code==422
