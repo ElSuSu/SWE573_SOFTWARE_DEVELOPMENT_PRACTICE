@@ -1,0 +1,147 @@
+"""Public read-only catalogue. Draft/deleted records are never exposed."""
+from typing import Annotated, Literal
+from fastapi import APIRouter, Depends, HTTPException, Query
+from .db import get_db, Database, Row
+
+router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
+
+def serialize_parts(db: Database, product_id: int, include_ids: bool) -> list[dict]:
+    parts = db.execute(
+        'SELECT position,name FROM product_parts WHERE product_id=? ORDER BY position', (product_id,)
+    ).fetchall()
+    result = []
+    for part in parts:
+        key = (product_id, part['position'])
+        choices = db.execute("""SELECT c.id,c.kind,c.label FROM product_part_choices pc
+            JOIN choice_options c ON c.id=pc.option_id
+            WHERE pc.product_id=? AND pc.position=? AND c.is_active=1 ORDER BY c.label""", key).fetchall()
+        attributes = db.execute("""SELECT o.id,d.name AS attribute,o.value FROM product_part_attributes pa
+            JOIN attribute_options o ON o.id=pa.option_id
+            JOIN attribute_definitions d ON d.id=o.attribute_definition_id
+            WHERE pa.product_id=? AND pa.position=? AND o.is_active=1 ORDER BY d.name,o.value""", key).fetchall()
+        data = {'name': part['name'], 'attributes': [
+            {'attribute': item['attribute'], 'value': item['value']} for item in attributes
+        ]}
+        for kind, labels, ids in (
+            ('material', 'materials', 'material_ids'), ('technique', 'techniques', 'technique_ids'),
+            ('process', 'production_process', 'production_process_ids'),
+        ):
+            data[labels] = [item['label'] for item in choices if item['kind'] == kind]
+            if include_ids:
+                data[ids] = [item['id'] for item in choices if item['kind'] == kind]
+        if include_ids:
+            data['attribute_option_ids'] = [item['id'] for item in attributes]
+        result.append(data)
+    return result
+
+
+def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False) -> dict:
+    images = db.execute('''SELECT image_url,caption,source_name,source_url,is_cover
+                           FROM product_images WHERE product_id=? ORDER BY sort_order,id''',
+                        (row['id'],)).fetchall()
+    choices = db.execute('''SELECT c.kind,c.label FROM product_choices pc
+                            JOIN choice_options c ON c.id=pc.option_id
+                            WHERE pc.product_id=? AND c.is_active=1 ORDER BY c.kind,c.label''',(row['id'],)).fetchall()
+    attrs = db.execute('''SELECT d.name AS attribute,o.value FROM product_attribute_selections ps
+                          JOIN attribute_options o ON o.id=ps.option_id
+                          JOIN attribute_definitions d ON d.id=o.attribute_definition_id
+                          WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
+    owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
+    context = db.execute('SELECT photographed_at FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
+    return {
+        'parts': serialize_parts(db, row['id'], include_part_ids),
+        'photographed_at': context['photographed_at'] if context else '',
+        'id':row['id'], 'name':row['name'],
+        'author':dict(owner) if owner else None,
+        'product_type':row['product_type'],
+        'cultural_story':row['cultural_story'],
+        'location':{'place_name':row['origin_name'],
+                    'latitude':row['latitude'],'longitude':row['longitude']},
+        'images':[dict(img) for img in images],
+        'materials':[c['label'] for c in choices if c['kind']=='material'],
+        'techniques':[c['label'] for c in choices if c['kind']=='technique'],
+        'production_process':[c['label'] for c in choices if c['kind']=='process'],
+        'attributes':[dict(a) for a in attrs],
+        'created_at':row['created_at'],
+    }
+
+@router.get('/product-types')
+def list_product_types(db: Annotated[Database, Depends(get_db)]):
+    return [dict(row) for row in db.execute('SELECT id,name FROM product_types ORDER BY id').fetchall()]
+
+@router.get('/products')
+def list_products(
+    db: Annotated[Database, Depends(get_db)],
+    q: str | None = Query(default=None, max_length=100),
+    product_type: str | None = None,
+    location: str | None = Query(default=None,max_length=100),
+    material: str | None = Query(default=None,max_length=100),
+    technique: str | None = Query(default=None,max_length=100),
+    sort: Literal['relevance','newest','oldest','explore'] = 'relevance',
+    seed: int = Query(default=1,ge=0,le=2147483647),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0)
+):
+    filters = ["p.status='published'",'p.is_deleted=0']
+    params: list[str | int] = []
+    if q:
+        filters.append('''(LOWER(p.name) LIKE ? OR LOWER(p.cultural_story) LIKE ?
+            OR LOWER(p.origin_name) LIKE ? OR LOWER(pt.name) LIKE ?
+            OR EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c ON c.id=pc.option_id
+               WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_attribute_selections pas
+               JOIN attribute_options ao ON ao.id=pas.option_id
+               WHERE pas.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_parts pp WHERE pp.product_id=p.id AND LOWER(pp.name) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_part_choices pc JOIN choice_options c ON c.id=pc.option_id
+               WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_part_attributes pa JOIN attribute_options ao ON ao.id=pa.option_id
+               WHERE pa.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?)
+            OR EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND LOWER(ctx.photographed_at) LIKE ?))''')
+        params.extend([f'%{q.lower()}%']*10)
+    if product_type:
+        filters.append('LOWER(pt.name)=LOWER(?)')
+        params.append(product_type)
+    if location:
+        filters.append('LOWER(p.origin_name) LIKE ?')
+        params.append(f'%{location.lower()}%')
+    for kind,value in [('material',material),('technique',technique)]:
+        if value:
+            filters.append('''(EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
+                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?))
+                 OR EXISTS(SELECT 1 FROM product_part_choices pc JOIN choice_options c
+                 ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?)))''')
+            params.extend([kind,value,kind,value])
+    order = 'p.created_at ASC,p.id ASC' if sort=='oldest' else 'p.created_at DESC,p.id DESC'
+    if sort=='explore':
+        order = '((CAST(p.id AS BIGINT) * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'
+        params.append(seed)
+    if q and sort=='relevance':
+        order = 'CASE WHEN LOWER(p.name) LIKE ? THEN 0 ELSE 1 END, '+order
+        params.append(f'%{q.lower()}%')
+    sql = f'''SELECT p.*,pt.name AS product_type FROM products p
+              JOIN product_types pt ON pt.id=p.product_type_id
+              WHERE {' AND '.join(filters)} ORDER BY {order} LIMIT ? OFFSET ?'''
+    rows = db.execute(sql,[*params,limit,offset]).fetchall()
+    return [serialize_product(row,db) for row in rows]
+
+@router.get('/products/{product_id}')
+def get_product(product_id: int, db: Annotated[Database, Depends(get_db)]):
+    row = db.execute('''SELECT p.*,pt.name AS product_type FROM products p
+                        JOIN product_types pt ON pt.id=p.product_type_id
+                        WHERE p.id=? AND p.status='published' AND p.is_deleted=0''',
+                     (product_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404,detail='Product not found')
+    return serialize_product(row,db)
+
+@router.get('/products/{product_id}/related')
+def related_products(product_id:int,db:Annotated[Database,Depends(get_db)]):
+    selected=db.execute("SELECT product_type_id FROM products WHERE id=? AND status='published' AND is_deleted=0",(product_id,)).fetchone()
+    if selected is None:
+        raise HTTPException(404,'Product not found')
+    rows=db.execute('''SELECT p.*,pt.name AS product_type FROM products p
+                       JOIN product_types pt ON pt.id=p.product_type_id
+                       WHERE p.product_type_id=? AND p.id!=? AND p.status='published' AND p.is_deleted=0
+                       ORDER BY p.created_at DESC,p.id DESC LIMIT 6''',(selected['product_type_id'],product_id)).fetchall()
+    return [serialize_product(row,db) for row in rows]

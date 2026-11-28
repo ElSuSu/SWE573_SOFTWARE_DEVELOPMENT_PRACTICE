@@ -1,0 +1,120 @@
+"""Real Chromium smoke test: two accounts, create draft, publish, search and save.
+
+Run only after FastAPI and Vite development servers are started. External
+geocoding is explicitly mocked to keep course CI reproducible.
+"""
+from io import BytesIO
+from uuid import uuid4
+
+from PIL import Image
+from playwright.sync_api import sync_playwright, expect
+
+
+def test_customer_facing_craft_journey():
+    suffix=uuid4().hex[:9]
+    png=BytesIO()
+    Image.new('RGB',(8,8),(56,145,89)).save(png,format='PNG')
+
+    with sync_playwright() as p:
+        browser=p.chromium.launch(headless=True)
+        page=browser.new_page(viewport={'width':1280,'height':800})
+        page.set_default_timeout(12000)
+
+        def fake_geocoding(route):
+            route.fulfill(status=200,content_type='application/json',
+                body='[{"place_id":123,"display_name":"Istanbul, Türkiye","lat":"41.01","lon":"28.98"}]')
+        page.route('https://nominatim.openstreetmap.org/search?*',fake_geocoding)
+
+        try:
+            page.goto('http://127.0.0.1:5173/',wait_until='domcontentloaded')
+            expect(page.get_by_role('heading',name='Discover Crafts Around the World')).to_be_visible()
+
+            # Register first user, then create a structured Kilim.
+            page.get_by_role('button',name='Log in / Sign up').click()
+            page.get_by_role('button',name='New here? Create an account').click()
+            page.get_by_label('Username').fill('alice'+suffix)
+            page.get_by_label('Email').fill('alice'+suffix+'@example.com')
+            page.get_by_label('Password').fill('test-password-123')
+            page.get_by_role('button',name='Create account').click()
+            expect(page.get_by_text('Hi, alice'+suffix)).to_be_visible()
+            page.get_by_role('button',name='+ Add Craft').click()
+            expect(page.get_by_role('heading',name='Add a New Craft')).to_be_visible()
+            page.locator('input[type="file"]').set_input_files({
+                'name':'kilim.png','mimeType':'image/png','buffer':png.getvalue()
+            })
+            expect(page.locator('.portal-photo')).to_have_count(1)
+            page.get_by_label('Product Name').fill('CI Diamond Kilim '+suffix)
+            page.get_by_role('button',name='Enlarge photo 1').click()
+            page.get_by_role('button',name='Zoom in').click()
+            expect(page.get_by_text('150%',exact=True)).to_be_visible()
+            assert page.locator('.craft-viewport').evaluate('(e) => e.scrollWidth > e.clientWidth && e.scrollHeight > e.clientHeight')
+            page.get_by_role('button',name='Close',exact=True).click()
+            page.get_by_role('button',name='Save as Draft').click()
+            page.get_by_role('button',name='Edit').click()
+            expect(page.get_by_label('Product Name')).to_have_value('CI Diamond Kilim '+suffix)
+            expect(page.locator('.portal-photo')).to_have_count(1)
+            page.get_by_label('Wool').check()
+            page.get_by_label('Weaving').check()
+            page.get_by_label('Preparing Materials').check()
+
+            # Product Type -> Attribute Definition -> Option.
+            page.get_by_role('button',name='+ Add New Attribute').click()
+            page.get_by_placeholder('Attribute name, e.g. Pattern').fill('Motif '+suffix)
+            page.get_by_placeholder('Attribute name, e.g. Pattern').locator('..').get_by_role('button',name='Add',exact=True).click()
+            motif = page.get_by_role('group',name='Motif '+suffix,exact=True)
+            motif.get_by_placeholder('Other / Add New').fill('Diamond Motif')
+            motif.get_by_role('button',name='Add',exact=True).click()
+            expect(page.get_by_label('Diamond Motif')).to_be_checked()
+
+            page.get_by_placeholder('Search a town, region, or country').fill('Istanbul')
+            page.get_by_role('button',name='Find location').click()
+            page.get_by_role('button',name='Istanbul, Türkiye').click()
+            page.get_by_label('Cultural Story').fill('A traditional Kilim recorded for our university demo.')
+            page.get_by_role('button',name='Save as Draft').click()
+            expect(page.get_by_role('heading',name='My Products')).to_be_visible()
+            page.get_by_role('button',name='Drafts').click()
+            expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+
+            # Publish an existing Draft using owner-only edit form.
+            page.get_by_role('button',name='Edit').click()
+            expect(page.get_by_role('heading',name='Edit Craft')).to_be_visible()
+            page.get_by_role('button',name='Publish').click()
+            page.get_by_role('button',name='Published').click()
+            expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+
+            # Public search must find the selected dynamic attribute.
+            page.get_by_role('button',name='Explore').click()
+            page.get_by_placeholder('Search crafts, materials, locations...').fill('Diamond Motif')
+            expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+            page.get_by_role('button',name='Log out').click()
+
+            # A separate registered user sees the shared Kilim option and can bookmark.
+            page.get_by_role('button',name='Log in / Sign up').click()
+            page.get_by_role('button',name='New here? Create an account').click()
+            page.get_by_label('Username').fill('bob'+suffix)
+            page.get_by_label('Email').fill('bob'+suffix+'@example.com')
+            page.get_by_label('Password').fill('test-password-123')
+            page.get_by_role('button',name='Create account').click()
+            expect(page.get_by_text('Hi, bob'+suffix)).to_be_visible()
+            page.get_by_role('button',name='+ Add Craft').click()
+            expect(page.get_by_label('Diamond Motif')).to_be_visible()
+            page.get_by_label('Product Name').fill('Unsaved test edit')
+            page.once('dialog',lambda dialog: dialog.dismiss())
+            page.get_by_role('button',name='Explore').click()
+            expect(page.get_by_role('heading',name='Add a New Craft')).to_be_visible()
+            page.once('dialog',lambda dialog: dialog.accept())
+            page.get_by_role('button',name='Explore').click()
+            page.get_by_placeholder('Search crafts, materials, locations...').fill('CI Diamond Kilim '+suffix)
+            page.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix).first.click()
+            page.locator('.portal-detail-photo').click()
+            expect(page.get_by_role('dialog',name='Photo viewer')).to_be_visible()
+            page.get_by_role('button',name='Zoom in').click()
+            expect(page.get_by_text('150%',exact=True)).to_be_visible()
+            page.keyboard.press('Escape')
+            expect(page.get_by_role('dialog',name='Photo viewer')).not_to_be_visible()
+            page.get_by_role('button',name='♡ Save Craft').click()
+            page.get_by_role('button',name='Saved Crafts').click()
+            expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+        finally:
+            page.screenshot(path='/tmp/indigenouscraft-browser-smoke.png',full_page=True)
+            browser.close()

@@ -35,8 +35,6 @@ IndigenousCraft is a product-centered information management system that links c
 
 ## How to run
 
-The source on `main` is the earlier scaffold. To run the deployed implementation locally, first switch to `feature/postgresql-migration`.
-
 See [Step-by-step development guide](docs/development.md) for Windows/VS Code instructions, isolated demo seed, exact commands and test checklists.
 
 Quick start (repository root; Python environment activated):

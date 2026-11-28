@@ -1,0 +1,7 @@
+.photo-open { display: block; width: 100%; padding: 0; background: transparent; border: 0; cursor: zoom-in; }
+.craft-viewer[open] { position: fixed; inset: 0; display: flex; flex-direction: column; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: white; background: #121613; }
+.craft-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.craft-viewport img { display: block; max-width: none; max-height: none; object-fit: contain; }
+.craft-viewer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem; }
+.craft-viewer-actions button { color: white; background: #29382e; border: 1px solid #9cac9f; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+.craft-viewer-actions button:disabled { opacity: 0.5; }
