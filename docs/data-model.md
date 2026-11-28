@@ -1,4 +1,4 @@
-# IndigenousCraft — Initial Data Model (v1, Draft)
+# IndigenousCraft — Initial Data Model (v1.1, Draft)
 
 > **SWE573 / Issue #9** — Conceptual data model for the Cultural Crafts Portal.
 > This is a **design draft**, not an implemented database schema. It will evolve as requirements are refined.
@@ -10,8 +10,8 @@
 - Every Product must provide these eight **core inputs** in v1: **Product Name**, **Product Type**, **Materials**, **Techniques**, **Production Process**, **Location**, **Images**, and **Cultural Story**.
 - A Product can have **multiple Materials**, **multiple Techniques**, **multiple Production Process selections**, and **multiple Images**. At least one of each is needed to satisfy the corresponding required core field.
 - Product Types may have **type-specific attributes** with a small set of **predefined selectable options**.
-- Each attribute's option list includes **Other / Add New**. When selected, the user can type a new value, which is stored **on that Product only**; it is **not automatically shared** with other Products.
-- A future administrator workflow may approve suggested options for reuse, **only under the same attribute and Product Type**. Moderation and approval implementation are **out of scope for v1**.
+- Each attribute's option list includes **Other / Add New**. When selected, the user can type a new value, which is stored as an immediately reusable `AttributeOption` **for the same Attribute Definition and Product Type**; the submitting Product references that option.
+- **No administrator pre-approval** is required for new values. Report-based moderation may remove inappropriate entries; admin moderation implementation can be staged after the core MVP.
 - Prefer a **small starting dataset** and extend the vocabulary later; do not attempt to enumerate every cultural craft or classification upfront.
 
 ## 2. Conceptual ER diagram
@@ -114,7 +114,7 @@ erDiagram
     }
 ```
 
-**Reading the diagram:** `PRODUCT_MATERIAL` and `PRODUCT_TECHNIQUE` are association entities for many-to-many choices. `PRODUCT_ATTRIBUTE_VALUE` captures a Product's attribute selection; a predefined option is referenced via `attribute_option_id`, while an **Other / Add New** entry can be stored as `custom_value` without a shared option. The selected Attribute Definition must belong to the Product's Product Type, and a selected option must belong to that definition. These cross-record constraints will be enforced when implementing the backend.
+**Reading the diagram:** `PRODUCT_MATERIAL` and `PRODUCT_TECHNIQUE` are association entities for many-to-many choices. `PRODUCT_ATTRIBUTE_VALUE` captures a Product's attribute selection; a predefined option is referenced via `attribute_option_id`, while an **Other / Add New** entry creates or reuses a shared `ATTRIBUTE_OPTION` for that same attribute/Product Type immediately. The existing `custom_value` field in this conceptual draft is legacy and should not be the normal persistence path for accepted reusable options. The selected Attribute Definition must belong to the Product's Product Type, and a selected option must belong to that definition. These cross-record constraints will be enforced when implementing the backend.
 
 ## 3. Entities and responsibilities
 
@@ -137,8 +137,8 @@ erDiagram
 1. User selects **Product Type = Kilim**.
 2. Form shows **Pattern** with selectable options **Geometric**, **Floral**, **Striped**, and **Other / Add New**.
 3. If the user selects **Geometric**, save a reference to the existing `AttributeOption`.
-4. If the user selects **Other / Add New** and types **Diamond Motif**, store that text as a **Product-specific value**. It must **not** appear as a predefined option for another user.
-5. **Later enhancement only:** an admin may approve the proposed value and add it to the shared `Pattern` options **for Kilim**. It must not appear automatically for Bowl, Bag or Necklace.
+4. If the user selects **Other / Add New** and types **Diamond Motif**, create a reusable `AttributeOption` for Kilim → Pattern (or reference it if already present); also store its selection on that Product. It **does** appear for the next Kilim submission.
+5. **Immediately:** the new option appears under Kilim → Pattern with no approval step. It must **not** appear automatically for Bowl, Bag or Necklace. Problematic options may later be reported and removed by an administrator.
 
 The predefined options in this example are **illustrative**, not a finalized taxonomy. Type-specific attributes are optional extensions; the eight common Product inputs are required for both drafts and published records. Only Product Name (single-line) and Cultural Story (long-form) allow ordinary free-text entry; the missing-option field is a targeted exception.
 
@@ -167,7 +167,16 @@ The predefined options in this example are **illustrative**, not a finalized tax
 - [ ] Refine location handling for broad regions or uncertain cultural origins.
 - [ ] Finalize which type-specific attributes are required, if any.
 - [ ] Implement Product CRUD, form validation, and the frontend location picker.
-- [ ] Design admin review of new options **later**; never publish user-entered options to shared lists automatically.
+- [ ] Design report-based moderation and administrator removal of inappropriate options; **do not require pre-approval** for newly added options.
+- [ ] Normalize new option creation (trim, case-insensitive deduplication, per-attribute uniqueness) and enforce Product Type ownership server-side.
 - [ ] Consider how fully new Attribute Definitions (not just new options) will be suggested in a later iteration.
 
 **Status:** Draft — conceptual only; not yet implemented or validated against all client requirements.
+
+## 8. Requirement change — 17 November 2026 (reconciled 28 November)
+
+1. Selecting **Other / Add New** creates a reusable option immediately, scoped to the chosen Product Type and its attribute definition; no admin review gate.
+2. Other users selecting that Product Type can see the new value at once. Values under different attributes/types remain isolated.
+3. Reuse existing matching options rather than duplicating them. Validate and normalize server-side; conflict/reuse semantics are implementation decisions.
+4. Moderation is **report-based**: users may report inappropriate data and an administrator may remove it. The report queue/UI is a separately tracked feature.
+5. The current diagram remains **conceptual**; final physical constraints and moderation entity relationships require review before implementation.
