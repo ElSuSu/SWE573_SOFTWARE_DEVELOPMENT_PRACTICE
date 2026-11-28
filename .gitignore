@@ -21,3 +21,6 @@ Thumbs.db
 *.db-shm
 *.db-wal
 .pytest_cache/
+
+# Uploaded images are private local data
+backend/uploads/
