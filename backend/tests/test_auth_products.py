@@ -268,7 +268,8 @@ def test_description_saved_on_craft_and_part(client):
 def test_part_mode_publishes_without_a_duplicate_whole_description(client):
     headers = auth(client)
     data = craft(client)
-    data.update(description_mode='parts', cultural_story='')
+    data.update(description_mode='parts', cultural_story='', photographed_at='Istanbul',
+                photo_latitude=41.01, photo_longitude=28.98)
     part = {key: data.pop(key) for key in ('material_ids', 'technique_ids', 'production_process_ids')}
     created = client.post('/api/v1/products', headers=headers, json=data)
     assert created.status_code == 201, created.text
@@ -281,5 +282,6 @@ def test_part_mode_publishes_without_a_duplicate_whole_description(client):
     assert client.put(path, headers=headers, json=data).status_code == 200
     public = client.get(f'/api/v1/products/{product_id}').json()
     assert public['description_mode'] == 'parts'
+    assert (public['photo_latitude'], public['photo_longitude']) == (41.01, 28.98)
     assert public['cultural_story'] == ''
     assert [part['name'] for part in public['parts']] == ['Body', 'Border']
