@@ -187,8 +187,15 @@ export default function Portal() {
     }
     setRevision((i) => i + 1)
   }
-  async function logout() { try { await api('/api/v1/auth/logout', { method: 'POST', token }) } catch { /* clear local session anyway */ }
-    sessionStorage.removeItem('indigenouscraft_token'); setToken(''); navigate('explore') }
+  async function logout() {
+    if (document.querySelector('main[data-unsaved="true"]') &&
+        !window.confirm('Discard unsaved changes and log out?')) return
+    try { await api('/api/v1/auth/logout', { method: 'POST', token }) }
+    catch { /* clear local session anyway */ }
+    sessionStorage.removeItem('indigenouscraft_token')
+    setToken('')
+    navigate('explore', true)
+  }
   function requireLogin(next) { if (!token) { setShowAuth(true); return } next() }
   async function reportProduct() {
     if (!token) { setShowAuth(true); return }
