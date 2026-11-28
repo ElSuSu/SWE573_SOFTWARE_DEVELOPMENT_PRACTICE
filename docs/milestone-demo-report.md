@@ -20,7 +20,7 @@ The IndigenousCraft project has progressed from static React mockups and a FastA
 | Custom attributes | Product-type-specific values immediately reusable, no preapproval | Draft-branch implementation |
 | Search | Typed text plus combined filters, sort and seeded Explore pagination | Draft-branch implementation |
 | User flows | Bookmark, public profile, My Products, photo upload, place selection | Draft-branch implementation |
-| Moderation | Report endpoint, admin queue, soft hide of product/value | Draft-branch implementation; acceptance testing pending |
+| Moderation | Report endpoint, admin queue, soft hide of product/value | Draft-branch implementation with automated tests; browser acceptance pending |
 | Automated tests | pytest and GitHub Actions (FastAPI + Vite build) | Active; check final head |
 | Deployment | Local only; instructor restrictions not fully confirmed | **Not completed** |
 
@@ -47,7 +47,7 @@ This scenario targets the instructor's highlighted priorities: extensible domain
 Open acceptance tasks:
 - [ ] Verify final PR head has both CI jobs green.
 - [ ] Run user journey in the actual browser from fresh installation with two fake accounts.
-- [ ] Verify reporting and admin UI, and check the admin account is never promoted by normal registration.
+- [ ] Verify reporting and admin UI in a browser, and check the admin account is never promoted by normal registration.
 - [ ] Confirm external geocoding works subject to provider policy and intermittent failures.
 - [ ] Validate full image decoding and clean up orphan uploads; confirm image licensing.
 - [ ] Add production-grade rate limits and complete schema migrations before public hosting.
@@ -65,6 +65,7 @@ Open acceptance tasks:
 
 - [Draft Pull Request #45](../pull/45)
 - [Project planning and risk register](project-management.md)
+- [Data integrity and deletion decisions](data-integrity.md)
 - [Requirements](requirements.md)
 - [Conceptual data model](data-model.md)
 - [Traceability matrix](traceability-matrix.md)
