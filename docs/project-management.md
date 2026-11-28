@@ -11,7 +11,7 @@ Deliver a usable cultural-crafts information management MVP with a **Python (Fas
 - Required inputs: Product Name, Product Type, Materials, Techniques, Production Process, Location, Images, Cultural Story.
 - Draft/Publish; owner edit and soft delete; public browsing; search; private bookmarks; profiles.
 - 1–10 images; single cultural-origin location; type-specific attributes and custom values.
-- **Approved change 17 Nov:** newly added value is immediately reusable inside the **same Product Type and attribute** without pre-approval. Moderation is report-based with admin deletion of reported content, subject to MVP prioritization. Existing requirements/data-model drafts currently conflict and must be updated (#16).
+- **Approved change 17 Nov:** newly added value is immediately reusable inside the **same Product Type and attribute** without pre-approval. Moderation is report-based with admin deletion of reported content, subject to MVP prioritization. Source documents were reconciled in #16; implementation remains open in #33.
 - Deferred: Compare Crafts, comments, full moderation/admin UI until core MVP is stable.
 
 ## Proposed milestone structure
@@ -73,3 +73,14 @@ GitHub Projects board itself needs setup/synchronization if available. Closing i
 - [Project milestones](../milestones)
 - [Current requirements](requirements.md)
 - [Current data model](data-model.md)
+
+
+## Progress snapshot — 28 November 2026 (later update)
+
+**Completed documentation:** FR-10 change reconciliation (#16), user stories (#8, #21), FR-01–FR-25 traceability matrix (#15), QA test plan (#22), README update, draft API contract and backend design.
+
+**Isolated draft implementation:** [PR #45](../pull/45) proposes SQLite catalogue and public read-only FastAPI endpoints, with four isolated local pytest checks passing on equivalent source. **Not merged to main**, not integrated into React, not production-ready. Issue #30 remains open.
+
+**Next technical gates:** review/test and merge #45 only after local verification; implement authenticated write operations and complete schema, connect frontend, run full test plan. Board/milestone setup in GitHub Projects still requires UI/permissions not available to this integration.
+
+**Evidence links:** [User stories](user-stories.md), [API contract](api-contract.md), [QA plan](test-plan.md), [traceability matrix](traceability-matrix.md).
