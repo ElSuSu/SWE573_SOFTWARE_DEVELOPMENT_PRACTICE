@@ -100,3 +100,33 @@ def test_reported_product_is_soft_hidden_and_ownership_enforced(client):
     assert db.execute('SELECT is_deleted FROM products WHERE id=?',(id,)).fetchone()[0]==1
     assert db.execute('SELECT COUNT(*) FROM products WHERE id=?',(id,)).fetchone()[0]==1
     db.close()
+
+
+def test_admin_privilege_is_not_claimable_and_draft_cannot_be_reported(client):
+    alice=login(client,'alice','alice@example.com')
+    bob=login(client,'bob','bob@example.com')
+    assert client.get('/api/v1/auth/me',headers=bob).json()['is_admin'] is False
+    admin_attempt=client.post('/api/v1/auth/register',json={
+        'username':'hacker','email':'hacker@example.com',
+        'password':'correct-password-123','is_admin':True
+    })
+    assert admin_attempt.status_code==201
+    new_token=client.post('/api/v1/auth/login',json={
+        'email':'hacker@example.com','password':'correct-password-123'
+    }).json()['access_token']
+    assert client.get('/api/v1/auth/me',headers={'Authorization':'Bearer '+new_token}).json()['is_admin'] is False
+    db=open_db()
+    material=db.execute("SELECT id FROM choice_options WHERE product_type_id=1 AND kind='material' LIMIT 1").fetchone()[0]
+    technique=db.execute("SELECT id FROM choice_options WHERE product_type_id=1 AND kind='technique' LIMIT 1").fetchone()[0]
+    process=db.execute("SELECT id FROM choice_options WHERE kind='process' LIMIT 1").fetchone()[0]
+    db.close()
+    craft={'name':'Private Draft','product_type_id':1,'cultural_story':'Private',
+           'location':{'place_name':'Anatolia','latitude':39,'longitude':32},
+           'images':[{'image_url':'/crafts/kilim.jpg'}],
+           'material_ids':[material],'technique_ids':[technique],
+           'production_process_ids':[process],'status':'draft'}
+    product_id=client.post('/api/v1/products',json=craft,headers=alice).json()['id']
+    report=client.post('/api/v1/moderation/reports',headers=bob,json={
+        'subject_type':'product','subject_id':product_id,'reason':'I should not see this draft'
+    })
+    assert report.status_code==404
