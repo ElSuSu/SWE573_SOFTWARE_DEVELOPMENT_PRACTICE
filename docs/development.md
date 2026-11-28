@@ -76,6 +76,7 @@ Open the URL printed by Vite, normally `http://localhost:5173`. For a custom bac
 - Save as private Draft or publish directly, edit own product and soft-delete after confirmation.
 - Add missing Material/Technique/Process choices and type-specific attribute definitions/options immediately. New values are scoped to the selected Product Type and attribute.
 - Private Saved Crafts bookmarks; after login, visitor's pending bookmark is completed.
+- Report-based moderation and explicit admin review with non-destructive hide; admin status must be promoted out of band.
 - Public creator profiles and private self-profile bio/avatar editing are connected to Python API.
 
 ### Known limitations
@@ -86,7 +87,25 @@ Open the URL printed by Vite, normally `http://localhost:5173`. For a custom bac
 - Auth has salted scrypt hashes and expiring sessions, but rate-limiting, secure deployment configuration, account verification and threat modeling remain to do.
 - The backend contains partial legacy SQLite migration support; a complete migration strategy is required before changing the production schema.
 
-## 5. Run tests
+## 5. Reporting and administrator setup (development only)
+
+Normal registration **never creates an administrator**. To grant admin privileges, first register a separate dedicated account. Stop the backend (or use a second terminal) and run **locally from the repo root**:
+
+```powershell
+$env:INDIGENOUSCRAFT_ALLOW_ADMIN_PROMOTION = "1"
+python -m backend.promote_admin moderator_username --confirm
+Remove-Item Env:\INDIGENOUSCRAFT_ALLOW_ADMIN_PROMOTION
+```
+
+Log out and log in with the promoted account to refresh its session. Only administrators see the Admin menu. Ordinary users can report a publicly published craft from its detail page; administrators can Dismiss or Hide a pending report in the Moderation Reports panel.
+
+- Hide **Product** = soft delete; database record and existing references are not physically deleted.
+- Hide **Attribute / Choice Option** = mark it inactive; historical associations remain in SQLite, but option is removed from public text/selection lists and cannot be selected for new crafts.
+- Re-adding a previously hidden option is refused rather than bypassing moderation.
+- There is no public administrator registration or privilege-changing API.
+- In a public installation, admin access, abuse prevention, audit logging and operational controls need further review.
+
+## 6. Run tests
 
 From root in the Python environment:
 
@@ -96,7 +115,7 @@ python -m pytest backend/tests -q
 
 The test suite covers public/private visibility, account creation/login/logout, owner authorization, draft/publish/soft deletion, option isolation, advanced search, bookmarks, image uploads and profile privacy. **Record actual passing output after each change.** GitHub Actions also runs tests and attempts the Vite build on pull requests.
 
-## 6. Delivery quality gate
+## 7. Delivery quality gate
 
 - [ ] GitHub CI passes on final PR head.
 - [ ] Browser happy-path demo completed with real backend persistence.
