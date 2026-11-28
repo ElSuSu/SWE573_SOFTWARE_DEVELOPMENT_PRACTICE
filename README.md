@@ -24,10 +24,11 @@ IndigenousCraft is a product-centered information management system that links c
 - Photo uploads, chosen cover, reordering and optional caption/source.
 - Private Saved Crafts bookmarks and personal Draft/Published tabs.
 - Public profile API and editable profile API; public creator profile and self-profile editor screens are connected.
+- Report-based moderation: user reports, protected admin queue, soft hiding of products/options without erasing historical references. Admin accounts require explicit local promotion.
 
 ## Important limitations
 
-**Do not claim production readiness or complete course delivery.** Full end-to-end browser QA, map integration polish, proper schema migrations, access/rate-limit review, image licensing, email service configuration and final instructor deployment permission are outstanding. Current demo photos may not be licensed for public use. Browser-based verification of public profile interactions remains pending.
+**Do not claim production readiness or complete course delivery.** Full end-to-end browser QA, moderation abuse/rate-limit review, map integration polish, proper schema migrations, access/rate-limit review, image licensing, email service configuration and final instructor deployment permission are outstanding. Current demo photos may not be licensed for public use. Browser-based verification of public profile interactions remains pending.
 
 ## How to run
 
@@ -65,6 +66,9 @@ python -m pytest backend/tests -q
 - [API contract](docs/api-contract.md)
 - [QA strategy](docs/test-plan.md)
 - [Traceability matrix](docs/traceability-matrix.md)
+- [Data integrity and deletion decisions](docs/data-integrity.md)
+- [10-minute customer demo script](docs/demo-script.md)
+- [Milestone report draft](docs/milestone-demo-report.md)
 - [Issues](../../issues) · [Draft PR #45](../../pull/45)
 
 **Instructor constraints:** Python backend is required. Confirm exact hosting/Node development restrictions and release deadline in issue #17 before deployment.
