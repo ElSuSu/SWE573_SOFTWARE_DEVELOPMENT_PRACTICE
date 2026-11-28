@@ -116,3 +116,11 @@ def test_public_profile_hides_drafts_and_email(client):
     assert updated.json()['bio']=='Researcher'
     assert client.get(f'/api/v1/users/{uid}').json()['bio']=='Researcher'
     assert client.patch('/api/v1/users/me',json={'avatar_url':'javascript:alert(1)'},headers=alice).status_code==422
+
+
+def test_public_product_author_has_no_email(client):
+    alice=auth(client)
+    pid=client.post('/api/v1/products',json=craft(client,status='published'),headers=alice).json()['id']
+    product=client.get(f'/api/v1/products/{pid}').json()
+    assert product['author']['username']=='alice'
+    assert 'email' not in product['author']
