@@ -2,6 +2,8 @@
 from __future__ import annotations
 import os
 import secrets
+from io import BytesIO
+from PIL import Image, UnidentifiedImageError
 from pathlib import Path
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -29,6 +31,17 @@ async def upload_image(user:Annotated[dict,Depends(current_user)],file:UploadFil
     signature,ext=MAGIC[file.content_type]
     if not data.startswith(signature) or (ext=='.webp' and data[8:12]!=b'WEBP'):
         raise HTTPException(422,'Invalid image signature')
+    # Magic bytes alone are insufficient: a forged header is not a valid image.
+    try:
+        with Image.open(BytesIO(data)) as decoded:
+            expected = {'.jpg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}[ext]
+            if decoded.format != expected:
+                raise HTTPException(422, 'Image format does not match declared type')
+            if decoded.width * decoded.height > 20_000_000:
+                raise HTTPException(422, 'Image dimensions exceed 20 megapixels')
+            decoded.load()  # Fully decode to reject truncated or malformed files.
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(422, 'Invalid or corrupted image')
     folder=media_dir()
     folder.mkdir(parents=True,exist_ok=True)
     filename=secrets.token_hex(16)+ext
