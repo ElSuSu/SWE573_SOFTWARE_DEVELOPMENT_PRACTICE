@@ -309,7 +309,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
               src={'https://www.openstreetmap.org/export/embed.html?bbox=' + encodeURIComponent(bbox) + '&layer=mapnik&marker=' + lat + '%2C' + lon} />
             <small>Map data © OpenStreetMap contributors.</small>
           </div>
-        </details>
+        </details>}
         <h2>Describe the craft</h2>
         <details className="craft-section">
           <summary>Parts ({value.parts.length})</summary>
@@ -336,20 +336,20 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
               return <details className="craft-part" key={part.name} open={part.name === expandedPart}>
                 <summary>{part.name}</summary>
                 <div className="craft-section-fields">
-                <button type="button" className="portal-text-button" disabled={busy}
-                  onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
-                <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
-                {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
-                  <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
-                    selected={part[selectionKeys[kind]]} busy={busy}
-                    onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
-                    onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
-                    <MakingObservation value={part.description} disabled={busy}
-                      onChange={(description) => updatePart(index, { description })} />
-                    {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
-                  selected={part.attribute_option_ids} busy={busy}
-                  onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
-                  onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
+                  <button type="button" className="portal-text-button" disabled={busy}
+                    onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
+                  <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
+                  {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
+                    <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
+                      selected={part[selectionKeys[kind]]} busy={busy}
+                      onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
+                      onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
+                  <MakingObservation value={part.description} disabled={busy}
+                    onChange={(description) => updatePart(index, { description })} />
+                  {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+                    selected={part.attribute_option_ids} busy={busy}
+                    onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
+                    onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
                 </div>
               </details>
             })}
