@@ -98,3 +98,21 @@ def test_advanced_search_and_related(client):
     assert len(client.get(f'/api/v1/products/{k}').json()['materials'])==1
     assert client.get(f'/api/v1/products/{k}/related').json()==[]
     assert client.get('/api/v1/products',params={'sort':'what'}).status_code==422
+
+
+def test_public_profile_hides_drafts_and_email(client):
+    alice=auth(client)
+    published=client.post('/api/v1/products',json=craft(client,status='published'),headers=alice).json()['id']
+    client.post('/api/v1/products',json=craft(client,status='draft'),headers=alice)
+    own=client.get('/api/v1/users/me',headers=alice)
+    assert own.status_code==200
+    assert own.json()['email']=='alice@example.com'
+    uid=own.json()['id']
+    profile=client.get(f'/api/v1/users/{uid}').json()
+    assert profile['username']=='alice'
+    assert 'email' not in profile
+    assert [p['id'] for p in profile['products']]==[published]
+    updated=client.patch('/api/v1/users/me',json={'bio':'Researcher'},headers=alice)
+    assert updated.json()['bio']=='Researcher'
+    assert client.get(f'/api/v1/users/{uid}').json()['bio']=='Researcher'
+    assert client.patch('/api/v1/users/me',json={'avatar_url':'javascript:alert(1)'},headers=alice).status_code==422
