@@ -24,7 +24,7 @@ def test_upload_requires_login_and_checks_type_and_size(client):
     h=auth(client)
     assert client.post('/api/v1/images',headers=h,files={'file':('x.svg',b'<svg/>','image/svg+xml')}).status_code==422
     assert client.post('/api/v1/images',headers=h,files={'file':('x.png',b'wrong','image/png')}).status_code==422
-    assert client.post('/api/v1/images',headers=h,files={'file':('corrupt.png',b'\\x89PNG\\r\\n\\x1a\\n'+b'fake-payload','image/png')}).status_code==422
+    assert client.post('/api/v1/images',headers=h,files={'file':('corrupt.png',png[:8]+b'fake-payload','image/png')}).status_code==422
     assert client.post('/api/v1/images',headers=h,files={'file':('x.png',b'\x89PNG\r\n\x1a\n'+b'a'*(5*1024*1024),'image/png')}).status_code==422
     res=client.post('/api/v1/images',headers=h,files={'file':('photo.png',png,'image/png')})
     assert res.status_code==201,res.text
