@@ -14,7 +14,7 @@ function CraftCard({ craft, onClick }) {
   </button>
 }
 
-function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen }) {
+function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [zoom, setZoom] = useState(1)
@@ -35,6 +35,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen }) {
       </section>
       <section>
         <h1>{craft.name}</h1><p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
+        {craft.author && <button className="portal-text-button" onClick={() => onProfile(craft.author.id)}>By @{craft.author.username} · View profile</button>}
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button></div>
         {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
         {(craft.attributes || []).length > 0 && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
@@ -68,6 +69,9 @@ export default function Portal() {
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState(null)
   const [related, setRelated] = useState([])
+  const [publicProfile, setPublicProfile] = useState(null)
+  const [profileBio, setProfileBio] = useState('')
+  const [profileAvatar, setProfileAvatar] = useState('')
   const [myProducts, setMyProducts] = useState([])
   const [myTab, setMyTab] = useState('published')
   const [savedProducts, setSavedProducts] = useState([])
@@ -132,6 +136,23 @@ export default function Portal() {
     window.history.replaceState({}, '', '/?product=' + product.id)
   }
   function backToExplore() { window.history.replaceState({}, '', '/'); navigate('explore') }
+  async function openProfile(id) {
+    try {
+      const profile = await api('/api/v1/users/' + id)
+      setPublicProfile(profile)
+      setProfileBio(profile.bio || '')
+      setProfileAvatar(profile.avatar_url || '')
+      navigate('profile')
+    } catch (e) { setError(e.message) }
+  }
+  async function saveProfile() {
+    if (!token) return
+    try {
+      const updated = await api('/api/v1/users/me', { method: 'PATCH', token, body: { bio: profileBio, avatar_url: profileAvatar || null } })
+      setPublicProfile((previous) => ({ ...previous, bio: updated.bio, avatar_url: updated.avatar_url }))
+      setMessage('Profile updated')
+    } catch (e) { setError(e.message) }
+  }
   async function loggedIn(newToken) {
     sessionStorage.setItem('indigenouscraft_token', newToken)
     setToken(newToken)
@@ -163,7 +184,7 @@ export default function Portal() {
 
   return <div className="app">
     <header className="navbar"><button type="button" className="brand portal-brand-button" onClick={backToExplore}>IndigenousCraft</button>
-      <nav className="portal-nav-actions"><button onClick={backToExplore}>Explore</button>{user && <><button onClick={() => navigate('my')}>My Products</button><button onClick={() => navigate('saved')}>Saved Crafts</button><button onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></>}
+      <nav className="portal-nav-actions"><button onClick={backToExplore}>Explore</button>{user && <><button onClick={() => navigate('my')}>My Products</button><button onClick={() => navigate('saved')}>Saved Crafts</button><button onClick={() => openProfile(user.id)}>My Profile</button><button onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></>}
         {user ? <><span>Hi, {user.username}</span><button onClick={logout}>Log out</button></> : <button className="signup-button" onClick={() => setShowAuth(true)}>Log in / Sign up</button>}</nav></header>
     {error && <p role="alert" className="portal-error portal-banner">{error}</p>}
     {message && <p role="status" className="portal-banner">{message}</p>}
@@ -179,11 +200,21 @@ export default function Portal() {
         {loading && results.length === 0 ? <p>Loading crafts…</p> : results.length ? <div className="portal-gallery">{results.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : !error && <div className="portal-empty"><h3>No published crafts yet</h3><p>Start by publishing the first cultural craft.</p><button className="portal-primary" onClick={() => requireLogin(() => { setEditing(null); navigate('add') })}>Add Craft</button></div>}
         {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
       </section></main>}
-    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} />}
+    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} />}
     {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={() => { setRevision((i) => i + 1); navigate('my'); setMessage('Craft saved successfully') }} onCancel={() => navigate('my')} />}
     {screen === 'my' && <main className="portal-page"><div className="portal-section-head"><h1>My Products</h1><button className="portal-primary" onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></div><div className="portal-tabs">{['published', 'draft'].map((name) => <button key={name} className={name === myTab ? 'active' : ''} onClick={() => setMyTab(name)}>{name === 'draft' ? 'Drafts' : 'Published'}</button>)}</div>
       <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
     {screen === 'saved' && <main className="portal-page"><h1>Saved Crafts</h1>{savedProducts.length ? <div className="portal-gallery">{savedProducts.map((item) => <CraftCard key={item.id} craft={item} onClick={() => openProduct(item)} />)}</div> : <p>You have not saved any crafts yet.</p>}</main>}
+    {screen === 'profile' && publicProfile && <main className="portal-page">
+      <div className="portal-section-head"><div><p className="portal-eyebrow">CRAFT CONTRIBUTOR</p><h1>@{publicProfile.username}</h1></div><button className="portal-outline" onClick={backToExplore}>Explore</button></div>
+      {publicProfile.avatar_url && <img className="portal-avatar" src={mediaUrl(publicProfile.avatar_url)} alt={publicProfile.username} />}
+      {publicProfile.bio && <p>{publicProfile.bio}</p>}
+      {user?.id === publicProfile.id && <section className="portal-panel portal-form"><h2>Edit My Profile</h2>
+        <label>Bio<textarea rows={3} maxLength={300} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} /></label>
+        <label>Avatar URL (optional)<input value={profileAvatar} onChange={(e) => setProfileAvatar(e.target.value)} placeholder="HTTPS URL or uploaded /media/ path" /></label>
+        <button className="portal-primary" onClick={saveProfile}>Save Profile</button></section>}
+      <h2>Published Crafts</h2>{publicProfile.products?.length ? <div className="portal-gallery">{publicProfile.products.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : <p>No published crafts yet.</p>}
+    </main>}
     {showAuth && <AuthPanel onSuccess={loggedIn} onClose={() => setShowAuth(false)} />}
   </div>
 }
