@@ -1,0 +1,108 @@
+# IndigenousCraft — Running the Connected MVP (Feature Branch)
+
+> SWE573 · Internal development guide · 28 November 2026
+>
+> This guide applies to the **draft feature branch** `feature/python-sqlite-catalog` / [PR #45](../pull/45). It does not claim the same functionality is already on `main`.
+
+## Architecture
+
+```text
+React + Vite browser app (http://localhost:5173)
+         | HTTP JSON + bearer token + image uploads
+         v
+Python FastAPI (http://127.0.0.1:8000)
+         | sqlite3
+         v
+backend/indigenouscraft.db (local; gitignored)
+         |
+         +--> backend/uploads/ (local images; gitignored)
+```
+
+Node.js/npm are used **only** to run/build the frontend development toolchain; server-side API/business logic uses Python. Confirm the exact instructor's hosting requirements before deployment.
+
+## 1. Switch safely to the feature branch
+
+Run from your cloned repository root in VS Code:
+
+```powershell
+git status
+git fetch origin
+git switch feature/python-sqlite-catalog
+git pull origin feature/python-sqlite-catalog
+```
+
+If `git status` shows uncommitted changes, save/commit/stash them first. Do not overwrite local files. The branch is not merged into `main` yet.
+
+## 2. Start the Python backend
+
+Windows PowerShell, from repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for FastAPI's interactive route documentation. The local SQLite file is created automatically. No external DB installation required.
+
+### Demo data (optional, local only)
+With the backend stopped or in another shell using the active Python environment:
+
+```powershell
+$env:INDIGENOUSCRAFT_ALLOW_DEMO_SEED = "1"
+python -m backend.seed_demo
+```
+
+This opt-in action inserts up to four locally visible example crafts and is idempotent for these record names. It uses existing frontend sample image files with **unverified photo licensing**. Use only for local demonstration; verify rights and attribution before any public release.
+
+## 3. Start the React frontend
+
+In a separate terminal, from repo root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite, normally `http://localhost:5173`. For a custom backend URL, define `VITE_API_BASE_URL` in a local `frontend/.env.local` file (gitignored). Development CORS currently allows only localhost/127.0.0.1 port 5173.
+
+## 4. Available connected workflows
+
+- View published products, search structured values, combine type/location/material/technique filters, sort, follow related crafts.
+- Register and log in; bearer session is stored in browser session storage for the session.
+- Create Product with eight required input groups, photos first, 1–10 JPG/PNG/WebP files, cultural-origin search with explicit Nominatim request and OpenStreetMap preview.
+- Save as private Draft or publish directly, edit own product and soft-delete after confirmation.
+- Add missing Material/Technique/Process choices and type-specific attribute definitions/options immediately. New values are scoped to the selected Product Type and attribute.
+- Private Saved Crafts bookmarks; after login, visitor's pending bookmark is completed.
+- Profile API and a simple self-profile endpoint exist, but full public profile frontend is not yet built.
+
+### Known limitations
+- **No production deployment.** Password reset by email has not been implemented.
+- Public map preview uses OpenStreetMap embed and explicit Nominatim search, **not** a full click-to-select Leaflet picker.
+- The new frontend has been built in GitHub CI, but full browser usability/keyboard/accessibility testing remains open.
+- Image validation uses content-type, file length and header checks; full image decoding, moderation/scan, and deletion of orphan uploads are not yet implemented.
+- Auth has salted scrypt hashes and expiring sessions, but rate-limiting, secure deployment configuration, account verification and threat modeling remain to do.
+- The backend contains partial legacy SQLite migration support; a complete migration strategy is required before changing the production schema.
+
+## 5. Run tests
+
+From root in the Python environment:
+
+```powershell
+python -m pytest backend/tests -q
+```
+
+The test suite covers public/private visibility, account creation/login/logout, owner authorization, draft/publish/soft deletion, option isolation, advanced search, bookmarks, image uploads and profile privacy. **Record actual passing output after each change.** GitHub Actions also runs tests and attempts the Vite build on pull requests.
+
+## 6. Delivery quality gate
+
+- [ ] GitHub CI passes on final PR head.
+- [ ] Browser happy-path demo completed with real backend persistence.
+- [ ] No accidental public access to drafts, soft-deleted products or private bookmarks.
+- [ ] Instructor confirms deployment stack and submission method.
+- [ ] Images and cultural narratives reviewed for attribution/accuracy.
+- [ ] Nominatim/OpenStreetMap policies respected.
+- [ ] Requirements, issue statuses and test evidence reconciled.
+- [ ] Draft PR reviewed/merged only after approval and smoke test.
