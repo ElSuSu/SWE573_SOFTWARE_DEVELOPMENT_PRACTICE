@@ -1,0 +1,41 @@
+from fastapi.testclient import TestClient
+from backend.main import app
+import pytest
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv('INDIGENOUSCRAFT_DB_PATH',str(tmp_path/'db.sqlite'))
+    with TestClient(app) as c:
+        yield c
+
+def authorized(client):
+    client.post('/api/v1/auth/register',json={'username':'alice','email':'alice@example.com','password':'correct horse battery staple'})
+    r=client.post('/api/v1/auth/login',json={'email':'alice@example.com','password':'correct horse battery staple'})
+    return {'Authorization':'Bearer '+r.json()['access_token']}
+
+def test_type_scoped_shared_attribute(client):
+    assert client.post('/api/v1/product-types/1/attributes',json={'name':'Pattern'}).status_code==401
+    token=authorized(client)
+    def add_type(t):
+        return client.post(f'/api/v1/product-types/{t}/attributes',json={'name':'Pattern'},headers=token)
+    kilim=add_type(1);bowl=add_type(2)
+    assert kilim.status_code==201 and bowl.status_code==201
+    assert kilim.json()['id']!=bowl.json()['id']
+    aid=kilim.json()['id']
+    r=client.post(f'/api/v1/product-types/1/attributes/{aid}/options',json={'value':' Diamond '},headers=token)
+    assert r.status_code==201,r.text
+    assert client.post(f'/api/v1/product-types/1/attributes/{aid}/options',json={'value':'diamond'},headers=token).json()['id']==r.json()['id']
+    assert client.post(f'/api/v1/product-types/2/attributes/{aid}/options',json={'value':'wrong'},headers=token).status_code==404
+    kilim_options=client.get('/api/v1/product-types/1/options').json()['attributes']
+    bowl_options=client.get('/api/v1/product-types/2/options').json()['attributes']
+    assert kilim_options[0]['options'][0]['value']=='Diamond'
+    assert bowl_options[0]['options']==[]
+
+def test_choices_scoped_and_no_blank(client):
+    token=authorized(client)
+    r=client.post('/api/v1/product-types/1/choices',json={'kind':'material','name':'  Silk  '},headers=token)
+    assert r.status_code==201
+    assert r.json()['label']=='Silk'
+    assert client.post('/api/v1/product-types/1/choices',json={'kind':'material','name':'silk'},headers=token).json()['id']==r.json()['id']
+    assert client.post('/api/v1/product-types/1/choices',json={'kind':'material','name':'  '},headers=token).status_code==422
+    assert all(o['label']!='Silk' for o in client.get('/api/v1/product-types/2/options').json()['choices'])
