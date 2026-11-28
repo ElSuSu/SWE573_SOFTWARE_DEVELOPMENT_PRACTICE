@@ -24,7 +24,7 @@ def require_admin(user:Annotated[dict,Depends(current_user)]) -> dict:
 
 def valid_subject(db:sqlite3.Connection,subject_type:str,subject_id:int)->bool:
     if subject_type=='product':
-        return db.execute('SELECT 1 FROM products WHERE id=? AND status='published' AND is_deleted=0',(subject_id,)).fetchone() is not None
+        return db.execute("SELECT 1 FROM products WHERE id=? AND status='published' AND is_deleted=0",(subject_id,)).fetchone() is not None
     table = {'choice_option':'choice_options','attribute_option':'attribute_options'}[subject_type]
     return db.execute(f'SELECT 1 FROM {table} WHERE id=? AND is_active=1',(subject_id,)).fetchone() is not None
 
