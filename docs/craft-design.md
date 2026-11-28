@@ -19,7 +19,7 @@ flowchart LR
 1. Upload one or more photographs and select a Product Type. The form loads that type's predefined attributes, choices and suggested components.
 2. Enter the name, story and required selections. Optionally add named components from suggestions or enter a custom name. Assign materials, techniques, production steps and applicable attributes to the craft or its components.
 3. Select the cultural origin or mark it unverified. Optionally enter where the photo was taken.
-4. Save as Draft or Publish. FastAPI checks the request and saves the craft and its selections in a transaction.
+4. Save partial progress as a private draft, or complete the required fields and publish. FastAPI checks the request and saves the craft and its selections in a transaction.
 
 **Alternatives** A craft can have zero components. Missing required choices, duplicate component names and choices from another type prevent saving. When an owner reopens the record, the form loads its components and their saved choices.
 
@@ -55,7 +55,7 @@ stateDiagram-v2
     [*] --> Draft: Save as Draft
     [*] --> Published: Publish
     Draft --> Draft: Save edits
-    Draft --> Published: Publish
+    Draft --> Published: Publish with complete fields
     Published --> Published: Publish edits
     Draft --> SoftDeleted: Confirm delete
     Published --> SoftDeleted: Confirm delete

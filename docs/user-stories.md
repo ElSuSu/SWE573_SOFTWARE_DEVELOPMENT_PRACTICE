@@ -34,8 +34,8 @@
 **Issue:** #31.
 
 ### US-05 Create and draft craft (FR-06–FR-14, FR-17)
-**As a** creator, **I want** one photos-first form and Save as Draft, **so that** I can prepare a complete craft privately.
-- Draft and Publish apply the same core-field validation. Add components when the object has parts worth describing.
+**As a** creator, **I want** one photos-first form and Save as Draft, **so that** I can return to an unfinished craft.
+- A creator can save an incomplete draft, reopen it and supply missing fields before publishing. Add components when the object has parts worth describing.
 - Images: 1–10, selectable cover, reordering, optional caption/source.
 - Draft is visible only to authorized owner and is not public.
 - Leaving with unsaved changes prompts a warning.
