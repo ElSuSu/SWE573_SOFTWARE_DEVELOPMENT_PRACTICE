@@ -1,0 +1,54 @@
+# IndigenousCraft — Test Strategy and QA Checklist
+
+> Planned tests, not executed test results. SWE573 · 28 November 2026.
+
+## Levels
+1. Python unit tests: validation, authorization, product-type option scoping, business rules.
+2. FastAPI integration tests: endpoint status, persistence, authentication and resource visibility.
+3. Frontend manual/end-to-end flows: form submission, lightbox, filtering, maps, saved crafts and errors.
+4. Release verification: fresh setup, no leaked keys, README commands and instructor architecture compliance.
+
+## Backend test matrix
+| ID | Scenario | Expected |
+| --- | --- | --- |
+| T01 | Register duplicate email/username | Rejected, no duplicate account |
+| T02 | Password login valid/invalid | Success for valid, reject invalid |
+| T03 | Owner edits own product | Success |
+| T04 | Other user edits/deletes product | Forbidden/not exposed |
+| T05 | Visitor fetches draft or deleted product | Not publicly accessible |
+| T06 | Save Draft missing one required field | Validation failure |
+| T07 | Publish valid complete product | Visible in public Explore |
+| T08 | Soft delete published product | Hidden from public search/detail |
+| T09 | Product with 0 or >10 images | Rejected |
+| T10 | Add Kilim Pattern option via Other | Immediately reusable under Kilim Pattern |
+| T11 | Query Bowl Pattern after Kilim option added | Kilim option absent |
+| T12 | Re-add equivalent option with case/spacing | Defined deduplication behavior; no unintended duplicates |
+| T13 | Advanced filter product type + location | AND semantics |
+| T14 | Saved crafts owned by user A | User B cannot access |
+| T15 | Pagination/Explore | No duplicate product entries within browsing session |
+| T16 | Unsupported or malformed image upload | Rejected safely |
+| T17 | Password reset expired/reused token | Rejected |
+
+## Frontend checklist
+- [ ] Home/Explore loads from backend, not only the sample constant.
+- [ ] Search all fields and combined advanced filters.
+- [ ] Product Detail navigation, photos, thumbnail, zoom, keyboard close and alt text.
+- [ ] Add/Edit single-page photos-first form with eight validated inputs.
+- [ ] Draft/Publish/soft-delete and unsaved warning.
+- [ ] Type-specific Other/Add New and immediate reuse.
+- [ ] Single cultural origin on map; attribution displayed.
+- [ ] Private Saved Crafts and My Products tabs.
+- [ ] Login/register/error displays.
+- [ ] Responsive layout at mobile/tablet/desktop widths.
+- [ ] Loading, empty, invalid and network-error states.
+
+## Test evidence policy
+For each test store: date, tester, environment, commit SHA, input, observed output, pass/fail and linked issue. Do **not** mark tests passed until executed.
+
+## How to run (once tests exist)
+- Proposed: `pytest` from backend test environment.
+- Frontend: development/browser checks against running FastAPI.
+- Exact commands and CI configuration must be recorded when implemented.
+
+## Release gate
+No untested high-priority functions presented as complete. Track blockers in #22, #38, #39 and #28.
