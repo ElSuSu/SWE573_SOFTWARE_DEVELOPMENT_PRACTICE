@@ -25,9 +25,9 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 
 | ID | Requirement |
 | --- | --- |
-| FR-06 | A registered user can create a Product via a **single-page form** with **Photos First**. |
+| FR-06 | A registered user can create a Product via a single-page form. Photographs, name, type, and location appear in the same order for every Product Type. Expand Parts, Appearance and measurements, Materials and making, or Cultural story to enter the relevant details. |
 | FR-07 | A craft has one Product Type, a name, a Cultural Story, at least one image, an origin declaration, and selections for materials, techniques and production process. Each required selection group can be satisfied on the craft, on one or more components, or both. |
-| FR-08 | Cultural Story is the only long-form text field. Product Name, component name and Photographed At are short text fields. Materials, techniques, production process and applicable attributes use selectable values. |
+| FR-08 | Cultural Story, appearance, and observed making steps use descriptive text. Product Name, component name and Photographed At are short text fields. Materials, techniques, production process and applicable attributes use selectable values. |
 | FR-09 | Materials, Techniques, and Production Process permit multiple selected options. Materials and Techniques display options relevant to the selected Product Type. Production Process is **not ordered**. |
 | FR-10 | Type-specific attributes (e.g., Kilim → Pattern) have small predefined option lists. The form provides **Other / Add New** for adding a missing option. The new value is saved with the Product and is immediately available as a selectable option **within the same Product Type and attribute** for later submissions, without administrator pre-approval. It must not appear under other Product Types or unrelated attributes. |
 | FR-11 | The user can select a cultural origin through Nominatim place search with an OpenStreetMap preview or mark the origin unverified. An unverified origin has no coordinates. |

@@ -41,12 +41,16 @@ export function DescriptionFields({ value, onChange, disabled }) {
         placeholder="Describe the shape, texture, motifs and where the colors appear."
         onChange={(e) => update({ appearance: e.target.value })} />
     </label>
-    <label>Observed making process
-      <textarea maxLength={2000} rows={3} value={description.process_observation || ''}
-        placeholder="Describe the action, tool and surface you observed."
-        onChange={(e) => update({ process_observation: e.target.value })} />
-    </label>
+
   </fieldset>
+}
+
+export function MakingObservation({ value, onChange, disabled }) {
+  return <label>Observed making process
+    <textarea disabled={disabled} maxLength={2000} rows={3} value={value?.process_observation || ''}
+      placeholder="Describe the action, tool and surface you observed."
+      onChange={(e) => onChange({ ...value, process_observation: e.target.value })} />
+  </label>
 }
 
 export function descriptionPayload(value) {

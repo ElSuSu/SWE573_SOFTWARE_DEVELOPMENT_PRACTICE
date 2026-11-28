@@ -16,7 +16,7 @@ flowchart LR
 
 **Actor** Registered contributor. Editing requires ownership.
 
-1. Upload one or more photographs and select a Product Type. The form loads that type's predefined attributes, choices and suggested components.
+1. Start with photographs, name, Product Type and location in the same order for every craft. The form loads the selected type’s predefined attributes, choices and suggested components. The next sections let the contributor describe the parts, appearance, materials and making, and cultural story.
 2. Enter the name, story and required selections. Optionally add named components from suggestions or enter a custom name. Assign materials, techniques, production steps and applicable attributes to the craft or its components.
 3. Select the cultural origin or mark it unverified. Optionally enter where the photo was taken.
 4. Save partial progress as a private draft, or complete the required fields and publish. FastAPI checks the request and saves the craft and its selections in a transaction.
