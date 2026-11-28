@@ -71,6 +71,7 @@ export default function Portal() {
   const [myProducts, setMyProducts] = useState([])
   const [myTab, setMyTab] = useState('published')
   const [savedProducts, setSavedProducts] = useState([])
+  const [pendingBookmark, setPendingBookmark] = useState(null)
   const [editing, setEditing] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -86,6 +87,8 @@ export default function Portal() {
 
   useEffect(() => {
     if (screen !== 'explore') return
+    setLoading(true)
+    setHasMore(false)
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       const query = new URLSearchParams()
@@ -120,7 +123,7 @@ export default function Portal() {
   }, [screen, token, revision])
 
   function setFilter(name, value) { setFilters((before) => ({ ...before, [name]: value })); setOffset(0) }
-  function navigate(target) { setScreen(target); setMessage(''); setError(''); window.scrollTo(0, 0) }
+  function navigate(target) { if (target !== 'detail') window.history.replaceState({}, '', '/'); setScreen(target); setMessage(''); setError(''); window.scrollTo(0, 0) }
   async function openProduct(product) {
     setSelected(product); navigate('detail'); setRelated([])
     const detail = await api('/api/v1/products/' + product.id).catch(() => product)
@@ -129,12 +132,22 @@ export default function Portal() {
     window.history.replaceState({}, '', '/?product=' + product.id)
   }
   function backToExplore() { window.history.replaceState({}, '', '/'); navigate('explore') }
-  function loggedIn(newToken) { sessionStorage.setItem('indigenouscraft_token', newToken); setToken(newToken); setShowAuth(false); setRevision((i) => i + 1) }
+  async function loggedIn(newToken) {
+    sessionStorage.setItem('indigenouscraft_token', newToken)
+    setToken(newToken)
+    setShowAuth(false)
+    if (pendingBookmark) {
+      try { await api('/api/v1/users/me/bookmarks/' + pendingBookmark, { method: 'POST', token: newToken }) }
+      catch (e) { setError(e.message) }
+      setPendingBookmark(null)
+    }
+    setRevision((i) => i + 1)
+  }
   async function logout() { try { await api('/api/v1/auth/logout', { method: 'POST', token }) } catch { /* clear local session anyway */ }
     sessionStorage.removeItem('indigenouscraft_token'); setToken(''); navigate('explore') }
   function requireLogin(next) { if (!token) { setShowAuth(true); return } next() }
   async function toggleBookmark() {
-    if (!token) { setShowAuth(true); return }
+    if (!token) { setPendingBookmark(selected.id); setShowAuth(true); return }
     const exists = savedProducts.some((item) => item.id === selected.id)
     try {
       await api('/api/v1/users/me/bookmarks/' + selected.id, { method: exists ? 'DELETE' : 'POST', token })
@@ -167,7 +180,7 @@ export default function Portal() {
         {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
       </section></main>}
     {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} />}
-    {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={() => { setRevision((i) => i + 1); setMessage('Craft saved successfully'); navigate('my') }} onCancel={() => navigate('my')} />}
+    {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={() => { setRevision((i) => i + 1); navigate('my'); setMessage('Craft saved successfully') }} onCancel={() => navigate('my')} />}
     {screen === 'my' && <main className="portal-page"><div className="portal-section-head"><h1>My Products</h1><button className="portal-primary" onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></div><div className="portal-tabs">{['published', 'draft'].map((name) => <button key={name} className={name === myTab ? 'active' : ''} onClick={() => setMyTab(name)}>{name === 'draft' ? 'Drafts' : 'Published'}</button>)}</div>
       <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
     {screen === 'saved' && <main className="portal-page"><h1>Saved Crafts</h1>{savedProducts.length ? <div className="portal-gallery">{savedProducts.map((item) => <CraftCard key={item.id} craft={item} onClick={() => openProduct(item)} />)}</div> : <p>You have not saved any crafts yet.</p>}</main>}
