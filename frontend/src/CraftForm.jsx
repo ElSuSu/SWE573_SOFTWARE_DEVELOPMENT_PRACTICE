@@ -69,6 +69,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const [dirty, setDirty] = useState(false)
   const [query, setQuery] = useState('')
   const [placeResults, setPlaceResults] = useState([])
+  const [lookupTarget, setLookupTarget] = useState('origin')
   const [searching, setSearching] = useState(false)
   const lastLookup = useRef(0)
   const [newAttribute, setNewAttribute] = useState('')
@@ -196,17 +197,19 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     update({ images, cover_index })
   }
 
-  async function lookUpPlace(event) {
+  async function lookUpPlace(event, target = 'origin') {
     event.preventDefault()
-    if (!query.trim()) return
+    const searchTerm = target === 'photo' ? value.photographed_at : query
+    if (!searchTerm?.trim()) return
     if (Date.now() - lastLookup.current < 1200) {
       setNotice('Please allow at least one second between place searches')
       return
     }
     lastLookup.current = Date.now()
+    setLookupTarget(target)
     setSearching(true); setError(''); setPlaceResults([])
     try {
-      const params = new URLSearchParams({ q: query.trim(), format: 'jsonv2', limit: '5' })
+      const params = new URLSearchParams({ q: searchTerm.trim(), format: 'jsonv2', limit: '5' })
       const response = await fetch('https://nominatim.openstreetmap.org/search?' + params.toString())
       if (!response.ok) throw new Error('Location search unavailable; try again later')
       const found = await response.json()
@@ -296,14 +299,19 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         </select></label>
         <h2>Location</h2>
         <label>Photographed At<input maxLength={200} value={value.photographed_at || ''}
-          onChange={(event) => update({ photographed_at: event.target.value })} /></label>
+          onChange={(event) => update({ photographed_at: event.target.value, photo_latitude: null, photo_longitude: null })} /></label>
+        <button type="button" className="portal-outline" disabled={searching || !value.photographed_at?.trim()}
+          onClick={(event) => lookUpPlace(event, 'photo')}>Find photographed location on map</button>
+        {value.photo_latitude != null && <p className="portal-muted">Photographed location pinned</p>}
+        {lookupTarget === 'photo' && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button type="button" key={place.place_id}
+          onClick={() => { update({ photographed_at: place.display_name, photo_latitude: Number(place.lat), photo_longitude: Number(place.lon) }); setPlaceResults([]) }}>{place.display_name}</button>)}</div>}
         <h3>Cultural Origin *</h3>
         <label className="portal-check"><input type="checkbox" checked={originUnknown}
           onChange={(event) => update({ location: { place_name: event.target.checked ? unknownOrigin : '',
             latitude: '', longitude: '' } })} /> Origin is unverified</label>
         <div className="portal-inline"><input aria-label="Find location" placeholder="Search a town, region, or country" value={query}
           onChange={(event) => setQuery(event.target.value)} /><button type="button" disabled={searching || originUnknown} onClick={lookUpPlace}>{searching ? 'Searching...' : 'Find location'}</button></div>
-        {!originUnknown && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button key={place.place_id} type="button"
+        {lookupTarget === 'origin' && !originUnknown && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button key={place.place_id} type="button"
           onClick={() => { update({ location: { place_name: place.display_name, latitude: Number(place.lat), longitude: Number(place.lon) } }); setPlaceResults([]) }}>
           {place.display_name}</button>)}</div>}
         <p className="portal-muted">Selected: {value.location.place_name || 'No location selected'}</p>

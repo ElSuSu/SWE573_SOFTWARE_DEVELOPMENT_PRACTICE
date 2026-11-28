@@ -17,6 +17,19 @@ function CraftCard({ craft, onClick }) {
   </button>
 }
 
+function CraftMap({ title, latitude, longitude }) {
+  if (latitude == null || longitude == null) return null
+  const bbox = [longitude - 0.06, latitude - 0.04, longitude + 0.06, latitude + 0.04].join(',')
+  const params = new URLSearchParams({ bbox, layer: 'mapnik', marker: [latitude, longitude].join(',') })
+  return <details className="craft-section">
+    <summary>{title} map</summary>
+    <div className="craft-section-fields">
+      <iframe title={title + ' map'} loading="lazy" className="portal-map"
+        src={'https://www.openstreetmap.org/export/embed.html?' + params} />
+    </div>
+  </details>
+}
+
 function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
@@ -57,7 +70,8 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
             {part.attributes.map(({ attribute, value }) => <p key={attribute + ':' + value}><strong>{attribute}:</strong> {value}</p>)}
           </div>)}
         </section>}
-        {craft.location?.latitude != null && craft.location?.longitude != null && <a href={'https://www.openstreetmap.org/?mlat=' + craft.location.latitude + '&mlon=' + craft.location.longitude + '#map=9/' + craft.location.latitude + '/' + craft.location.longitude} target="_blank" rel="noreferrer">View cultural origin on OpenStreetMap</a>}
+        <CraftMap title="Photographed location" latitude={craft.photo_latitude} longitude={craft.photo_longitude} />
+        <CraftMap title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
       </section>
     </div>
     {related.length > 0 && <section className="portal-related"><h2>Related Crafts</h2><div className="portal-gallery">{related.map((item) => <CraftCard key={item.id} craft={item} onClick={() => onOpen(item)} />)}</div></section>}

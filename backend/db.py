@@ -7,7 +7,7 @@ from typing import Iterator
 import psycopg
 from psycopg.rows import dict_row
 
-from .type_fields import TYPE_FIELDS
+from .type_fields import DOCUMENTED_CHOICES, TYPE_FIELDS
 
 DEFAULT_DB = Path(__file__).resolve().parent / "indigenouscraft.db"
 
@@ -102,6 +102,8 @@ CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,is_deleted,cre
 CREATE TABLE IF NOT EXISTS product_context (
  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
  photographed_at TEXT NOT NULL,
+ photo_latitude REAL,
+ photo_longitude REAL,
  description_mode TEXT CHECK(description_mode IN ('whole', 'parts'))
 );
 CREATE TABLE IF NOT EXISTS product_parts (
@@ -218,6 +220,9 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
             db.execute('ALTER TABLE ' + table + ' ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1))')
     db.executescript(SCHEMA)
     context_columns = {row['name'] for row in db.execute('PRAGMA table_info(product_context)')}
+    for column in ('photo_latitude', 'photo_longitude'):
+        if column not in context_columns:
+            db.execute(f'ALTER TABLE product_context ADD COLUMN {column} REAL')
     if 'description_mode' not in context_columns:
         db.execute("ALTER TABLE product_context ADD COLUMN description_mode TEXT CHECK(description_mode IN ('whole', 'parts'))")
     if seed:
@@ -251,6 +256,14 @@ def seed_defaults(db: Database):
             ).fetchone()["id"]
             db.executemany("INSERT INTO attribute_options(attribute_definition_id,value) VALUES(?,?) ON CONFLICT DO NOTHING",
                            [(attribute_id, value) for value in values])
+    for product_type, groups in DOCUMENTED_CHOICES.items():
+        type_id = db.execute("SELECT id FROM product_types WHERE name=?", (product_type,)).fetchone()["id"]
+        db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,?) ON CONFLICT DO NOTHING",
+                       [(type_id, kind, label) for kind, labels in groups.items() for label in labels])
+
+    type_ids = [row['id'] for row in db.execute("SELECT id FROM product_types")]
+    db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,'Unknown / Unverified') ON CONFLICT DO NOTHING",
+                   [(type_id, kind) for type_id in type_ids for kind in ('material', 'technique', 'process')])
     chess = db.execute("SELECT id FROM product_types WHERE name='Chess Set'").fetchone()["id"]
     db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,?) ON CONFLICT DO NOTHING", (
         (chess, "material", "Wood"), (chess, "material", "Mother-of-pearl"),

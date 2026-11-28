@@ -99,6 +99,8 @@ class CraftInput(Selections):
     location: Origin = Field(default_factory=Origin)
     images: list[ImageInput] = Field(default_factory=list,max_length=10)
     description_mode: Literal['whole', 'parts'] | None = None
+    photo_latitude: float | None = Field(default=None, ge=-90, le=90)
+    photo_longitude: float | None = Field(default=None, ge=-180, le=180)
     photographed_at: str = Field(default='', max_length=200)
     parts: list[CraftPart] = Field(default_factory=list, max_length=20)
     status: Literal['draft','published']
@@ -113,6 +115,10 @@ class CraftInput(Selections):
     def check_cover_and_duplicates(self):
         if not 0 <= self.cover_index < max(1, len(self.images)):
             raise ValueError('Invalid cover image index')
+        if (self.photo_latitude is None) != (self.photo_longitude is None):
+            raise ValueError('Photographed location requires both coordinates')
+        if self.photo_latitude is not None and not self.photographed_at.strip():
+            raise ValueError('Photographed location requires a place name')
         if self.description_mode == 'whole' and self.parts:
             raise ValueError('Whole craft descriptions cannot include parts')
         if self.status == 'published':
@@ -166,8 +172,8 @@ def replace_children(db:Database, product_id:int, craft:CraftInput):
 
     db.execute('DELETE FROM product_context WHERE product_id=?', (product_id,))
     if craft.photographed_at.strip() or craft.description_mode:
-        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode) VALUES(?,?,?)',
-                   (product_id, craft.photographed_at.strip(), craft.description_mode))
+        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode,photo_latitude,photo_longitude) VALUES(?,?,?,?,?)',
+                   (product_id, craft.photographed_at.strip(), craft.description_mode, craft.photo_latitude, craft.photo_longitude))
     db.execute('DELETE FROM product_descriptions WHERE product_id=?', (product_id,))
     db.executemany(
         'INSERT INTO product_descriptions(product_id,position,details) VALUES(?,?,?)',

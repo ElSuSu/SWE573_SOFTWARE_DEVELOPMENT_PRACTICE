@@ -14,7 +14,7 @@ TYPE_FIELDS = {
 PART_SUGGESTIONS = {
     "Kilim": ("Main textile", "Border", "Fringe"),
     "Bowl": ("Body", "Foot", "Lid", "Handle"),
-    "Bag": ("Body", "Strap", "Lining", "Closure"),
+    "Bag": ("Body", "Strap", "Lining", "Closure", "Front panel", "Back panel", "Fringe"),
     "Necklace": ("Strand", "Pendant", "Clasp"),
     "Chess Set": ("Board", "Pieces", "Storage box"),
 }
@@ -33,4 +33,12 @@ PHYSICAL_OPTIONS = {
         "Chisel", "Mallet", "Hammer", "Carving knife", "Brush", "Needle", "Loom",
         "Potter's wheel", "Mold", "Hands", "Other / Unverified",
     ),
+}
+
+# Documentary examples in docs/craft-examples.md motivate these catalog terms.
+DOCUMENTED_CHOICES = {
+    "Kilim": {"material": ("Silk",), "technique": ("Slit tapestry", "Brocading")},
+    "Bowl": {"material": ("Pottery",), "technique": ("Glazing", "Underglaze painting")},
+    "Bag": {"material": ("Wool", "Cotton", "Copper", "Brass"), "technique": ("Slit tapestry", "Plain weaving", "Sumak", "Plaiting")},
+    "Necklace": {"material": ("Gold", "Glass paste")},
 }
