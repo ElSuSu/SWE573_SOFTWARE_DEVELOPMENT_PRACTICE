@@ -1,0 +1,88 @@
+"""Email/password auth using salted scrypt and hashed, expiring bearer sessions."""
+from __future__ import annotations
+import hashlib
+import hmac
+import secrets
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr, Field
+from .db import get_db
+
+router = APIRouter(prefix='/api/v1/auth', tags=['Authentication'])
+bearer = HTTPBearer(auto_error=False)
+
+class Registration(BaseModel):
+    username: str = Field(min_length=3, max_length=30, pattern=r'^[a-zA-Z0-9_]+$')
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=256)
+
+class Credentials(BaseModel):
+    email: EmailStr
+    password: str
+
+def password_hash(password: str, salt: bytes | None = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    value = hashlib.scrypt(password.encode('utf-8'), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return salt.hex() + ':' + value.hex()
+
+def matches_password(password: str, saved: str) -> bool:
+    try:
+        salt_hex, digest_hex = saved.split(':', 1)
+        candidate = password_hash(password, bytes.fromhex(salt_hex)).split(':')[1]
+        return hmac.compare_digest(candidate, digest_hex)
+    except (ValueError, TypeError):
+        return False
+
+def new_session(db: sqlite3.Connection, user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    expiry = (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
+    db.execute('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)', (digest,user_id,expiry))
+    db.commit()
+    return token
+
+def current_user(db: Annotated[sqlite3.Connection,Depends(get_db)],
+                 credentials: Annotated[HTTPAuthorizationCredentials | None,Depends(bearer)]) -> dict:
+    if credentials is None or credentials.scheme.lower()!='bearer':
+        raise HTTPException(status_code=401,detail='Authentication required')
+    digest = hashlib.sha256(credentials.credentials.encode()).hexdigest()
+    row = db.execute('''SELECT u.id,u.username,u.email,s.expires_at FROM sessions s
+                        JOIN users u ON u.id=s.user_id WHERE s.token_hash=?''',(digest,)).fetchone()
+    if row is None or datetime.fromisoformat(row['expires_at']) <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=401,detail='Invalid or expired session')
+    return {'id':row['id'],'username':row['username'],'email':row['email']}
+
+@router.post('/register', status_code=status.HTTP_201_CREATED)
+def register(data: Registration, db: Annotated[sqlite3.Connection,Depends(get_db)]):
+    email = str(data.email).strip().lower()
+    try:
+        cursor = db.execute('INSERT INTO users(username,email,password_hash) VALUES(?,?,?)',
+                            (data.username,email,password_hash(data.password)))
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409,detail='Username or email already exists')
+    return {'id':cursor.lastrowid,'username':data.username,'email':email}
+
+@router.post('/login')
+def login(data: Credentials, db: Annotated[sqlite3.Connection,Depends(get_db)]):
+    row = db.execute('SELECT * FROM users WHERE email=?', (str(data.email).lower(),)).fetchone()
+    if row is None or not matches_password(data.password,row['password_hash']):
+        raise HTTPException(status_code=401,detail='Invalid credentials')
+    token = new_session(db,row['id'])
+    return {'access_token':token,'token_type':'bearer','expires_in':86400}
+
+@router.post('/logout',status_code=204)
+def logout(user: Annotated[dict,Depends(current_user)],
+           credentials: Annotated[HTTPAuthorizationCredentials,Depends(bearer)],
+           db: Annotated[sqlite3.Connection,Depends(get_db)]):
+    digest = hashlib.sha256(credentials.credentials.encode()).hexdigest()
+    db.execute('DELETE FROM sessions WHERE token_hash=? AND user_id=?',(digest,user['id']))
+    db.commit()
+
+@router.get('/me')
+def me(user: Annotated[dict,Depends(current_user)]):
+    return user
