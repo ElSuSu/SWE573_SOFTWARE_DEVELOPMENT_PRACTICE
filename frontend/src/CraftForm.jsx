@@ -1,3 +1,4 @@
+import { DescriptionFields, descriptionPayload } from './CraftDescription'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
@@ -221,7 +222,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     }
     setBusy(true)
     try {
-      const payload = { ...value, status, location: {
+      const payload = { ...value, status,
+        description: descriptionPayload(value.description),
+        parts: value.parts.map((part) => ({ ...part, description: descriptionPayload(part.description) })),
+        location: {
         ...value.location, latitude: hasPoint ? Number(value.location.latitude) : null,
         longitude: hasPoint ? Number(value.location.longitude) : null,
       }, images: value.images.map(({ image_url, caption, source_name, source_url }) => ({ image_url, caption, source_name, source_url })) }
@@ -277,6 +281,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
         <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
           onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
+        <DescriptionFields value={value.description} disabled={busy} onChange={(description) => update({ description })} />
         <h3>Product Type Attributes</h3>
         {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
           selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
@@ -307,6 +312,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                 selected={part[selectionKeys[kind]]} busy={busy}
                 onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
                 onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
+            <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
             {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
               selected={part.attribute_option_ids} busy={busy}
               onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}

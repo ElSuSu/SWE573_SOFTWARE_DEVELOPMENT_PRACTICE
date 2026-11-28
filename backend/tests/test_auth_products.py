@@ -238,3 +238,25 @@ def test_partial_draft_reopens_and_requires_completion_to_publish(client):
     assert client.put(path, json={**draft, 'name': 'Work in progress'}, headers=headers).status_code == 200
     assert client.get(path, headers=headers).json()['name'] == 'Work in progress'
     assert client.put(path, json=craft(client, status='published'), headers=headers).status_code == 200
+
+
+def test_description_saved_on_craft_and_part(client):
+    headers = auth(client)
+    data = craft(client)
+    data['description'] = {'colors': ['Blue', 'White'], 'form': '3D'}
+    data['parts'] = [{'name': 'Border', 'description': {
+        'measurements': {'width': 20, 'unit': 'mm'},
+        'process_observation': 'The artisan tapped a tool against the wood.',
+    }}]
+    result = client.post('/api/v1/products', headers=headers, json=data)
+    assert result.status_code == 201, result.text
+    product_id = result.json()['id']
+    owner_path = f'/api/v1/users/me/products/{product_id}'
+    draft = client.get(owner_path, headers=headers).json()
+    assert draft['description']['colors'] == ['Blue', 'White']
+    assert draft['parts'][0]['description']['measurements'] == {'width': 20, 'unit': 'mm'}
+    data['status'] = 'published'
+    assert client.put(owner_path, headers=headers, json=data).status_code == 200
+    public = client.get(f'/api/v1/products/{product_id}').json()
+    assert public['description']['form'] == '3D'
+    assert public['parts'][0]['description']['process_observation'] == data['parts'][0]['description']['process_observation']

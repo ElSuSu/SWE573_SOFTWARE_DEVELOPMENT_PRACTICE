@@ -39,7 +39,26 @@ class ImageInput(BaseModel):
             raise ValueError('Image references must be local paths or HTTPS URLs')
         return value
 
+class Measurements(BaseModel):
+    unit: Literal['mm', 'cm', 'm'] = 'cm'
+    length: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    width: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    height: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    depth: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    thickness: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    diameter: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+
+class Description(BaseModel):
+    form: Literal['2D', '3D'] | None = None
+    colors: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(default_factory=list, max_length=20)
+    measurements: Measurements | None = None
+    appearance: str = Field(default='', max_length=2000)
+    process_observation: str = Field(default='', max_length=2000)
+
+
 class Selections(BaseModel):
+    description: Description | None = None
     material_ids: list[int] = Field(default_factory=list, max_length=50)
     technique_ids: list[int] = Field(default_factory=list, max_length=50)
     production_process_ids: list[int] = Field(default_factory=list, max_length=50)
@@ -131,6 +150,13 @@ def replace_children(db:Database, product_id:int, craft:CraftInput):
     if craft.photographed_at.strip():
         db.execute('INSERT INTO product_context(product_id,photographed_at) VALUES(?,?)',
                    (product_id, craft.photographed_at.strip()))
+    db.execute('DELETE FROM product_descriptions WHERE product_id=?', (product_id,))
+    db.executemany(
+        'INSERT INTO product_descriptions(product_id,position,details) VALUES(?,?,?)',
+        [(product_id, position, item.description.model_dump_json(exclude_defaults=True))
+         for position, item in enumerate((craft, *craft.parts), start=-1)
+         if item.description is not None],
+    )
     db.execute('DELETE FROM product_parts WHERE product_id=?', (product_id,))
     for position, part in enumerate(craft.parts):
         db.execute('INSERT INTO product_parts(product_id,position,name) VALUES(?,?,?)',

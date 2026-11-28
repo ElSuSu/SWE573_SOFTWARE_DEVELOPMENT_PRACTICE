@@ -52,6 +52,7 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 | FR-25 | Published Product Detail includes **Copy Link**. Draft and soft-deleted Product links are not public. |
 | FR-26 | A registered user can add and edit multiple named components within a single craft record. Each component can have its own materials, techniques, production steps and applicable attributes. Component names must be distinct within the craft and selections must follow the Product Type rules. Components are retained in drafts and displayed separately on published crafts. Adding components is optional. See [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47). |
 | FR-27 | A user can record where the craft was photographed independently of its cultural origin. Photographed At is optional, visible on the published detail page and searchable by text. It does not supply coordinates or a value for the cultural-origin filter. |
+| FR-28 | Contributors can describe the whole craft and each named component with colors, 2D or 3D form, measurements with a unit, appearance, and observed making steps. These optional details are saved with drafts and displayed on published entries. |
 
 ### Explicitly deferred / out of scope
 
