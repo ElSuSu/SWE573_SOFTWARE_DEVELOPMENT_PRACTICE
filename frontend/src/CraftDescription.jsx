@@ -7,49 +7,46 @@ export function DescriptionFields({ value, onChange, disabled }) {
     onChange({ ...description, ...fields })
   }
 
-  return <details className="portal-fieldset">
-    <summary>Appearance, measurements and making notes</summary>
-    <fieldset className="portal-fieldset" disabled={disabled}>
-      <legend>Physical description</legend>
-      <label>Form
-        <select value={description.form || ''} onChange={(e) => update({ form: e.target.value || null })}>
-          <option value="">Not specified</option>
-          <option value="2D">2D (flat or surface design)</option>
-          <option value="3D">3D (physical object)</option>
-        </select>
-      </label>
-      <label>Colors (separate with commas)
-        <input maxLength={650} value={description.colorText ?? (description.colors || []).join(', ')}
-          onChange={(e) => update({ colorText: e.target.value })} />
-      </label>
-      <label>Measurement unit
-        <select value={measurements.unit || 'cm'} onChange={(e) => update({ measurements: { ...measurements, unit: e.target.value } })}>
-          <option value="mm">Millimetres (mm)</option>
-          <option value="cm">Centimetres (cm)</option>
-          <option value="m">Metres (m)</option>
-        </select>
-      </label>
-      <div className="portal-photo-list">
-        {dimensions.map((label) => {
-          const field = label.toLowerCase()
-          return <label key={field}>{label}
-            <input type="number" min="0" step="any" value={measurements[field] ?? ''}
-              onChange={(e) => update({ measurements: { ...measurements, [field]: e.target.value || null } })} />
-          </label>
-        })}
-      </div>
-      <label>Appearance
-        <textarea maxLength={2000} rows={3} value={description.appearance || ''}
-          placeholder="Describe the shape, texture, motifs and where the colors appear."
-          onChange={(e) => update({ appearance: e.target.value })} />
-      </label>
-      <label>Observed making process
-        <textarea maxLength={2000} rows={3} value={description.process_observation || ''}
-          placeholder="Describe the action, tool and surface you observed."
-          onChange={(e) => update({ process_observation: e.target.value })} />
-      </label>
-    </fieldset>
-  </details>
+  return <fieldset className="portal-fieldset" disabled={disabled}>
+    <legend>Colors and measurements</legend>
+    <label>Form
+      <select value={description.form || ''} onChange={(e) => update({ form: e.target.value || null })}>
+        <option value="">Not specified</option>
+        <option value="2D">2D (flat or surface design)</option>
+        <option value="3D">3D (physical object)</option>
+      </select>
+    </label>
+    <label>Colors (separate with commas)
+      <input maxLength={650} value={description.colorText ?? (description.colors || []).join(', ')}
+        onChange={(e) => update({ colorText: e.target.value })} />
+    </label>
+    <label>Measurement unit
+      <select value={measurements.unit || 'cm'} onChange={(e) => update({ measurements: { ...measurements, unit: e.target.value } })}>
+        <option value="mm">Millimetres (mm)</option>
+        <option value="cm">Centimetres (cm)</option>
+        <option value="m">Metres (m)</option>
+      </select>
+    </label>
+    <div className="portal-photo-list">
+      {dimensions.map((label) => {
+        const field = label.toLowerCase()
+        return <label key={field}>{label}
+          <input type="number" min="0" step="any" value={measurements[field] ?? ''}
+            onChange={(e) => update({ measurements: { ...measurements, [field]: e.target.value || null } })} />
+        </label>
+      })}
+    </div>
+    <label>Appearance
+      <textarea maxLength={2000} rows={3} value={description.appearance || ''}
+        placeholder="Describe the shape, texture, motifs and where the colors appear."
+        onChange={(e) => update({ appearance: e.target.value })} />
+    </label>
+    <label>Observed making process
+      <textarea maxLength={2000} rows={3} value={description.process_observation || ''}
+        placeholder="Describe the action, tool and surface you observed."
+        onChange={(e) => update({ process_observation: e.target.value })} />
+    </label>
+  </fieldset>
 }
 
 export function descriptionPayload(value) {

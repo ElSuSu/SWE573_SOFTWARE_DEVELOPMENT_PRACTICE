@@ -275,13 +275,13 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
           {types.map((type) => <option value={type.id} key={type.id}>{type.name}</option>)}
         </select></label>
+        <DescriptionFields value={value.description} disabled={busy} onChange={(description) => update({ description })} />
         <ChoiceGroup title="Materials" kind="material" choices={options.choices} selected={value.material_ids} busy={busy}
           onAdd={addChoice} onChange={(ids) => update({ material_ids: ids })} />
         <ChoiceGroup title="Techniques" kind="technique" choices={options.choices} selected={value.technique_ids} busy={busy}
           onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
         <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
           onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
-        <DescriptionFields value={value.description} disabled={busy} onChange={(description) => update({ description })} />
         <h3>Product Type Attributes</h3>
         {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
           selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
@@ -307,12 +307,12 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             <legend>{part.name}</legend>
             <button type="button" className="portal-text-button" disabled={busy}
               onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
+            <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
             {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
               <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
                 selected={part[selectionKeys[kind]]} busy={busy}
                 onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
                 onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
-            <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
             {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
               selected={part.attribute_option_ids} busy={busy}
               onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
