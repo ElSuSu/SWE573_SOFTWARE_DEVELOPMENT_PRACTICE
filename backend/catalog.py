@@ -45,7 +45,8 @@ def list_products(
     location: str | None = Query(default=None,max_length=100),
     material: str | None = Query(default=None,max_length=100),
     technique: str | None = Query(default=None,max_length=100),
-    sort: Literal['relevance','newest','oldest'] = 'relevance',
+    sort: Literal['relevance','newest','oldest','explore'] = 'relevance',
+    seed: int = Query(default=1,ge=0,le=2147483647),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0)
 ):
@@ -72,6 +73,9 @@ def list_products(
                  ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.kind=? AND c.label=? COLLATE NOCASE)''')
             params.extend([kind,value])
     order = 'p.created_at ASC,p.id ASC' if sort=='oldest' else 'p.created_at DESC,p.id DESC'
+    if sort=='explore':
+        order = '((p.id * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'
+        params.append(seed)
     if q and sort=='relevance':
         order = 'CASE WHEN LOWER(p.name) LIKE ? THEN 0 ELSE 1 END, '+order
         params.append(f'%{q.lower()}%')
