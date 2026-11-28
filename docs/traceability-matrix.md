@@ -1,48 +1,33 @@
-# IndigenousCraft — Requirements Traceability Matrix
+# Requirements traceability
 
-> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/traceability-matrix.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+[Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
-> SWE573 · Updated 28 November 2026 · Status describes **verified implementation**, not merely planned designs.
-
-Legend: **Prototype** = UI with sample/static data; **Planned** = not implemented; **Draft PR** = unmerged work; **Done** = acceptance criteria verified.
-
-| FR | Requirement area | Development issue(s) | Verification scenario | Current status |
-| --- | --- | --- | --- | --- |
-| FR-01 | Public browse/search/profiles | #35 #36 | T05, frontend visitor flow | Prototype only |
-| FR-02 | Register/login/logout | #31 | T01 T02 | Planned |
-| FR-03 | Password reset | #31 | T17 | Planned |
-| FR-04 | Public profile | #36 | Profile visibility test | Planned |
-| FR-05 | Edit profile/My Products | #36 | Ownership/draft tab test | Planned |
-| FR-06 | Photos-first single form | #29 | Form flow | Planned |
-| FR-07 | Core craft fields | #29 #32 | T06 T07 | Planned |
-| FR-08 | Structured inputs / one story | #29 #32 | Validation and UI tests | Planned |
-| FR-09 | Multi-selection / type-scoped lists | #33 | Option selection test | Planned |
-| FR-10 | Other/Add New immediate reuse | #33 | T10 T11 T12 | Planned, requirements corrected in #16 |
-| FR-11 | One map-based origin | #34 | Location flow | Planned |
-| FR-12 | Image upload/cover/reorder/caption | #29 | T09 T16 | Prototype gallery only |
-| FR-13 | Eight fields required even for Draft | #29 #32 | T06 | Planned |
-| FR-14 | Draft and direct Publish | #32 | T06 T07 | Planned |
-| FR-15 | Owner edits published/draft | #32 | T03 T04 | Planned |
-| FR-16 | Soft delete | #32 | T08 | Draft PR read filter only |
-| FR-17 | Explicit save, unsaved warning | #29 | Form navigation test | Planned |
-| FR-18 | Random Explore infinite scroll | #35 | T15 | Sample gallery prototype |
-| FR-19 | Normal search all attributes | #35 | Search scenario | Sample subset only |
-| FR-20 | Combined AND advanced filters | #35 | T13 | Sample subset only |
-| FR-21 | Relevance/newest/oldest sorting | #35 | Sort test | Planned |
-| FR-22 | Photo gallery/lightbox/credits | #37 | Detail keyboard/gallery test | Partial UI prototype #44 |
-| FR-23 | Same-type Related Crafts max six | #37 | Related matching test | Partial UI prototype |
-| FR-24 | Private bookmarks/login modal | #36 | T14 | Planned |
-| FR-25 | Copy public link | #36 | Public URL test | Planned |
-
-## Cross-cutting work
-- **Backend foundation:** #30 (draft PR #45, not merged), #32 and #33.
-- **Backend tests:** #38, QA plan #22.
-- **Frontend accessibility/manual QA:** #39.
-- **Architecture and course constraints:** #17 #25.
-- **Demo and handoff:** #26 #27 #28.
-- **Scope management:** #14 #16.
-
-## Review policy
-An implementation issue becomes Done only when: (1) merged code or approved artifact exists, (2) acceptance criteria pass, (3) test/demo evidence is attached. A completed design document does **not** imply a feature is running.
-
-Related: [Requirements](requirements.md), [User Stories](user-stories.md), [Test Plan](test-plan.md).
+| FR | Area | Issue(s) | Evidence or remaining check |
+|---|---|---|---|
+| FR-01 | Public browse/search/profiles | [#35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35) [#36](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/36) | API and live catalog check |
+| FR-02 | Register/login/logout | [#31](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/31) | API tests |
+| FR-03 | Password reset | [#31](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/31) | API tests; live SMTP unverified |
+| FR-04 | Public profile | [#36](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/36) | API visibility tests |
+| FR-05 | Edit profile/My Products | [#36](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/36) | API ownership tests |
+| FR-06 | Photos-first single form | [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) | Form implemented; live walkthrough open |
+| FR-07 | Core craft fields | [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) [#32](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/32) | API validation tests |
+| FR-08 | Structured inputs / one story | [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) [#32](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/32) | Form and API model |
+| FR-09 | Multi-selection / type-scoped lists | [#33](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/33) | API option tests; live options check |
+| FR-10 | Other/Add New immediate reuse | [#33](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/33) | API sharing tests |
+| FR-11 | Cultural origin or unverified | [#34](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34) | API origin tests; live picker check open |
+| FR-12 | Image upload/cover/reorder/caption | [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) | Upload API and gallery; live walkthrough open |
+| FR-13 | Same core validation for Draft and Publish | [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) [#32](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/32) | API validation tests |
+| FR-14 | Draft and direct Publish | [#32](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/32) | API lifecycle tests |
+| FR-15 | Owner edits published/draft | [#32](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/32) | API ownership and edit tests |
+| FR-16 | Soft delete | [#32](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/32) | API soft-delete tests |
+| FR-17 | Explicit save, unsaved warning | [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) | Earlier Chromium coverage |
+| FR-18 | Random Explore infinite scroll | [#35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35) | Explore implemented; full browser check open |
+| FR-19 | Normal search all attributes | [#35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35) | API search tests |
+| FR-20 | Combined AND advanced filters | [#35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35) | API combined-filter tests |
+| FR-21 | Relevance/newest/oldest sorting | [#35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35) | API sorting coverage |
+| FR-22 | Photo gallery/lightbox/credits | [#37](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/37) | Gallery implemented; mobile gesture check open |
+| FR-23 | Same-type Related Crafts max six | [#37](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/37) | API max-six results; View More open |
+| FR-24 | Private bookmarks/login modal | [#36](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/36) | API bookmarks; guest-to-save continuation open |
+| FR-25 | Copy public link | [#36](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/36) | Copy Link implemented; live check open |
+| FR-26 | Component-level craft details | [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) | API create/edit/search tests; live chess draft and detail check open |
+| FR-27 | Separate photographed location | [#34](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34) [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) | API persists location independently; live display check open |

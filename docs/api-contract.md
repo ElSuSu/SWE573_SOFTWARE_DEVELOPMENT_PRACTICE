@@ -1,61 +1,22 @@
-# IndigenousCraft — Proposed API Contract (FastAPI)
+# Craft API contract
 
-> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/api-implemented.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+[Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
-> Design proposal, **not implemented endpoints**. Updated 28 November 2026.
-> Actual existing backend only provides `GET /` and sample `GET /crafts` as of the latest inspected `backend/main.py`.
+See the [endpoint inventory](api-implemented.md) for access rules and the [live OpenAPI documentation](https://indigenouscraft-swe573.onrender.com/docs) for request and response schemas.
 
-Base path proposed: `/api/v1`. Response fields and authentication mechanism require implementation review. All routes below are **planned**.
+## Create and edit
 
-| Method | Route | Access | Purpose | Linked issue |
-| --- | --- | --- | --- | --- |
-| POST | /auth/register | Public | Create account | #31 |
-| POST | /auth/login | Public | Authenticate | #31 |
-| POST | /auth/logout | Authenticated | Terminate session | #31 |
-| POST | /auth/password-reset/request | Public | Request time-limited token | #31 |
-| POST | /auth/password-reset/confirm | Token holder | Set new password | #31 |
-| GET | /users/me | Authenticated | Own profile | #36 |
-| PATCH | /users/me | Owner | Edit own profile | #36 |
-| GET | /users/{id} | Public | Public profile and published crafts | #36 |
-| GET | /product-types | Public | Available product types | #33 |
-| GET | /product-types/{id}/options | Public | Materials, techniques and attributes | #33 |
-| POST | /product-types/{id}/attributes/{attribute_id}/options | Authenticated | Add immediately reusable same-type option | #33 |
-| GET | /products | Public | Published crafts with query/filter/sort/pagination | #35 |
-| GET | /products/{id} | Public/owner | Published detail; own draft only for owner | #32 |
-| POST | /products | Authenticated | Create Draft or Published product | #32 |
-| PATCH | /products/{id} | Owner | Edit allowed fields | #32 |
-| DELETE | /products/{id} | Owner | Soft delete | #32 |
-| GET | /users/me/products | Owner | Drafts/Published tabs | #36 |
-| POST | /products/{id}/images | Owner | Upload validated craft images | #29 |
-| PATCH | /products/{id}/images/reorder | Owner | Set order/cover metadata | #29 |
-| GET | /products/{id}/related | Public | Up to six published same-type crafts | #37 |
-| GET | /users/me/bookmarks | Owner | Private saved crafts | #36 |
-| POST | /users/me/bookmarks/{product_id} | Owner | Save published product | #36 |
-| DELETE | /users/me/bookmarks/{product_id} | Owner | Remove bookmark | #36 |
-| GET | /locations/search | Public | Explicit cultural-origin lookup (rate limited) | #34 |
+Use `POST /api/v1/products` to create a craft and `PUT /api/v1/users/me/products/{id}` to replace an owned craft. Both requests require a bearer token and validate the same core fields.
 
-## Suggested payload — create product (illustrative only)
-```json
-{
-  "name": "Example Kilim",
-  "product_type_id": 1,
-  "cultural_story": "Documented cultural context...",
-  "material_ids": [1],
-  "technique_ids": [1],
-  "production_process_ids": [1],
-  "attribute_option_ids": [1],
-  "location": {"place_name": "Example region", "latitude": 0, "longitude": 0},
-  "image_ids": [1],
-  "status": "draft"
-}
-```
+| Field | Contract |
+|---|---|
+| `product_type_id` | One Product Type. Load its choices, attributes and part suggestions from `GET /api/v1/product-types/{id}/options`. |
+| `location` | Cultural origin. When unverified, use `Unknown / Unverified` for `place_name` and null coordinates. |
+| `photographed_at` | Optional short text for the location where the photo was taken. |
+| `parts` | Optional list of up to 20 named components. A component accepts `material_ids`, `technique_ids`, `production_process_ids` and `attribute_option_ids`. Names must be unique in a craft. |
+| `images`, `cover_index` | One to ten image references, optional captions and sources, and a zero-based cover index. |
+| `status` | `draft` or `published`. The owner can publish a draft and edit a published record. |
 
-Notes:
-- Draft and Published both require all eight core inputs. One Product Type and one Location; 1–10 Images.
-- Image IDs above assume a staged upload workflow; exact upload transaction semantics are TBD.
-- Normalized uniqueness/option reuse must be enforced within Product Type and Attribute Definition.
-- Never trust owner IDs supplied by the client; derive from authenticated user.
-- Public product queries exclude soft-deleted and Draft records; public product detail must not leak those records.
-- Standard error cases to implement/test: 400 invalid request, 401 unauthenticated, 403 unauthorized, 404 non-visible/missing product, 409 duplicate conflict, 422 validation failure; exact assignment decided at implementation.
-- Include cursor/page pagination, sort, no-duplicate Explore session semantics and search across confirmed structured fields.
-- Treat this document as a review aid, not a claim of an existing running API.
+Each required material, technique and production-process group must contain a selection on the craft or at least one component. Option IDs must be valid for the product type and their selection group. Public read responses return display values. The owner edit response also includes selection IDs.
+
+[Requirements](requirements.md) · [Use cases](craft-design.md)

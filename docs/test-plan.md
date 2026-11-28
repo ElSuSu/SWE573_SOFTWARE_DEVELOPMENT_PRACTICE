@@ -1,8 +1,6 @@
 # IndigenousCraft — Test Strategy and QA Checklist
 
-> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/traceability-matrix.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
-
-> Planned tests, not executed test results. SWE573 · 28 November 2026.
+This page lists the QA scenarios. See [verification evidence](verification-evidence.md) for completed runs.
 
 ## Levels
 1. Python unit tests: validation, authorization, product-type option scoping, business rules.
@@ -35,7 +33,7 @@
 - [ ] Home/Explore loads from backend, not only the sample constant.
 - [ ] Search all fields and combined advanced filters.
 - [ ] Product Detail navigation, photos, thumbnail, zoom, keyboard close and alt text.
-- [ ] Add/Edit single-page photos-first form with eight validated inputs.
+- [ ] Add/Edit single-page photos-first form with validated core fields and optional parts.
 - [ ] Draft/Publish/soft-delete and unsaved warning.
 - [ ] Type-specific Other/Add New and immediate reuse.
 - [ ] Single cultural origin on map; attribution displayed.
@@ -47,10 +45,25 @@
 ## Test evidence policy
 For each test store: date, tester, environment, commit SHA, input, observed output, pass/fail and linked issue. Do **not** mark tests passed until executed.
 
-## How to run (once tests exist)
+## How to run
 - Proposed: `pytest` from backend test environment.
 - Frontend: development/browser checks against running FastAPI.
 - Exact commands and CI configuration must be recorded when implemented.
 
 ## Release gate
 No untested high-priority functions presented as complete. Track blockers in #22, #38, #39 and #28.
+
+
+## Verified draft-branch backend test evidence (28 November 2026)
+
+- The reconstructed feature-branch Python code was executed locally using `python -m pytest backend/tests -q` and **17 tests passed** after implementing stable Explore pagination.
+- GitHub Actions on PR #45 has successfully run the Python tests and Vite frontend build on several earlier heads. Verify the latest head's workflow after final edits before marking the pull request ready.
+- **These results are automated checks, not a browser acceptance test or production deployment proof.** Manual frontend tests and instructor review remain open in #39 and #28.
+
+## Current live checks
+
+- [ ] Save a chess draft and reopen it with distinct Board and Pieces selections.
+- [ ] Publish it and check the detail page signed out, including the photographed location and unverified origin.
+- [ ] Verify live SMTP password-reset delivery if configured.
+
+[Issue #47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) · [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)

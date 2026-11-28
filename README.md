@@ -1,90 +1,86 @@
 # IndigenousCraft — Cultural Crafts Portal
 
-> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The deployed version and its documentation are kept on `feature/postgresql-migration`.
->
-> [Current requirements](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/requirements.md) · [Use cases, data flow and state chart](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) · [PostgreSQL ERD](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/data-model.md#current-postgresql-model-for-components) · [Traceability and tests](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/traceability-matrix.md)
-
 **SWE573 · Software Development Practice · Boğaziçi University**
 
-IndigenousCraft is a product-centered cultural crafts information management system for exploring and documenting craft objects, their materials, techniques, production processes, cultural stories and geographic origins.
+IndigenousCraft is a product-centered information management system that links craft objects to materials, techniques, production processes, stories and cultural-origin locations.
 
-> **Development status (28 November 2026): early UI prototype plus FastAPI starter.** This is not yet a deployed or production-ready application. The frontend currently displays hardcoded sample crafts; backend persistence, login and most features are pending.
+> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The current deployment comes from `feature/postgresql-migration`.
 
-## Technology
+## Technology and architecture
+- **Backend:** FastAPI on Render with Neon PostgreSQL. SQLite remains available for local development.
+- **Frontend:** React + Vite/JavaScript (Node.js/npm are frontend development/build tools only)
+- **Images:** Authenticated JPG, PNG and WebP uploads up to 5 MB. The deployed app stores uploaded files in PostgreSQL.
+- **Location:** explicit Nominatim place search and OpenStreetMap preview (Leaflet picker not yet implemented)
+- **Tests:** pytest and GitHub Actions; frontend build checked by CI
 
-| Layer | Current / planned technology | Status |
-| --- | --- | --- |
-| Frontend | React + Vite (JavaScript) | Initial prototype committed |
-| Backend | Python + FastAPI | Starter routes committed |
-| Database | SQLite (proposed) | Not integrated |
-| Maps | Leaflet + OpenStreetMap + Nominatim (proposed) | Not integrated |
+## Current functionality
 
-**Instructor rule:** Python backend is required. Exact restrictions relating to JavaScript/Node.js and hosting must be confirmed in [issue #17](../../issues/17). Node.js currently supports the Vite development toolchain; it is not the application backend. No deployment is claimed.
+- Public published-only Explore gallery, search, combined Product Type/location/material/technique filters and sorting.
+- Product Detail with images, zoom, thumbnails, attribute data, Cultural Story and related published crafts.
+- Email/password registration, login and logout. Passwords are salted and hashed with scrypt, sessions are expiring bearer tokens.
+- Password reset token flow and SMTP delivery integration (email sending requires server SMTP environment configuration).
+- Create, save as draft, publish, edit and soft-delete crafts. A craft can contain optional named components with their own selections.
+- Product-type-specific selectable values and Other/Add New, immediately reusable within that Product Type without admin pre-approval.
+- Photo uploads, chosen cover, reordering and optional caption/source.
+- Private Saved Crafts bookmarks and personal Draft/Published tabs.
+- Public profile API and editable profile API; public creator profile and self-profile editor screens are connected.
+- Report-based moderation: user reports, protected admin queue, soft hiding of products/options without erasing historical references. Admin accounts require explicit local promotion.
 
-## Features currently visible in the prototype
-- Sample masonry-style Explore/Home gallery
-- Search and simple filters over hardcoded sample records
-- Sample Product Detail view with materials, techniques, production process and Cultural Story
-- Thumbnail gallery, previous/next controls and lightbox zoom
+## Release checks
 
-**Not yet implemented end-to-end:** account registration/login, product creation/drafts/publishing, API-backed CRUD/database, geolocation, bookmark, dynamic search and user profiles. See [implementation backlog](../../issues).
+- [ ] Reopen the chess-set draft and check the board and pieces on the signed-out detail page after publication ([#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47)).
+- [ ] Verify SMTP delivery, photo provenance, accessibility and instructor submission requirements.
 
-## Local development
+[Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
-Prerequisites: Python 3, Node.js/npm (for frontend development), Git.
+## How to run
 
-### Backend
-From the repository root, create and activate a Python virtual environment (Windows PowerShell example):
+The source on `main` is the earlier scaffold. To run the deployed implementation locally, first switch to `feature/postgresql-migration`.
+
+See [Step-by-step development guide](docs/development.md) for Windows/VS Code instructions, isolated demo seed, exact commands and test checklists.
+
+Quick start (repository root; Python environment activated):
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install fastapi uvicorn
-uvicorn backend.main:app --reload
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.main:app --reload
 ```
 
-Available starter routes: `http://127.0.0.1:8000/`, `http://127.0.0.1:8000/crafts`, and interactive FastAPI docs at `http://127.0.0.1:8000/docs`. The `/crafts` route returns **sample data**, not persistent records. Dependency pinning/requirements file verification remains a release task.
-
-### Frontend
-In a separate terminal:
+In a second terminal:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local URL shown by Vite (typically `http://localhost:5173`). This is a **local development server, not internet deployment**.
+Frontend: `http://localhost:5173`. FastAPI documentation: `http://127.0.0.1:8000/docs`.
 
-## MVP requirements
+Automated backend test command from repository root:
 
-Every craft record contains eight required inputs: **Product Name, Product Type, Materials, Techniques, Production Process, Location, Images, Cultural Story**. Initial product types are Kilim, Bowl, Bag and Necklace.
+```powershell
+python -m pytest backend/tests -q
+```
 
-Product-type-specific selections support **Other / Add New**. Following the approved 17 November 2026 change, new options become available immediately inside the **same Product Type and attribute**, without admin pre-approval. Report-based moderation is the intended future mechanism.
+## Project management and specifications
 
-## Project documentation
+- [Use cases and diagrams](docs/craft-design.md)
+- [Requirements traceability](docs/traceability-matrix.md)
 
-- [Project management plan](docs/project-management.md) — phases, priorities, risks, issue tracking
-- [Functional requirements](docs/requirements.md) — FR-01 to FR-25
-- [Conceptual data model and ERD](docs/data-model.md)
-- [User stories and acceptance criteria](docs/user-stories.md)
-- [Proposed FastAPI endpoint contract](docs/api-contract.md) — **proposed**, not implemented
-- [QA and test plan](docs/test-plan.md) — **planned**, not executed
+- [Project management plan](docs/project-management.md)
+- [Requirements](docs/requirements.md)
+- [Data model](docs/data-model.md)
+- [User stories](docs/user-stories.md)
+- [API contract](docs/api-contract.md)
+- [QA strategy](docs/test-plan.md)
+- [Traceability matrix](docs/traceability-matrix.md)
+- [Data integrity and deletion decisions](docs/data-integrity.md)
+- [10-minute customer demo script](docs/demo-script.md)
+- [Milestone report draft](docs/milestone-demo-report.md)
+- [Issues](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues)
 
-## GitHub tracking
-- [All issues](../../issues)
-- [Milestones](../../milestones)
-- [Project boards](../../projects)
+**Instructor constraints:** Python backend is required. Confirm exact hosting/Node development restrictions and release deadline in issue #17 before deployment.
 
-Issue completion means its **specific scoped deliverable** was verified; closed prototype issues do not imply the full product is ready.
+## PostgreSQL and deployment
 
-## Before final delivery
-
-- Complete Python backend, database and authentication.
-- Connect React components to persistent backend APIs.
-- Implement key product workflows, search, geography and profiles.
-- Run unit/integration/manual tests and record results.
-- Confirm instructor-approved submission/deployment procedure.
-- Validate image licensing and cultural source attribution.
-
-**License:** not specified. Do not assume demonstration images are freely reusable.
+See [PostgreSQL migration and deployment](docs/postgresql-deployment.md) for data import, persistent uploads, and Docker hosting.

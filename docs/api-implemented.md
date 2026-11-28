@@ -1,0 +1,65 @@
+# IndigenousCraft — Implemented FastAPI Endpoints
+
+Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://indigenouscraft-swe573.onrender.com/docs).
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | / | Public | React app on Render; welcome response in API-only local mode |
+| GET | /docs | Public | FastAPI interactive OpenAPI docs |
+| GET | /crafts | Public | Legacy hardcoded demo API |
+| GET | /api/v1/product-types | Public | Initial Product Types |
+| GET | /api/v1/product-types/{type_id}/options | Public | Type-specific choices, attributes and suggested components |
+| POST | /api/v1/product-types/{type_id}/choices | Login | Add Material, Technique or Process option |
+| POST | /api/v1/product-types/{type_id}/attributes | Login | Create same-type Attribute Definition |
+| POST | /api/v1/product-types/{type_id}/attributes/{attribute_id}/options | Login | Create immediately reusable attribute option |
+| GET | /api/v1/products | Public | Search/filter/sort published-only products |
+| GET | /api/v1/products/{product_id} | Public | Published product details |
+| GET | /api/v1/products/{product_id}/related | Public | Same-type related products, max 6 |
+| POST | /api/v1/products | Login | Create complete Draft/Published Product |
+| GET | /api/v1/users/me/products | Owner | Own Draft and Published products |
+| GET | /api/v1/users/me/products/{product_id} | Owner | Own product including Draft |
+| PUT | /api/v1/users/me/products/{product_id} | Owner | Full replacement including components and photographed location |
+| DELETE | /api/v1/users/me/products/{product_id} | Owner | Soft delete |
+| POST | /api/v1/auth/register | Public | Create account with unique username/email |
+| POST | /api/v1/auth/login | Public | Exchange credentials for expiring bearer token |
+| POST | /api/v1/auth/logout | Login | Revoke active session |
+| GET | /api/v1/auth/me | Login | Current session identity |
+| POST | /api/v1/auth/password-reset/request | Public | SMTP-configured one-time reset email |
+| POST | /api/v1/auth/password-reset/confirm | Reset token | Change password, revoke sessions |
+| POST | /api/v1/images | Login | JPG/PNG/WebP upload, max 5 MB |
+| GET | /media/{filename} | Public | Serve uploaded photo |
+| GET | /api/v1/users/me/bookmarks | Login | Own saved published crafts |
+| POST | /api/v1/users/me/bookmarks/{product_id} | Login | Save published craft |
+| DELETE | /api/v1/users/me/bookmarks/{product_id} | Login | Unsave craft |
+| GET | /api/v1/users/me | Login | Own profile including email |
+| PATCH | /api/v1/users/me | Login | Update bio/avatar |
+| GET | /api/v1/users/{user_id} | Public | Public profile with published crafts, no email |
+| POST | /api/v1/moderation/reports | Login | Report a published craft or active option |
+| GET | /api/v1/moderation/reports | Admin | List reports |
+| POST | /api/v1/moderation/reports/{report_id}/resolve | Admin | Dismiss report or hide target |
+
+## Filtering examples
+
+```text
+GET /api/v1/products?q=weaving
+GET /api/v1/products?product_type=Kilim&location=Anatolia
+GET /api/v1/products?material=Wool&technique=Weaving&sort=newest&limit=20&offset=0
+```
+
+- Advanced filters combine with AND; text search matches multiple craft fields and selected options.
+- `sort`: relevance, newest, oldest, explore; `limit`: 1–100.
+- Draft and soft-deleted records must not leak through public lists, details, related or profile results.
+- User ownership verified server-side using the login bearer token, never a client-supplied owner ID.
+- Option reuse stays inside matching Product Type/attribute; public GET exposes accepted options immediately.
+
+## Operational limits
+
+- Password-reset email requires SMTP configuration and a live delivery test.
+- The upload route validates MIME, signature, size and image decoding. Uploaded images are served by URL. Media URLs can be accessed directly if known, including for an unpublished record.
+- Product-origin search and map preview use Nominatim and OpenStreetMap. Upload ownership and orphan-file cleanup remain areas for review.
+
+## Tests
+
+Run `python -m pytest backend/tests -q` from the repository root after `pip install -r backend/requirements.txt`. Tests live under `backend/tests`.
+
+See [Development guide](development.md), [Test Plan](test-plan.md), [Requirements](requirements.md) and [Issue Backlog](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues).
