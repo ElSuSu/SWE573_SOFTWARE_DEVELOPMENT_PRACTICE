@@ -1,3 +1,4 @@
+import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 import AuthPanel from './AuthPanel'
@@ -18,27 +19,16 @@ function CraftCard({ craft, onClick }) {
 function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
-  const [zoom, setZoom] = useState(1)
   const images = craft.images || []
   const image = images[active]
   const picture = image ? mediaUrl(image.image_url) : ''
-  function change(delta) { setActive((i) => (i + delta + images.length) % images.length); setZoom(1) }
-  useEffect(() => { setActive(0); setLightbox(false); setZoom(1) }, [craft.id])
-  useEffect(() => {
-    if (!lightbox) return
-    const onKey = (event) => {
-      if (event.key === 'Escape') setLightbox(false)
-      if (event.key === 'ArrowRight' && images.length > 1) change(1)
-      if (event.key === 'ArrowLeft' && images.length > 1) change(-1)
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [lightbox, images.length])
+  function change(delta) { setActive((i) => (i + delta + images.length) % images.length) }
+  useEffect(() => { setActive(0); setLightbox(false) }, [craft.id])
   return <main className="portal-page portal-detail">
     <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.product_type}</span></div>
     <div className="portal-detail-grid">
       <section>
-        {picture ? <img className="portal-detail-photo" src={picture} alt={craft.name} onClick={() => setLightbox(true)} /> : <p>No image provided</p>}
+        {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={craft.name} /></button> : <p>No image provided</p>}
         <div className="portal-thumbnails">{images.map((item, i) => <button type="button" className={active === i ? 'active' : ''} key={item.image_url} onClick={() => setActive(i)}><img src={mediaUrl(item.image_url)} alt={'Photo ' + (i + 1)} /></button>)}</div>
         {images.length > 1 && <div className="portal-actions"><button type="button" className="portal-outline" onClick={() => change(-1)}>← Previous</button><span>{active + 1} / {images.length}</span><button type="button" className="portal-outline" onClick={() => change(1)}>Next →</button></div>}
         {image?.caption && <p className="portal-muted">{image.caption}</p>}
@@ -66,14 +56,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
       </section>
     </div>
     {related.length > 0 && <section className="portal-related"><h2>Related Crafts</h2><div className="portal-gallery">{related.map((item) => <CraftCard key={item.id} craft={item} onClick={() => onOpen(item)} />)}</div></section>}
-    {lightbox && picture && <div className="portal-lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={() => setLightbox(false)}>
-      <button className="exit" onClick={() => setLightbox(false)} aria-label="Close image">✕</button>
-      <div className="viewer" onClick={(event) => event.stopPropagation()}><img src={picture} alt={craft.name} style={{ transform: 'scale(' + zoom + ')' }} /></div>
-      <div className="controls" onClick={(event) => event.stopPropagation()}>
-        <button disabled={zoom <= 1} onClick={() => setZoom((v) => Math.max(1, v - 0.25))}>−</button><span>{Math.round(zoom * 100)}%</span><button disabled={zoom >= 3} onClick={() => setZoom((v) => Math.min(3, v + 0.25))}>+</button><button onClick={() => setZoom(1)}>Reset</button>
-        {images.length > 1 && <><button onClick={() => change(-1)}>←</button><span>{active + 1} / {images.length}</span><button onClick={() => change(1)}>→</button></>}
-      </div>
-    </div>}
+    {lightbox && picture && <PhotoViewer images={images} index={active} onIndex={setActive} onClose={() => setLightbox(false)} />}
   </main>
 }
 
@@ -255,9 +238,9 @@ export default function Portal() {
         {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
       </section></main>}
     {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} onReport={reportProduct} />}
-    {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={() => { setRevision((i) => i + 1); navigate('my', true); setMessage('Craft saved successfully') }} onCancel={() => navigate('my', true)} />}
+    {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={(status) => { setMyTab(status); setRevision((i) => i + 1); navigate('my', true); setMessage('Craft saved successfully') }} onCancel={() => navigate('my', true)} />}
     {screen === 'my' && <main className="portal-page"><div className="portal-section-head"><h1>My Products</h1><button className="portal-primary" onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></div><div className="portal-tabs">{['published', 'draft'].map((name) => <button key={name} className={name === myTab ? 'active' : ''} onClick={() => setMyTab(name)}>{name === 'draft' ? 'Drafts' : 'Published'}</button>)}</div>
-      <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
+      <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name || 'Untitled draft'}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
     {screen === 'saved' && <main className="portal-page"><h1>Saved Crafts</h1>{savedProducts.length ? <div className="portal-gallery">{savedProducts.map((item) => <CraftCard key={item.id} craft={item} onClick={() => openProduct(item)} />)}</div> : <p>You have not saved any crafts yet.</p>}</main>}
     {screen === 'admin' && user?.is_admin && <ModerationPanel token={token} onBack={backToExplore} />}
     {screen === 'profile' && publicProfile && <main className="portal-page">

@@ -10,24 +10,21 @@ from .catalog import serialize_product
 router = APIRouter(prefix='/api/v1', tags=['Product Management'])
 
 class Origin(BaseModel):
-    place_name: str = Field(min_length=1, max_length=200)
-    latitude: float | None = Field(ge=-90, le=90)
-    longitude: float | None = Field(ge=-180, le=180)
+    place_name: str = Field(default='', max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     @model_validator(mode='after')
     def check_coordinates(self):
         if self.latitude is None or self.longitude is None:
-            if self.place_name != 'Unknown / Unverified' or self.latitude is not None or self.longitude is not None:
+            if self.place_name not in ('', 'Unknown / Unverified') or self.latitude is not None or self.longitude is not None:
                 raise ValueError('Select a location or mark the origin as unverified')
         return self
 
     @field_validator('place_name')
     @classmethod
     def nonblank_place(cls, value):
-        cleaned = ' '.join(value.split())
-        if not cleaned:
-            raise ValueError('Origin is required')
-        return cleaned
+        return ' '.join(value.split())
 
 class ImageInput(BaseModel):
     image_url: str = Field(min_length=1, max_length=2000)
@@ -67,11 +64,11 @@ class CraftPart(Selections):
 
 
 class CraftInput(Selections):
-    name: str = Field(min_length=1,max_length=100)
+    name: str = Field(default='',max_length=100)
     product_type_id: int = Field(ge=1)
-    cultural_story: str = Field(min_length=1,max_length=5000)
-    location: Origin
-    images: list[ImageInput] = Field(min_length=1,max_length=10)
+    cultural_story: str = Field(default='',max_length=5000)
+    location: Origin = Field(default_factory=Origin)
+    images: list[ImageInput] = Field(default_factory=list,max_length=10)
     photographed_at: str = Field(default='', max_length=200)
     parts: list[CraftPart] = Field(default_factory=list, max_length=20)
     status: Literal['draft','published']
@@ -80,17 +77,16 @@ class CraftInput(Selections):
     @field_validator('name', 'cultural_story')
     @classmethod
     def nonblank_text(cls, value):
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError('Text cannot be blank')
-        return cleaned
+        return value.strip()
 
     @model_validator(mode='after')
     def check_cover_and_duplicates(self):
-        if not 0 <= self.cover_index < len(self.images):
+        if not 0 <= self.cover_index < max(1, len(self.images)):
             raise ValueError('Invalid cover image index')
+        if self.status == 'published' and not (self.name and self.cultural_story and self.images and self.location.place_name):
+            raise ValueError('Publishing requires a name, cultural story, photograph and origin')
         for field in ('material_ids', 'technique_ids', 'production_process_ids'):
-            if not any(getattr(item, field) for item in (self, *self.parts)):
+            if self.status == 'published' and not any(getattr(item, field) for item in (self, *self.parts)):
                 raise ValueError(f'Missing required selections: {field}')
         if len({part.name.casefold() for part in self.parts}) != len(self.parts):
             raise ValueError('Part names must be unique within a craft')

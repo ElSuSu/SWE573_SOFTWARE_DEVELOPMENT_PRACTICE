@@ -60,7 +60,7 @@ def test_draft_publish_edit_soft_delete(client):
 
 def test_required_fields_and_product_type_scoping(client):
     alice=auth(client)
-    data=craft(client)
+    data=craft(client,status='published')
     assert client.post('/api/v1/products',json={**data,'images':[]},headers=alice).status_code==422
     assert client.post('/api/v1/products',json={**data,'material_ids':[]},headers=alice).status_code==422
     assert client.post('/api/v1/products',json={**data,'cover_index':2},headers=alice).status_code==422
@@ -222,3 +222,19 @@ def test_chess_set_keeps_part_selections_and_photo_location(client):
     updated = client.put(f'/api/v1/users/me/products/{product_id}', headers=headers, json=payload)
     assert updated.status_code == 200, updated.text
     assert [part['name'] for part in client.get(f'/api/v1/products/{product_id}').json()['parts']] == ['Pieces', 'Board']
+
+def test_partial_draft_reopens_and_requires_completion_to_publish(client):
+    headers = auth(client)
+    draft = {'status': 'draft', 'product_type_id': 1, 'parts': [{'name': 'Border'}]}
+    created = client.post('/api/v1/products', json=draft, headers=headers)
+    assert created.status_code == 201, created.text
+    path = '/api/v1/users/me/products/' + str(created.json()['id'])
+    saved = client.get(path, headers=headers).json()
+    assert saved['parts'][0]['name'] == 'Border'
+    assert saved['location']['latitude'] is None
+    assert saved['images'] == []
+    assert client.put(path, json={**draft, 'status': 'published'}, headers=headers).status_code == 422
+    assert client.get('/api/v1/products').json() == []
+    assert client.put(path, json={**draft, 'name': 'Work in progress'}, headers=headers).status_code == 200
+    assert client.get(path, headers=headers).json()['name'] == 'Work in progress'
+    assert client.put(path, json=craft(client, status='published'), headers=headers).status_code == 200

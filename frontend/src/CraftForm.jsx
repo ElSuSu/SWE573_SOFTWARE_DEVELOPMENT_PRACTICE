@@ -1,3 +1,4 @@
+import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 
@@ -56,6 +57,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     cover_index: Math.max(0, initial.images?.findIndex((image) => image.is_cover) ?? 0),
   }) : blank())
   const [options, setOptions] = useState({ choices: [], attributes: [] })
+  const [photoIndex, setPhotoIndex] = useState(null)
   const [partName, setPartName] = useState('')
   const [customPart, setCustomPart] = useState('')
   const [busy, setBusy] = useState(false)
@@ -212,21 +214,21 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
 
   async function save(status) {
     setError(''); setNotice('')
-    if (!value.name.trim() || !value.cultural_story.trim() || !value.location.place_name ||
+    if (status === 'published' && (!value.name.trim() || !value.cultural_story.trim() || !value.location.place_name ||
         (!originUnknown && (value.location.latitude === '' || value.location.longitude === '')) || !value.images.length ||
-        Object.values(selectionKeys).some((key) => ![value, ...value.parts].some((item) => item[key].length))) {
-      setError('Complete all required fields before saving, including Drafts.'); return
+        Object.values(selectionKeys).some((key) => ![value, ...value.parts].some((item) => item[key].length)))) {
+      setError('Complete the starred fields before publishing. You can save your progress as a draft.'); return
     }
     setBusy(true)
     try {
       const payload = { ...value, status, location: {
-        ...value.location, latitude: originUnknown ? null : Number(value.location.latitude),
-        longitude: originUnknown ? null : Number(value.location.longitude),
+        ...value.location, latitude: hasPoint ? Number(value.location.latitude) : null,
+        longitude: hasPoint ? Number(value.location.longitude) : null,
       }, images: value.images.map(({ image_url, caption, source_name, source_url }) => ({ image_url, caption, source_name, source_url })) }
       const path = initial ? '/api/v1/users/me/products/' + initial.id : '/api/v1/products'
       const result = await api(path, { method: initial ? 'PUT' : 'POST', token, body: payload })
       setDirty(false)
-      onSave(result.id)
+      onSave(result.status)
     } catch (failure) { setError(failure.message) }
     finally { setBusy(false) }
   }
@@ -249,9 +251,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         <h2>1. Photographs *</h2>
         <p className="portal-muted">Upload 1–10 JPG, PNG or WebP images, maximum 5 MB each.</p>
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={upload} disabled={busy || value.images.length >= 10} />
+        {photoIndex !== null && <PhotoViewer images={value.images} index={photoIndex} onIndex={setPhotoIndex} onClose={() => setPhotoIndex(null)} />}
         <div className="portal-photo-list">
           {value.images.map((image, index) => <div className="portal-photo" key={image.image_url}>
-            <img src={mediaUrl(image.image_url)} alt={'Uploaded photo ' + (index + 1)} />
+            <button type="button" className="photo-open" aria-label={'Enlarge photo ' + (index + 1)} onClick={() => setPhotoIndex(index)}><img src={mediaUrl(image.image_url)} alt={'Uploaded photo ' + (index + 1)} /></button>
             <div className="portal-photo-actions">
               <label><input type="radio" name="cover" checked={value.cover_index === index} onChange={() => update({ cover_index: index })} /> Cover</label>
               <button type="button" onClick={() => reorder(index, -1)} disabled={index === 0}>↑</button>
