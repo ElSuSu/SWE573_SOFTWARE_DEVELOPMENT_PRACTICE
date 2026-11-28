@@ -1,4 +1,6 @@
 import pytest
+from io import BytesIO
+from PIL import Image
 from fastapi.testclient import TestClient
 from backend.main import app
 
@@ -15,11 +17,14 @@ def auth(c):
     return {'Authorization':'Bearer '+r.json()['access_token']}
 
 def test_upload_requires_login_and_checks_type_and_size(client):
-    png=b'\x89PNG\r\n\x1a\n'+b'fake-png-payload'
+    output=BytesIO()
+    Image.new('RGB',(3,3),(255,0,0)).save(output,format='PNG')
+    png=output.getvalue()
     assert client.post('/api/v1/images',files={'file':('photo.png',png,'image/png')}).status_code==401
     h=auth(client)
     assert client.post('/api/v1/images',headers=h,files={'file':('x.svg',b'<svg/>','image/svg+xml')}).status_code==422
     assert client.post('/api/v1/images',headers=h,files={'file':('x.png',b'wrong','image/png')}).status_code==422
+    assert client.post('/api/v1/images',headers=h,files={'file':('corrupt.png',b'\\x89PNG\\r\\n\\x1a\\n'+b'fake-payload','image/png')}).status_code==422
     assert client.post('/api/v1/images',headers=h,files={'file':('x.png',b'\x89PNG\r\n\x1a\n'+b'a'*(5*1024*1024),'image/png')}).status_code==422
     res=client.post('/api/v1/images',headers=h,files={'file':('photo.png',png,'image/png')})
     assert res.status_code==201,res.text
