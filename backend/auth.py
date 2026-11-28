@@ -49,11 +49,11 @@ def current_user(db: Annotated[sqlite3.Connection,Depends(get_db)],
     if credentials is None or credentials.scheme.lower()!='bearer':
         raise HTTPException(status_code=401,detail='Authentication required')
     digest = hashlib.sha256(credentials.credentials.encode()).hexdigest()
-    row = db.execute('''SELECT u.id,u.username,u.email,s.expires_at FROM sessions s
+    row = db.execute('''SELECT u.id,u.username,u.email,u.is_admin,s.expires_at FROM sessions s
                         JOIN users u ON u.id=s.user_id WHERE s.token_hash=?''',(digest,)).fetchone()
     if row is None or datetime.fromisoformat(row['expires_at']) <= datetime.now(timezone.utc):
         raise HTTPException(status_code=401,detail='Invalid or expired session')
-    return {'id':row['id'],'username':row['username'],'email':row['email']}
+    return {'id':row['id'],'username':row['username'],'email':row['email'],'is_admin':bool(row['is_admin'])}
 
 @router.post('/register', status_code=status.HTTP_201_CREATED)
 def register(data: Registration, db: Annotated[sqlite3.Connection,Depends(get_db)]):
