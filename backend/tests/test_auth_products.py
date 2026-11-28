@@ -1,0 +1,81 @@
+import pytest
+from fastapi.testclient import TestClient
+from backend.main import app
+from backend.db import open_db
+
+@pytest.fixture
+def client(tmp_path,monkeypatch):
+    monkeypatch.setenv('INDIGENOUSCRAFT_DB_PATH',str(tmp_path/'app.db'))
+    with TestClient(app) as c:
+        yield c
+
+def auth(c,username='alice',email='alice@example.com'):
+    assert c.post('/api/v1/auth/register',json={'username':username,'email':email,'password':'test-password-123'}).status_code==201
+    r=c.post('/api/v1/auth/login',json={'email':email,'password':'test-password-123'})
+    assert r.status_code==200,r.text
+    return {'Authorization':'Bearer '+r.json()['access_token']}
+
+def craft(c,status='draft',kind=1):
+    options=c.get('/api/v1/product-types').json()
+    assert len(options)==4
+    db=open_db()
+    ids={k:db.execute('SELECT id FROM choice_options WHERE kind=? AND (product_type_id=? OR product_type_id IS NULL) ORDER BY id LIMIT 1',(k,kind)).fetchone()['id'] for k in ('material','technique','process')}
+    db.close()
+    return dict(name='Example',product_type_id=kind,cultural_story='Cultural heritage text',
+                location={'place_name':'Anatolia','latitude':40,'longitude':29},
+                images=[{'image_url':'/crafts/kilim.jpg'}],material_ids=[ids['material']],
+                technique_ids=[ids['technique']],production_process_ids=[ids['process']],
+                status=status,cover_index=0)
+
+def test_registration_login_logout_and_privacy(client):
+    assert client.get('/api/v1/auth/me').status_code==401
+    token=auth(client)
+    assert client.get('/api/v1/auth/me',headers=token).status_code==200
+    assert client.post('/api/v1/auth/register',json={'username':'alice','email':'alice@example.com','password':'test-password-123'}).status_code==409
+    assert client.post('/api/v1/auth/login',json={'email':'alice@example.com','password':'bad'}).status_code==401
+    assert client.post('/api/v1/auth/logout',headers=token).status_code==204
+    assert client.get('/api/v1/auth/me',headers=token).status_code==401
+
+def test_draft_publish_edit_soft_delete(client):
+    alice=auth(client)
+    data=craft(client)
+    assert client.post('/api/v1/products',json=data).status_code==401
+    r=client.post('/api/v1/products',json=data,headers=alice)
+    assert r.status_code==201,r.text
+    pid=r.json()['id']
+    assert client.get('/api/v1/products').json()==[]
+    assert client.get(f'/api/v1/products/{pid}').status_code==404
+    assert client.get('/api/v1/users/me/products',headers=alice).json()[0]['id']==pid
+    bob=auth(client,'bob','bob@example.com')
+    assert client.get(f'/api/v1/users/me/products/{pid}',headers=bob).status_code==404
+    assert client.put(f'/api/v1/users/me/products/{pid}',json={**data,'status':'published'},headers=bob).status_code==404
+    data['status']='published'
+    assert client.put(f'/api/v1/users/me/products/{pid}',json=data,headers=alice).status_code==200
+    assert client.get(f'/api/v1/products/{pid}').status_code==200
+    assert client.put(f'/api/v1/users/me/products/{pid}',json={**data,'status':'draft'},headers=alice).status_code==422
+    assert client.delete(f'/api/v1/users/me/products/{pid}',headers=bob).status_code==404
+    assert client.delete(f'/api/v1/users/me/products/{pid}',headers=alice).status_code==204
+    assert client.get(f'/api/v1/products/{pid}').status_code==404
+    assert client.get('/api/v1/users/me/products',headers=alice).json()==[]
+
+def test_required_fields_and_product_type_scoping(client):
+    alice=auth(client)
+    data=craft(client)
+    assert client.post('/api/v1/products',json={**data,'images':[]},headers=alice).status_code==422
+    assert client.post('/api/v1/products',json={**data,'material_ids':[]},headers=alice).status_code==422
+    assert client.post('/api/v1/products',json={**data,'cover_index':2},headers=alice).status_code==422
+    assert client.post('/api/v1/products',json={**data,'product_type_id':2},headers=alice).status_code==422
+    assert client.post('/api/v1/products',json={**data,'status':'published'},headers=alice).status_code==201
+
+def test_bookmarks_private_and_published_only(client):
+    alice=auth(client)
+    published=client.post('/api/v1/products',json=craft(client,status='published'),headers=alice).json()['id']
+    draft=client.post('/api/v1/products',json=craft(client,status='draft'),headers=alice).json()['id']
+    bob=auth(client,'bob','bob@example.com')
+    assert client.post(f'/api/v1/users/me/bookmarks/{published}').status_code==401
+    assert client.post(f'/api/v1/users/me/bookmarks/{draft}',headers=bob).status_code==404
+    assert client.post(f'/api/v1/users/me/bookmarks/{published}',headers=bob).status_code==201
+    assert len(client.get('/api/v1/users/me/bookmarks',headers=bob).json())==1
+    assert client.get('/api/v1/users/me/bookmarks',headers=alice).json()==[]
+    assert client.delete(f'/api/v1/users/me/bookmarks/{published}',headers=bob).status_code==204
+    assert client.get('/api/v1/users/me/bookmarks',headers=bob).json()==[]
