@@ -1,5 +1,7 @@
 # IndigenousCraft — Test Strategy and QA Checklist
 
+> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/traceability-matrix.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+
 > Planned tests, not executed test results. SWE573 · 28 November 2026.
 
 ## Levels

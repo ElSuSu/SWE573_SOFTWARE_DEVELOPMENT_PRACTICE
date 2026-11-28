@@ -1,5 +1,7 @@
 # IndigenousCraft — Proposed API Contract (FastAPI)
 
+> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/api-implemented.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+
 > Design proposal, **not implemented endpoints**. Updated 28 November 2026.
 > Actual existing backend only provides `GET /` and sample `GET /crafts` as of the latest inspected `backend/main.py`.
 

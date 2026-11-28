@@ -1,5 +1,7 @@
 # IndigenousCraft — User Stories and Acceptance Criteria
 
+> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/user-stories.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+
 > SWE573 · 28 November 2026 · Planned features unless implementation is explicitly evidenced.
 > Traceability: [Requirements](requirements.md) · [Implementation issues](../issues)
 

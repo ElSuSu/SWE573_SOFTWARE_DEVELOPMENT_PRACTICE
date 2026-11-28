@@ -1,5 +1,7 @@
 # IndigenousCraft — Initial Data Model (v1.1, Draft)
 
+> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/data-model.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+
 > **SWE573 / Issue #9** — Conceptual data model for the Cultural Crafts Portal.
 > This is a **design draft**, not an implemented database schema. It will evolve as requirements are refined.
 

@@ -1,5 +1,7 @@
 # IndigenousCraft — Requirements v1.1 (Draft)
 
+> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/requirements.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+
 > SWE573 Cultural Crafts Portal · Requirements elicitation record · Updated 28 November 2026 (baseline 14 November; option-sharing change 17 November)
 > Status: Working draft based on agreed decisions; features are not yet implemented.
 

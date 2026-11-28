@@ -1,5 +1,9 @@
 # IndigenousCraft — Cultural Crafts Portal
 
+> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The deployed version and its documentation are kept on `feature/postgresql-migration`.
+>
+> [Current requirements](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/requirements.md) · [Use cases, data flow and state chart](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) · [PostgreSQL ERD](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/data-model.md#current-postgresql-model-for-components) · [Traceability and tests](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/traceability-matrix.md)
+
 **SWE573 · Software Development Practice · Boğaziçi University**
 
 IndigenousCraft is a product-centered cultural crafts information management system for exploring and documenting craft objects, their materials, techniques, production processes, cultural stories and geographic origins.

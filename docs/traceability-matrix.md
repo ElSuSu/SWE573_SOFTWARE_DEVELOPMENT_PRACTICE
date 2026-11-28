@@ -1,5 +1,7 @@
 # IndigenousCraft — Requirements Traceability Matrix
 
+> This page documents the earlier MVP baseline. See the [current documentation](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/traceability-matrix.md) and [craft design diagrams](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/blob/feature/postgresql-migration/docs/craft-design.md) for the deployed version.
+
 > SWE573 · Updated 28 November 2026 · Status describes **verified implementation**, not merely planned designs.
 
 Legend: **Prototype** = UI with sample/static data; **Planned** = not implemented; **Draft PR** = unmerged work; **Done** = acceptance criteria verified.
