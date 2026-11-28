@@ -1,4 +1,4 @@
-import { DescriptionFields, descriptionPayload } from './CraftDescription'
+import { DescriptionFields, MakingObservation, descriptionPayload } from './CraftDescription'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
@@ -344,7 +344,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                     selected={part[selectionKeys[kind]]} busy={busy}
                     onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
                     onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
-                {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+                    <MakingObservation value={part.description} disabled={busy}
+                      onChange={(description) => updatePart(index, { description })} />
+                    {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                   selected={part.attribute_option_ids} busy={busy}
                   onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
                   onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
@@ -380,6 +382,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
               onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
             <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
               onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
+            <MakingObservation value={value.description} disabled={busy} onChange={(description) => update({ description })} />
           </div>
         </details>
         <details className="craft-section">
@@ -402,14 +405,17 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
 
 function AttributeRow({ attribute, selected, onToggle, onAdd, busy }) {
   const [custom, setCustom] = useState('')
+  const [adding, setAdding] = useState(false)
   return <fieldset className="portal-fieldset"><legend>{attribute.name}</legend>
     <div className="portal-checks">
       {attribute.options.map((option) => <label key={option.id} className="portal-check">
         <input type="checkbox" checked={selected.includes(option.id)} onChange={() => onToggle(option.id)} />{option.value}
       </label>)}
     </div>
-    <div className="portal-inline"><input value={custom} maxLength={80} placeholder="Other / Add New" onChange={(event) => setCustom(event.target.value)} />
+    {adding ? <div className="portal-inline">
+      <input value={custom} maxLength={80} placeholder="Other / Add New" onChange={(event) => setCustom(event.target.value)} />
       <button type="button" disabled={busy || !custom.trim()} onClick={async () => { await onAdd(custom); setCustom('') }}>Add</button>
-    </div>
+      <button type="button" onClick={() => setAdding(false)}>Cancel</button>
+    </div> : <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>Other / Add New</button>}
   </fieldset>
 }

@@ -77,6 +77,7 @@ def test_customer_facing_craft_journey():
             page.get_by_placeholder('Attribute name, e.g. Pattern').fill('Motif '+suffix)
             page.get_by_placeholder('Attribute name, e.g. Pattern').locator('..').get_by_role('button',name='Add',exact=True).click()
             motif = page.get_by_role('group',name='Motif '+suffix,exact=True)
+            motif.get_by_role('button',name='Other / Add New',exact=True).click()
             motif.get_by_placeholder('Other / Add New').fill('Diamond Motif')
             motif.get_by_role('button',name='Add',exact=True).click()
             expect(page.get_by_label('Diamond Motif')).to_be_checked()
