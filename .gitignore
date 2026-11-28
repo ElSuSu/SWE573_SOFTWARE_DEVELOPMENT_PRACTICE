@@ -15,3 +15,9 @@ frontend/.env.local
 .DS_Store
 Thumbs.db
 
+
+# Local SQLite database and test cache
+*.db
+*.db-shm
+*.db-wal
+.pytest_cache/
