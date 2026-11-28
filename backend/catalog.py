@@ -17,8 +17,10 @@ def serialize_product(row: sqlite3.Row, db: sqlite3.Connection) -> dict:
                           JOIN attribute_options o ON o.id=ps.option_id
                           JOIN attribute_definitions d ON d.id=o.attribute_definition_id
                           WHERE ps.product_id=? ORDER BY d.name,o.value''',(row['id'],)).fetchall()
+    owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
     return {
         'id':row['id'], 'name':row['name'],
+        'author':dict(owner) if owner else None,
         'product_type':row['product_type'],
         'cultural_story':row['cultural_story'],
         'location':{'place_name':row['origin_name'],
