@@ -185,3 +185,40 @@ def test_updating_product_replaces_children_and_preserves_authorization(client):
     db=open_db()
     assert db.execute('SELECT COUNT(*) FROM product_images WHERE product_id=?',(product_id,)).fetchone()[0]==2
     db.close()
+
+
+def test_chess_set_keeps_part_selections_and_photo_location(client):
+    headers = auth(client)
+    chess = next(item for item in client.get('/api/v1/product-types').json() if item['name'] == 'Chess Set')
+    options = client.get(f"/api/v1/product-types/{chess['id']}/options").json()
+    assert options['part_suggestions'][:2] == ['Board', 'Pieces']
+    choices = {(item['kind'], item['label']): item['id'] for item in options['choices']}
+    attributes = {item['name']: item['options'][0]['id'] for item in options['attributes']}
+    payload = {
+        **craft(client, status='published'),
+        'product_type_id': chess['id'],
+        'location': {'place_name': 'Unknown / Unverified', 'latitude': None, 'longitude': None},
+        'photographed_at': 'Khazrati Imam Complex, Tashkent, Uzbekistan',
+        'material_ids': [], 'technique_ids': [], 'production_process_ids': [],
+        'parts': [
+            {'name': 'Board', 'material_ids': [choices['material', 'Wood']],
+             'production_process_ids': [choices['process', 'Finishing']],
+             'attribute_option_ids': [attributes['Board Pattern']]},
+            {'name': 'Pieces', 'technique_ids': [choices['technique', 'Painting']],
+             'attribute_option_ids': [attributes['Piece Style']]},
+        ],
+    }
+    added = client.post('/api/v1/products', headers=headers, json=payload)
+    assert added.status_code == 201, added.text
+    product_id = added.json()['id']
+    product = client.get(f'/api/v1/products/{product_id}').json()
+    assert product['parts'][0]['materials'] == ['Wood']
+    assert product['parts'][1]['techniques'] == ['Painting']
+    assert product['photographed_at'] == payload['photographed_at']
+    assert client.get('/api/v1/products', params={'material': 'Wood'}).json() == [product]
+    assert client.get('/api/v1/products', params={'location': 'Tashkent'}).json() == []
+    assert client.get('/api/v1/products', params={'q': 'Tashkent'}).json() == [product]
+    payload['parts'].reverse()
+    updated = client.put(f'/api/v1/users/me/products/{product_id}', headers=headers, json=payload)
+    assert updated.status_code == 200, updated.text
+    assert [part['name'] for part in client.get(f'/api/v1/products/{product_id}').json()['parts']] == ['Pieces', 'Board']

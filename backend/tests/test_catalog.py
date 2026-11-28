@@ -49,10 +49,14 @@ def test_filter_and_pagination(client):
 
 def test_attribute_options_unique_per_definition(tmp_path):
     db=open_db(tmp_path/"attrs.db")
-    db.execute("INSERT INTO attribute_definitions(product_type_id,name) VALUES(1,'Pattern')")
-    db.execute("INSERT INTO attribute_definitions(product_type_id,name) VALUES(2,'Pattern')")
-    db.execute("INSERT INTO attribute_options(attribute_definition_id,value) VALUES(1,'Diamond')")
+    ids = [
+        db.execute("INSERT INTO attribute_definitions(product_type_id,name) VALUES(?,'Test motif') RETURNING id",
+                   (kind,)).fetchone()['id']
+        for kind in (1, 2)
+    ]
+    insert = "INSERT INTO attribute_options(attribute_definition_id,value) VALUES(?,?)"
+    db.execute(insert, (ids[0], 'Diamond'))
     with pytest.raises(sqlite3.IntegrityError):
-        db.execute("INSERT INTO attribute_options(attribute_definition_id,value) VALUES(1,'diamond')")
-    db.execute("INSERT INTO attribute_options(attribute_definition_id,value) VALUES(2,'diamond')")
+        db.execute(insert, (ids[0], 'diamond'))
+    db.execute(insert, (ids[1], 'diamond'))
     db.close()
