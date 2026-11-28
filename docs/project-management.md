@@ -6,13 +6,11 @@
 ## Goal
 Deliver a usable cultural-crafts information management MVP with a **Python (FastAPI) backend**, React frontend and persistent storage. The exact instructor deployment restrictions and final deadline need confirmation (#17).
 
-## Scope baseline
-- Product-centered model; initial Product Types: Kilim, Bowl, Bag, Necklace.
-- Required inputs: Product Name, Product Type, Materials, Techniques, Production Process, Location, Images, Cultural Story.
-- Draft/Publish; owner edit and soft delete; public browsing; search; private bookmarks; profiles.
-- 1–10 images; single cultural-origin location; type-specific attributes and custom values.
-- **Approved change 17 Nov:** newly added value is immediately reusable inside the **same Product Type and attribute** without pre-approval. Moderation is report-based with admin deletion of reported content, subject to MVP prioritization. Existing requirements/data-model drafts currently conflict and must be updated (#16).
-- Deferred: Compare Crafts, comments, full moderation/admin UI until core MVP is stable.
+## Current scope
+
+[Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
+
+The catalog supports five product types, drafts, direct publishing, owner edits and soft deletion, search, bookmarks, profiles and report-based moderation. [FR-26 and FR-27](requirements.md) add component details and a separate photographed location. See [catalog changes](craft-design.md#catalog-changes) for deciding when a new example needs a requirement.
 
 ## Proposed milestone structure
 The following are **planned phases**, NOT claims that actual GitHub milestones have been created or their official names verified.
@@ -54,9 +52,9 @@ GitHub Projects board itself needs setup/synchronization if available. Closing i
 | Risk | Level | Mitigation |
 | --- | --- | --- |
 | Instructor restrictions misunderstood | High | #17 capture exact statement and approved deployment path |
-| Frontend is only a mock prototype | High | #29–#37 bind all user actions to FastAPI |
-| Database and authentication not ready | High | #30–#32 before advanced UI polish |
-| Contradictory option-sharing documentation | High | #16 correct requirements and ERD |
+| Live user journeys need browser evidence | High | #39 and #47 |
+| Operational recovery and SMTP delivery need verification | Medium | #30 and #31 |
+| Catalog changes drift from requirements | Medium | Maintain traceability in #19 |
 | Final deadline not established | High | #18 confirm date immediately |
 | Maps/geocoding usage restrictions | Medium | #34 explicit search, attribution and usage limits |
 | Image rights/provenance missing | Medium | #40 record and replace as needed |
@@ -69,7 +67,7 @@ GitHub Projects board itself needs setup/synchronization if available. Closing i
 - [ ] Review risks, blockers, and final deliverables.
 
 ## Navigation
-- [Issue backlog](../issues)
-- [Project milestones](../milestones)
+- [Issue backlog](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues)
+- [Project milestones](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/milestones)
 - [Current requirements](requirements.md)
 - [Current data model](data-model.md)

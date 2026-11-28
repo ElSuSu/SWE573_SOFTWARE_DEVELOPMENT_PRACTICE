@@ -29,7 +29,7 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 | FR-07 | A craft has one Product Type, a name, a Cultural Story, at least one image, an origin declaration, and selections for materials, techniques and production process. Each required selection group can be satisfied on the craft, on one or more components, or both. |
 | FR-08 | Cultural Story is the only long-form text field. Product Name, component name and Photographed At are short text fields. Materials, techniques, production process and applicable attributes use selectable values. |
 | FR-09 | Materials, Techniques, and Production Process permit multiple selected options. Materials and Techniques display options relevant to the selected Product Type. Production Process is **not ordered**. |
-| FR-10 | Type-specific attributes (e.g., Kilim → Pattern) have small predefined option lists. The last choice is **Other / Add New**, revealing a field for a missing option. The new value is saved with the Product and is immediately available as a selectable option **within the same Product Type and attribute** for later submissions, without administrator pre-approval. It must not appear under other Product Types or unrelated attributes. |
+| FR-10 | Type-specific attributes (e.g., Kilim → Pattern) have small predefined option lists. The form provides **Other / Add New** for adding a missing option. The new value is saved with the Product and is immediately available as a selectable option **within the same Product Type and attribute** for later submissions, without administrator pre-approval. It must not appear under other Product Types or unrelated attributes. |
 | FR-11 | The user can select a cultural origin through Nominatim place search with an OpenStreetMap preview or mark the origin unverified. An unverified origin has no coordinates. |
 | FR-12 | Each Product contains **1–10 images**. Users choose files for upload, select a cover image, reorder images after upload, remove/replace images, and optionally attach a caption, source name, and source URL to each image. |
 | FR-13 | Draft and Publish apply the same core-field validation. Components and Photographed At are optional. |
@@ -50,7 +50,7 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 | FR-23 | **Related Crafts** shows up to **six** other published Products of the **same Product Type**, with View More if additional results exist; hide the section if no matches exist. |
 | FR-24 | Registered users can privately bookmark published products, view **Saved Crafts**, and remove saved items. For a visitor, Save triggers an in-page login modal; after successful login the Save action completes. |
 | FR-25 | Published Product Detail includes **Copy Link**. Draft and soft-deleted Product links are not public. |
-| FR-26 | A registered user can add and edit multiple named components within a single craft record. Each component can have its own materials, techniques, production steps and applicable attributes. Component names must be distinct within the craft and selections must follow the Product Type rules. Components are retained in drafts and displayed separately on published crafts. Adding components is optional. See [#47](../../issues/47). |
+| FR-26 | A registered user can add and edit multiple named components within a single craft record. Each component can have its own materials, techniques, production steps and applicable attributes. Component names must be distinct within the craft and selections must follow the Product Type rules. Components are retained in drafts and displayed separately on published crafts. Adding components is optional. See [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47). |
 | FR-27 | A user can record where the craft was photographed independently of its cultural origin. Photographed At is optional, visible on the published detail page and searchable by text. It does not supply coordinates or a value for the cultural-origin filter. |
 
 ### Explicitly deferred / out of scope
@@ -109,6 +109,6 @@ These defaults may be revised after initial implementation/testing.
 
 ## Related work
 
-- [Initial conceptual data model](data-model.md) — tracks the eight core fields and must remain aligned with FR-10 option-sharing change.
+- [Current data model](data-model.md) — product types, shared options, component selections and photo context.
 - GitHub Issue #6 — Functional Requirements
 - GitHub Issue #9 — Initial Data Model

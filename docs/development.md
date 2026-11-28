@@ -2,7 +2,7 @@
 
 > SWE573 · Internal development guide · 28 November 2026
 >
-> This guide applies to the **draft feature branch** `feature/python-sqlite-catalog` / [PR #45](../pull/45). It does not claim the same functionality is already on `main`.
+> Use the application branch `feature/postgresql-migration` for the live implementation locally. See [deployment](postgresql-deployment.md) for Render and Neon.
 
 ## Architecture
 
@@ -27,8 +27,8 @@ Run from your cloned repository root in VS Code:
 ```powershell
 git status
 git fetch origin
-git switch feature/python-sqlite-catalog
-git pull origin feature/python-sqlite-catalog
+git switch feature/postgresql-migration
+git pull origin feature/postgresql-migration
 ```
 
 If `git status` shows uncommitted changes, save/commit/stash them first. Do not overwrite local files. The branch is not merged into `main` yet.
@@ -72,7 +72,7 @@ Open the URL printed by Vite, normally `http://localhost:5173`. For a custom bac
 
 - View published products with a stable randomized Explore feed, search structured values, combine type/location/material/technique filters, sort, and follow related crafts.
 - Register and log in; bearer session is stored in browser session storage for the session.
-- Create Product with eight required input groups, photos first, 1–10 JPG/PNG/WebP files, cultural-origin search with explicit Nominatim request and OpenStreetMap preview.
+- Create a craft with validated core fields and optional parts, photos first, 1–10 JPG/PNG/WebP files, cultural-origin search with explicit Nominatim request and OpenStreetMap preview.
 - Save as private Draft or publish directly, edit own product and soft-delete after confirmation.
 - Add missing Material/Technique/Process choices and type-specific attribute definitions/options immediately. New values are scoped to the selected Product Type and attribute.
 - Private Saved Crafts bookmarks; after login, visitor's pending bookmark is completed.
@@ -85,7 +85,7 @@ Open the URL printed by Vite, normally `http://localhost:5173`. For a custom bac
 - The new frontend has been built in GitHub CI, but full browser usability/keyboard/accessibility testing remains open.
 - Image validation uses content-type, file length and header checks; full image decoding, moderation/scan, and deletion of orphan uploads are not yet implemented.
 - Auth has salted scrypt hashes and expiring sessions, but rate-limiting, secure deployment configuration, account verification and threat modeling remain to do.
-- The backend contains partial legacy SQLite migration support; a complete migration strategy is required before changing the production schema.
+- The SQLite-to-PostgreSQL migration is tested. Future schema changes require an explicit migration and verification.
 
 ## 5. Reporting and administrator setup (development only)
 
@@ -100,7 +100,7 @@ Remove-Item Env:\INDIGENOUSCRAFT_ALLOW_ADMIN_PROMOTION
 Log out and log in with the promoted account to refresh its session. Only administrators see the Admin menu. Ordinary users can report a publicly published craft from its detail page; administrators can Dismiss or Hide a pending report in the Moderation Reports panel.
 
 - Hide **Product** = soft delete; database record and existing references are not physically deleted.
-- Hide **Attribute / Choice Option** = mark it inactive; historical associations remain in SQLite, but option is removed from public text/selection lists and cannot be selected for new crafts.
+- Hide **Attribute / Choice Option** = mark it inactive; historical associations remain in the database, but option is removed from public text/selection lists and cannot be selected for new crafts.
 - Re-adding a previously hidden option is refused rather than bypassing moderation.
 - There is no public administrator registration or privilege-changing API.
 - In a public installation, admin access, abuse prevention, audit logging and operational controls need further review.

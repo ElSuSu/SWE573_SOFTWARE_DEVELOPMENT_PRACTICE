@@ -53,11 +53,11 @@ It demonstrates the **domain model**, not only appearance: object type -> dynami
 | Location | Nominatim lookup + OSM preview | Foundation works; full Leaflet click picker is not yet complete |
 | Moderation | Draft API/UI and CI results | Report/admin hide foundation added, but browser and release review still pending |
 | Localization | Optional model extension | Not implemented; potential Wikidata/QID path |
-| Production deployment | Public URL and hosting approval | Not deployed unless independently verified |
+| Hosted demo | [Open the Render site](https://indigenouscraft-swe573.onrender.com/) | FastAPI and React run on Render with Neon PostgreSQL |
 
 ## Questions to prepare for
 
-**Q: Why PostgreSQL is not used?** SQLite minimizes setup complexity for local MVP. The relational model can be migrated to PostgreSQL when concurrent writers and production hosting require it; this migration is not yet implemented.
+**Q: Where are data and photos stored?** The Render service uses Neon PostgreSQL for records and uploaded photo bytes. SQLite is available for local development.
 
 **Q: Why not Elasticsearch?** Search requirements currently fit SQL-based filtering at MVP scale. Elasticsearch is not mandatory and would add operational dependencies. Re-evaluate based on scale, relevance and multilingual search requirements.
 
@@ -75,3 +75,7 @@ It demonstrates the **domain model**, not only appearance: object type -> dynami
 - Known limitations and precise changes requested during feedback.
 
 See [Progress and Feedback Log](milestone-demo-report.md) and [Test Plan](test-plan.md).
+
+## Chess Set walkthrough
+
+Save an entry with Board and Pieces. Reopen the draft, compare both sets of selections, then check published detail in a signed-out session. Use the photo location separately from an unverified cultural origin. Track the result in [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47).

@@ -26,9 +26,12 @@ IndigenousCraft is a product-centered information management system that links c
 - Public profile API and editable profile API; public creator profile and self-profile editor screens are connected.
 - Report-based moderation: user reports, protected admin queue, soft hiding of products/options without erasing historical references. Admin accounts require explicit local promotion.
 
-## Important limitations
+## Release checks
 
-**Do not claim production readiness or complete course delivery.** Full end-to-end browser QA, moderation abuse/rate-limit review, map integration polish, proper schema migrations, access/rate-limit review, image licensing, email service configuration and final instructor deployment permission are outstanding. Current demo photos may not be licensed for public use. Browser-based verification of public profile interactions remains pending.
+- [ ] Reopen the chess-set draft and check the board and pieces on the signed-out detail page after publication ([#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47)).
+- [ ] Verify SMTP delivery, photo provenance, accessibility and instructor submission requirements.
+
+[Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
 ## How to run
 
@@ -72,7 +75,7 @@ python -m pytest backend/tests -q
 - [Data integrity and deletion decisions](docs/data-integrity.md)
 - [10-minute customer demo script](docs/demo-script.md)
 - [Milestone report draft](docs/milestone-demo-report.md)
-- [Issues](../../issues) · [Draft PR #45](../../pull/45)
+- [Issues](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues)
 
 **Instructor constraints:** Python backend is required. Confirm exact hosting/Node development restrictions and release deadline in issue #17 before deployment.
 

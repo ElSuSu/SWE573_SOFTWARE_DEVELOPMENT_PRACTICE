@@ -1,12 +1,21 @@
 # IndigenousCraft — Automated Verification Evidence
 
+## Current deployment
+
+[Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
+
+The PostgreSQL and Docker workflow covers the migration and photo persistence, plus component create/edit and search. The public homepage and options endpoints were checked on Render. The live signed-in draft and signed-out publication checks remain in [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47).
+
+## Earlier Chromium baseline
+
+
 > SWE573 Software Development Practice · 28 November 2026
 > This record identifies one **specific tested commit**, not an unqualified claim that future changes will also pass.
 
 ## Verified reference
 
 - **Commit SHA:** `456e8547341ab63e84995796410af5fd21f3d9a9`
-- **Branch:** `feature/python-sqlite-catalog` (Draft PR #45, not merged to `main`)
+- **Historical browser-test branch:** `feature/python-sqlite-catalog`
 - **Workflow:** [Test IndigenousCraft — GitHub Actions run #46158016613](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46158016613)
 - **Result:** all three jobs completed successfully.
 
@@ -71,4 +80,4 @@ For application unit/integration tests:
 python -m pytest backend/tests -q
 ```
 
-Source of truth for current code: [PR #45](../pull/45). Release readiness still requires instructor-approved architecture and documented acceptance review.
+Source of truth for current code: [PR #45](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/pull/45). Release readiness still requires instructor-approved architecture and documented acceptance review.

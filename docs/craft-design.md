@@ -74,4 +74,4 @@ Adding a component changes the contents of a craft. Its state changes when the c
 
 Start with the photographed chess set. Record Board and Pieces under one Chess Set entry. Use Photographed At for the Khazrati Imam Complex and mark the origin unverified unless a source establishes it.
 
-[Requirements](requirements.md) · [Data model](data-model.md) · [FR-26 issue](../../issues/47)
+[Requirements](requirements.md) · [Data model](data-model.md) · [FR-26 issue](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47)

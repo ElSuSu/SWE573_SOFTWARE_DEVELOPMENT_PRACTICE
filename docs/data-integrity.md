@@ -1,13 +1,12 @@
 # IndigenousCraft — Data Integrity and Deletion Decisions
 
 > SWE573 · Decision record 28 November 2026 · Based on the instructor's classroom feedback
-> Distinguish **implemented on draft PR #45**, **documented behavior**, and **future decisions**.
 
 ## Why this matters
 
 A cultural craft record is not an isolated page. It has an owner, ordered images, materials, techniques, production processes, reusable attributes, a cultural origin, and possibly bookmarks and moderation reports. A naive hard delete may destroy related information or make saved references invalid. The project's first aim is a **stable, explainable model**, not the largest feature set.
 
-## 1. Product soft deletion — implemented in PR #45
+## 1. Product soft deletion
 
 **Action:** owner clicks Delete and confirms.
 
@@ -23,17 +22,17 @@ Why: other users' historical relationships are preserved without exposing delete
 
 Tests: `test_draft_publish_edit_soft_delete` and `test_soft_delete_preserves_bookmark_record_but_hides_it`.
 
-## 2. Product update — implemented in PR #45
+## 2. Product update
 
-**Action:** authenticated owner replaces the eight input groups and photo ordering.
+**Action:** authenticated owner edits the craft, its photos and component selections.
 
-Database effect: within the same SQLite connection and transaction, update the parent product and replace its owned `product_images`, `product_choices` and `product_attribute_selections` join rows. Commit occurs after all insertions, and errors trigger rollback.
+Database effect: within one database transaction, update the parent product and replace its owned `product_images`, `product_choices` and `product_attribute_selections` rows, along with component records and photographed location. Commit occurs after all insertions, and errors trigger rollback.
 
 Why: avoid partially saved images or conflicting selections after an edit. Product ownership is verified server-side.
 
 Tests: `test_updating_product_replaces_children_and_preserves_authorization`. More failure-injection/transaction tests may be added later.
 
-## 3. Shared new attribute option — implemented in PR #45
+## 3. Shared new attribute option
 
 **Action:** user selects Other/Add New under a Product Type and attribute (e.g. Kilim -> Pattern -> Diamond Motif).
 
@@ -43,7 +42,7 @@ Why: avoid adding a new database column for every different product characterist
 
 Tests: `test_type_scoped_shared_attribute`, `test_type_specific_process_can_be_used_after_add_new`, and cross-type negative cases.
 
-## 4. Report-based moderation — newly added in PR #45
+## 4. Report-based moderation
 
 Users can report published Products and active choices/attribute options. Reports store reporter ID, subject kind/id, reason, state and resolution actor/time.
 
@@ -69,9 +68,9 @@ Future design questions:
 
 Do not implement blind cascade account deletion until these rules are agreed.
 
-## 6. Why SQLite and relational associations?
+## 6. Relational storage
 
-Our Product Type / Attribute Definition / Option / Selection model expresses many-to-many and one-to-many relations explicitly. SQLite is appropriate for a reproducible classroom MVP, but deployment concurrency, migrations, backup/restore and security must be reviewed before public use. A future PostgreSQL migration could preserve the conceptual model without abandoning the relational approach.
+Production uses PostgreSQL. SQLite remains an option for local development. The [migration guide](postgresql-deployment.md) describes copying the existing records and photo uploads.
 
 ## 7. Definition of Done for referential integrity
 
@@ -84,4 +83,4 @@ Our Product Type / Attribute Definition / Option / Selection model expresses man
 - [ ] Review moderation abuse controls and concurrency.
 - [ ] Obtain instructor approval for release/deployment architecture.
 
-Related: [Requirements](requirements.md), [Data Model](data-model.md), [Demo Script](demo-script.md), [Issue #46](../issues/46).
+Related: [Requirements](requirements.md), [Data Model](data-model.md), [Demo Script](demo-script.md), [Issue #46](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/46).

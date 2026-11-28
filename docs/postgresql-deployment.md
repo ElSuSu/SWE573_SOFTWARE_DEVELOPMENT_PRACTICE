@@ -1,5 +1,7 @@
 # PostgreSQL migration and deployment
 
+The live demo runs on Render with Neon PostgreSQL 16 in Frankfurt. The following steps describe how to reproduce the setup or import into a separate empty database.
+
 Production runs FastAPI with the compiled React frontend on the same origin. Node is used in the Docker build stage. The running service needs PostgreSQL 16 and serves the frontend, API and uploaded images over one public HTTPS address when deployed through a managed host.
 
 ## Verify a migration locally
