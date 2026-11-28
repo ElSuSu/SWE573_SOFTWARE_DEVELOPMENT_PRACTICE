@@ -57,7 +57,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen }) {
 export default function Portal() {
   const [token, setToken] = useState(() => sessionStorage.getItem('indigenouscraft_token') || '')
   const [user, setUser] = useState(null)
-  const [showAuth, setShowAuth] = useState(false)
+  const [showAuth, setShowAuth] = useState(() => Boolean(new URLSearchParams(window.location.search).get('reset')))
   const [screen, setScreen] = useState('explore')
   const [types, setTypes] = useState([])
   const [filters, setFilters] = useState(emptyFilters)
