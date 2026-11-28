@@ -55,10 +55,8 @@ def create_attribute(type_id:int,data:NewName,user:Annotated[dict,Depends(curren
     ensure_type(db,type_id)
     db.execute('INSERT OR IGNORE INTO attribute_definitions(product_type_id,name) VALUES(?,?)',(type_id,data.name))
     row=db.execute('SELECT id,name FROM attribute_definitions WHERE product_type_id=? AND name=? COLLATE NOCASE',(type_id,data.name)).fetchone()
-    if not row['is_active']:
-        raise HTTPException(409,'This value has been removed by moderation')
     db.commit()
-    return {'id':row['id'],'kind':row['kind'],'label':row['label']}
+    return dict(row)
 
 @router.post('/{type_id}/attributes/{attribute_id}/options',status_code=201)
 def create_option(type_id:int,attribute_id:int,data:NewOption,
@@ -82,5 +80,8 @@ def create_choice(type_id:int,data:NewChoice,user:Annotated[dict,Depends(current
     db.execute('INSERT OR IGNORE INTO choice_options(product_type_id,kind,label) VALUES(?,?,?)',(type_id,data.kind,data.name))
     row=db.execute('''SELECT id,kind,label,is_active FROM choice_options WHERE product_type_id=?
                       AND kind=? AND label=? COLLATE NOCASE''',(type_id,data.kind,data.name)).fetchone()
+    if not row['is_active']:
+        db.rollback()
+        raise HTTPException(409,'This value has been removed by moderation')
     db.commit()
-    return dict(row)
+    return {'id':row['id'],'kind':row['kind'],'label':row['label']}
