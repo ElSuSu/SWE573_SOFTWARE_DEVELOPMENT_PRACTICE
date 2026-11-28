@@ -11,6 +11,7 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS users (
  id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
  email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL,
+ bio TEXT, avatar_url TEXT,
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS sessions (
@@ -80,6 +81,10 @@ def open_db(path: str | Path | None = None) -> sqlite3.Connection:
     columns = {row['name'] for row in db.execute('PRAGMA table_info(products)')}
     if 'owner_id' not in columns:
         db.execute('ALTER TABLE products ADD COLUMN owner_id INTEGER REFERENCES users(id)')
+    user_cols = {row['name'] for row in db.execute('PRAGMA table_info(users)')}
+    for col in ('bio','avatar_url'):
+        if col not in user_cols:
+            db.execute('ALTER TABLE users ADD COLUMN ' + col + ' TEXT')
     db.executemany("INSERT OR IGNORE INTO product_types(id,name) VALUES(?,?)",
                    ((1,"Kilim"),(2,"Bowl"),(3,"Bag"),(4,"Necklace")))
     db.executemany("INSERT OR IGNORE INTO choice_options(product_type_id,kind,label) VALUES(?,?,?)",(
