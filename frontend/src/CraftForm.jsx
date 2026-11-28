@@ -59,6 +59,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   }) : blank())
   const [options, setOptions] = useState({ choices: [], attributes: [] })
   const [photoIndex, setPhotoIndex] = useState(null)
+  const [descriptionMode, setDescriptionMode] = useState(() => initial?.description_mode || (initial?.parts?.length ? 'parts' : 'whole'))
   const [expandedPart, setExpandedPart] = useState(null)
   const [partName, setPartName] = useState('')
   const [customPart, setCustomPart] = useState('')
@@ -217,28 +218,32 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
 
   async function save(status) {
     setError(''); setNotice('')
+    const activeParts = descriptionMode === 'parts' ? value.parts : []
     if (status === 'published') {
       const missing = []
       if (!value.images.length) missing.push('Photographs')
       if (!value.name.trim()) missing.push('Product Name')
       if (!value.location.place_name || (!originUnknown && !hasPoint)) missing.push('Cultural Origin')
-      if (!value.cultural_story.trim()) missing.push('Cultural story')
+      if (descriptionMode === 'whole' && !value.cultural_story.trim()) missing.push('Cultural story')
+      if (descriptionMode === 'parts' && !activeParts.length) missing.push('At least one part')
       for (const [label, key] of [
         ['Materials', selectionKeys.material], ['Techniques', selectionKeys.technique],
         ['Production Process', selectionKeys.process],
       ]) {
-        if (![value, ...value.parts].some((item) => item[key].length)) missing.push(label)
+        if (![value, ...activeParts].some((item) => item[key].length)) missing.push(label)
       }
       if (missing.length) {
         setError('Complete these fields before publishing: ' + missing.join(', ') + '.')
         return
       }
     }
+    if (descriptionMode === 'whole' && initial?.parts?.length &&
+        !window.confirm('Saving as a whole craft will remove its saved parts. Continue?')) return
     setBusy(true)
     try {
-      const payload = { ...value, status,
+      const payload = { ...value, status, description_mode: descriptionMode,
         description: descriptionPayload(value.description),
-        parts: value.parts.map((part) => ({ ...part, description: descriptionPayload(part.description) })),
+        parts: activeParts.map((part) => ({ ...part, description: descriptionPayload(part.description) })),
         location: {
         ...value.location, latitude: hasPoint ? Number(value.location.latitude) : null,
         longitude: hasPoint ? Number(value.location.longitude) : null,
@@ -311,87 +316,99 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           </div>
         </details>}
         <h2>Describe the craft</h2>
-        <details className="craft-section">
-          <summary>Parts ({value.parts.length})</summary>
-          <div className="craft-section-fields">
-            {value.parts.length < 20 && <div className="portal-inline">
-              <select aria-label="Part to add" value={partName} onChange={(event) => setPartName(event.target.value)}>
-                <option value="">Select a part</option>
-                {(options.part_suggestions || []).filter((name) => !value.parts.some((part) => part.name === name))
-                  .map((name) => <option key={name} value={name}>{name}</option>)}
-                <option value="custom">Other / Add New</option>
-              </select>
-              {partName === 'custom' && <input aria-label="Part name" maxLength={80} value={customPart}
-                onChange={(event) => setCustomPart(event.target.value)} />}
-              <button type="button" disabled={busy || !partName || (partName === 'custom' && !customPart.trim())}
-                onClick={addPart}>Add Part</button>
-            </div>}
-            {value.parts.map((part, index) => {
-              const namedAttributes = options.part_attributes?.[part.name]
-              const attributes = namedAttributes
-                ? options.attributes.filter((attribute) => namedAttributes.includes(attribute.name)
-                  || !Object.values(options.part_attributes).flat().includes(attribute.name)
-                  || attribute.options.some((option) => part.attribute_option_ids.includes(option.id)))
-                : options.attributes
-              return <details className="craft-part" key={part.name} open={part.name === expandedPart}>
-                <summary>{part.name}</summary>
-                <div className="craft-section-fields">
-                  <button type="button" className="portal-text-button" disabled={busy}
-                    onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
-                  <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
-                  {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
-                    <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
-                      selected={part[selectionKeys[kind]]} busy={busy}
-                      onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
-                      onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
-                  <MakingObservation value={part.description} disabled={busy}
-                    onChange={(description) => updatePart(index, { description })} />
-                  {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
-                    selected={part.attribute_option_ids} busy={busy}
-                    onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
-                    onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
+        <fieldset className="portal-fieldset">
+          <legend>How would you describe this craft?</legend>
+          <div className="portal-checks">
+            <label className="portal-check"><input type="radio" name="description-mode" checked={descriptionMode === 'whole'}
+              onChange={() => { setDescriptionMode('whole'); setDirty(true) }} /> Describe as a whole</label>
+            <label className="portal-check"><input type="radio" name="description-mode" checked={descriptionMode === 'parts'}
+              onChange={() => { setDescriptionMode('parts'); setDirty(true) }} /> Describe by parts</label>
+          </div>
+        </fieldset>
+        {descriptionMode === 'parts' ? (
+          <details className="craft-section" open>
+            <summary>Parts ({value.parts.length})</summary>
+            <div className="craft-section-fields">
+              {value.parts.length < 20 && <div className="portal-inline">
+                <select aria-label="Part to add" value={partName} onChange={(event) => setPartName(event.target.value)}>
+                  <option value="">Select a part</option>
+                  {(options.part_suggestions || []).filter((name) => !value.parts.some((part) => part.name === name))
+                    .map((name) => <option key={name} value={name}>{name}</option>)}
+                  <option value="custom">Other / Add New</option>
+                </select>
+                {partName === 'custom' && <input aria-label="Part name" maxLength={80} value={customPart}
+                  onChange={(event) => setCustomPart(event.target.value)} />}
+                <button type="button" disabled={busy || !partName || (partName === 'custom' && !customPart.trim())}
+                  onClick={addPart}>Add Part</button>
+              </div>}
+              {value.parts.map((part, index) => {
+                const namedAttributes = options.part_attributes?.[part.name]
+                const attributes = namedAttributes
+                  ? options.attributes.filter((attribute) => namedAttributes.includes(attribute.name)
+                    || !Object.values(options.part_attributes).flat().includes(attribute.name)
+                    || attribute.options.some((option) => part.attribute_option_ids.includes(option.id)))
+                  : options.attributes
+                return <details className="craft-part" key={part.name} open={part.name === expandedPart}>
+                  <summary>{part.name}</summary>
+                  <div className="craft-section-fields">
+                    <button type="button" className="portal-text-button" disabled={busy}
+                      onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
+                    <DescriptionFields value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
+                    {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
+                      <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
+                        selected={part[selectionKeys[kind]]} busy={busy}
+                        onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
+                        onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
+                    <MakingObservation value={part.description} disabled={busy}
+                      onChange={(description) => updatePart(index, { description })} />
+                    {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+                      selected={part.attribute_option_ids} busy={busy}
+                      onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
+                      onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
+                  </div>
+                </details>
+              })}
+            </div>
+          </details>
+        ) : <>
+          <details className="craft-section">
+            <summary>Appearance and measurements</summary>
+            <div className="craft-section-fields">
+              <DescriptionFields value={value.description} disabled={busy} onChange={(description) => update({ description })} />
+              <h3>Product Type Attributes</h3>
+              {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+                selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
+                  value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
+                onAdd={(entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
+              {!addingAttribute ? <button type="button" className="portal-text-button" onClick={() => setAddingAttribute(true)}>+ Add New Attribute</button> : (
+                <div className="portal-inline"><input maxLength={80} placeholder="Attribute name, e.g. Pattern" value={newAttribute}
+                  onChange={(event) => setNewAttribute(event.target.value)} />
+                  <button type="button" disabled={busy} onClick={addAttribute}>Add</button>
+                  <button type="button" onClick={() => setAddingAttribute(false)}>Cancel</button>
                 </div>
-              </details>
-            })}
-          </div>
-        </details>
-        <details className="craft-section">
-          <summary>Appearance and measurements</summary>
-          <div className="craft-section-fields">
-            <DescriptionFields value={value.description} disabled={busy} onChange={(description) => update({ description })} />
-            <h3>Product Type Attributes</h3>
-            {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
-              selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
-                value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
-              onAdd={(entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
-            {!addingAttribute ? <button type="button" className="portal-text-button" onClick={() => setAddingAttribute(true)}>+ Add New Attribute</button> : (
-              <div className="portal-inline"><input maxLength={80} placeholder="Attribute name, e.g. Pattern" value={newAttribute}
-                onChange={(event) => setNewAttribute(event.target.value)} />
-                <button type="button" disabled={busy} onClick={addAttribute}>Add</button>
-                <button type="button" onClick={() => setAddingAttribute(false)}>Cancel</button>
-              </div>
-            )}
-          </div>
-        </details>
-        <details className="craft-section">
-          <summary>Materials and making</summary>
-          <div className="craft-section-fields">
-            <ChoiceGroup title="Materials" kind="material" choices={options.choices} selected={value.material_ids} busy={busy}
-              onAdd={addChoice} onChange={(ids) => update({ material_ids: ids })} />
-            <ChoiceGroup title="Techniques" kind="technique" choices={options.choices} selected={value.technique_ids} busy={busy}
-              onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
-            <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
-              onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
-            <MakingObservation value={value.description} disabled={busy} onChange={(description) => update({ description })} />
-          </div>
-        </details>
-        <details className="craft-section">
-          <summary>Cultural story *</summary>
-          <div className="craft-section-fields">
-            <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
-              onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
-          </div>
-        </details>
+              )}
+            </div>
+          </details>
+          <details className="craft-section">
+            <summary>Materials and making</summary>
+            <div className="craft-section-fields">
+              <ChoiceGroup title="Materials" kind="material" choices={options.choices} selected={value.material_ids} busy={busy}
+                onAdd={addChoice} onChange={(ids) => update({ material_ids: ids })} />
+              <ChoiceGroup title="Techniques" kind="technique" choices={options.choices} selected={value.technique_ids} busy={busy}
+                onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
+              <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
+                onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
+              <MakingObservation value={value.description} disabled={busy} onChange={(description) => update({ description })} />
+            </div>
+          </details>
+          <details className="craft-section">
+            <summary>Cultural story *</summary>
+            <div className="craft-section-fields">
+              <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
+                onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
+            </div>
+          </details>
+        </>}
         {error && <p role="alert" className="portal-error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <div className="portal-save-actions">

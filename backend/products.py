@@ -88,6 +88,7 @@ class CraftInput(Selections):
     cultural_story: str = Field(default='',max_length=5000)
     location: Origin = Field(default_factory=Origin)
     images: list[ImageInput] = Field(default_factory=list,max_length=10)
+    description_mode: Literal['whole', 'parts'] | None = None
     photographed_at: str = Field(default='', max_length=200)
     parts: list[CraftPart] = Field(default_factory=list, max_length=20)
     status: Literal['draft','published']
@@ -102,8 +103,15 @@ class CraftInput(Selections):
     def check_cover_and_duplicates(self):
         if not 0 <= self.cover_index < max(1, len(self.images)):
             raise ValueError('Invalid cover image index')
-        if self.status == 'published' and not (self.name and self.cultural_story and self.images and self.location.place_name):
-            raise ValueError('Publishing requires a name, cultural story, photograph and origin')
+        if self.description_mode == 'whole' and self.parts:
+            raise ValueError('Whole craft descriptions cannot include parts')
+        if self.status == 'published':
+            if not (self.name and self.images and self.location.place_name):
+                raise ValueError('Publishing requires a name, photograph and origin')
+            if self.description_mode == 'parts' and not self.parts:
+                raise ValueError('Add at least one part before publishing')
+            if self.description_mode != 'parts' and not self.cultural_story:
+                raise ValueError('Publishing a whole craft requires a cultural story')
         for field in ('material_ids', 'technique_ids', 'production_process_ids'):
             if self.status == 'published' and not any(getattr(item, field) for item in (self, *self.parts)):
                 raise ValueError(f'Missing required selections: {field}')
@@ -147,9 +155,9 @@ def replace_children(db:Database, product_id:int, craft:CraftInput):
                    [(product_id,option_id) for option_id in craft.attribute_option_ids])
 
     db.execute('DELETE FROM product_context WHERE product_id=?', (product_id,))
-    if craft.photographed_at.strip():
-        db.execute('INSERT INTO product_context(product_id,photographed_at) VALUES(?,?)',
-                   (product_id, craft.photographed_at.strip()))
+    if craft.photographed_at.strip() or craft.description_mode:
+        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode) VALUES(?,?,?)',
+                   (product_id, craft.photographed_at.strip(), craft.description_mode))
     db.execute('DELETE FROM product_descriptions WHERE product_id=?', (product_id,))
     db.executemany(
         'INSERT INTO product_descriptions(product_id,position,details) VALUES(?,?,?)',

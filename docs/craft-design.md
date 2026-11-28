@@ -30,7 +30,7 @@ flowchart LR
 **Actor** Any visitor.
 
 1. Search or browse Explore and open a published record.
-2. Read the craft description and any component details. The detail page shows cultural origin and photographed location separately when present.
+2. Read either the whole-craft description or the named part descriptions assembled on the same craft page. The detail page shows cultural origin and photographed location separately when present.
 3. Text search can match component names and selections. Material and technique filters also check component choices. The Origin filter matches cultural origin.
 
 ## Data flow

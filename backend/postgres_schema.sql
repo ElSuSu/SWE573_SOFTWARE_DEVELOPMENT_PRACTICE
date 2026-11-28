@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS product_context (
  product_id BIGINT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
  photographed_at TEXT NOT NULL
 );
+ALTER TABLE product_context ADD COLUMN IF NOT EXISTS description_mode TEXT CHECK(description_mode IN ('whole', 'parts'));
 CREATE TABLE IF NOT EXISTS product_parts (
  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
  position INTEGER NOT NULL,

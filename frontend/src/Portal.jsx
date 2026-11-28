@@ -39,13 +39,15 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
         <h1>{craft.name}</h1><p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
         {craft.author && <button className="portal-text-button" onClick={() => onProfile(craft.author.id)}>By @{craft.author.username} · View profile</button>}
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button></div>
-        {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
-        {(craft.attributes || []).length > 0 && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
-        <DescriptionDetails value={craft.description} />
-        <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>
+        {craft.description_mode !== 'parts' && <>
+          {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
+          {(craft.attributes || []).length > 0 && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
+          <DescriptionDetails value={craft.description} />
+          {craft.cultural_story && <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>}
+        </>}
         {craft.photographed_at && <p><strong>Photographed At:</strong> {craft.photographed_at}</p>}
         {craft.parts?.length > 0 && <section>
-          <h3>Parts</h3>
+          <h3>Craft description by part</h3>
           {craft.parts.map((part) => <div className="portal-attribute" key={part.name}>
             <h4>{part.name}</h4>
             <DescriptionDetails value={part.description} />
