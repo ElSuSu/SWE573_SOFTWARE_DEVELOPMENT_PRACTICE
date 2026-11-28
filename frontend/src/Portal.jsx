@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState } from 'react'
+import { api, mediaUrl } from './api'
+import AuthPanel from './AuthPanel'
+import CraftForm from './CraftForm'
+import './App.css'
+import './Portal.css'
+
+const emptyFilters = { q: '', product_type: '', location: '', material: '', technique: '', sort: 'relevance' }
+
+function CraftCard({ craft, onClick }) {
+  return <button type="button" className="portal-card" onClick={onClick}>
+    {craft.images?.[0] ? <img loading="lazy" src={mediaUrl(craft.images[0].image_url)} alt={craft.name} /> : <div className="portal-no-photo">No photograph</div>}
+    <div className="portal-card-info"><strong>{craft.name}</strong><small>{craft.product_type} · {craft.location?.place_name}</small></div>
+  </button>
+}
+
+function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen }) {
+  const [active, setActive] = useState(0)
+  const [lightbox, setLightbox] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  const images = craft.images || []
+  const image = images[active]
+  const picture = image ? mediaUrl(image.image_url) : ''
+  function change(delta) { setActive((i) => (i + delta + images.length) % images.length); setZoom(1) }
+  useEffect(() => { setActive(0); setLightbox(false); setZoom(1) }, [craft.id])
+  return <main className="portal-page portal-detail">
+    <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.product_type}</span></div>
+    <div className="portal-detail-grid">
+      <section>
+        {picture ? <img className="portal-detail-photo" src={picture} alt={craft.name} onClick={() => setLightbox(true)} /> : <p>No image provided</p>}
+        <div className="portal-thumbnails">{images.map((item, i) => <button type="button" className={active === i ? 'active' : ''} key={item.image_url} onClick={() => setActive(i)}><img src={mediaUrl(item.image_url)} alt={'Photo ' + (i + 1)} /></button>)}</div>
+        {images.length > 1 && <div className="portal-actions"><button type="button" className="portal-outline" onClick={() => change(-1)}>← Previous</button><span>{active + 1} / {images.length}</span><button type="button" className="portal-outline" onClick={() => change(1)}>Next →</button></div>}
+        {image?.caption && <p className="portal-muted">{image.caption}</p>}
+        {image?.source_name && <p className="portal-muted">Photo credit: {image.source_name}</p>}
+      </section>
+      <section>
+        <h1>{craft.name}</h1><p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
+        <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button></div>
+        {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
+        {(craft.attributes || []).length > 0 && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
+        <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>
+        {craft.location?.latitude != null && craft.location?.longitude != null && <a href={'https://www.openstreetmap.org/?mlat=' + craft.location.latitude + '&mlon=' + craft.location.longitude + '#map=9/' + craft.location.latitude + '/' + craft.location.longitude} target="_blank" rel="noreferrer">View cultural origin on OpenStreetMap</a>}
+      </section>
+    </div>
+    {related.length > 0 && <section className="portal-related"><h2>Related Crafts</h2><div className="portal-gallery">{related.map((item) => <CraftCard key={item.id} craft={item} onClick={() => onOpen(item)} />)}</div></section>}
+    {lightbox && picture && <div className="portal-lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" onClick={() => setLightbox(false)}>
+      <button className="exit" onClick={() => setLightbox(false)} aria-label="Close image">✕</button>
+      <div className="viewer" onClick={(event) => event.stopPropagation()}><img src={picture} alt={craft.name} style={{ transform: 'scale(' + zoom + ')' }} /></div>
+      <div className="controls" onClick={(event) => event.stopPropagation()}>
+        <button disabled={zoom <= 1} onClick={() => setZoom((v) => Math.max(1, v - 0.25))}>−</button><span>{Math.round(zoom * 100)}%</span><button disabled={zoom >= 3} onClick={() => setZoom((v) => Math.min(3, v + 0.25))}>+</button><button onClick={() => setZoom(1)}>Reset</button>
+        {images.length > 1 && <><button onClick={() => change(-1)}>←</button><span>{active + 1} / {images.length}</span><button onClick={() => change(1)}>→</button></>}
+      </div>
+    </div>}
+  </main>
+}
+
+export default function Portal() {
+  const [token, setToken] = useState(() => sessionStorage.getItem('indigenouscraft_token') || '')
+  const [user, setUser] = useState(null)
+  const [showAuth, setShowAuth] = useState(false)
+  const [screen, setScreen] = useState('explore')
+  const [types, setTypes] = useState([])
+  const [filters, setFilters] = useState(emptyFilters)
+  const [advanced, setAdvanced] = useState(false)
+  const [results, setResults] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
+  const [offset, setOffset] = useState(0)
+  const [selected, setSelected] = useState(null)
+  const [related, setRelated] = useState([])
+  const [myProducts, setMyProducts] = useState([])
+  const [myTab, setMyTab] = useState('published')
+  const [savedProducts, setSavedProducts] = useState([])
+  const [editing, setEditing] = useState(null)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const sentinel = useRef(null)
+
+  useEffect(() => { api('/api/v1/product-types').then(setTypes).catch((e) => setError(e.message)) }, [])
+  useEffect(() => {
+    if (!token) { setUser(null); setSavedProducts([]); return }
+    api('/api/v1/auth/me', { token }).then(setUser).catch(() => { sessionStorage.removeItem('indigenouscraft_token'); setToken('') })
+    api('/api/v1/users/me/bookmarks', { token }).then(setSavedProducts).catch(() => setSavedProducts([]))
+  }, [token, revision])
+
+  useEffect(() => {
+    if (screen !== 'explore') return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      const query = new URLSearchParams()
+      Object.entries(filters).forEach(([name, value]) => { if (value) query.set(name, value) })
+      query.set('limit', '20'); query.set('offset', String(offset))
+      if (offset === 0) setLoading(true)
+      api('/api/v1/products?' + query.toString(), { signal: controller.signal }).then((items) => {
+        setResults((prior) => offset === 0 ? items : [...prior, ...items.filter((item) => !prior.some((p) => p.id === item.id))])
+        setHasMore(items.length === 20)
+        setError('')
+      }).catch((e) => { if (e.name !== 'AbortError') setError('Cannot connect to Python API. Start FastAPI on port 8000. ' + e.message) }).finally(() => setLoading(false))
+    }, 200)
+    return () => { window.clearTimeout(timer); controller.abort() }
+  }, [screen, filters, offset, revision])
+
+  useEffect(() => {
+    if (screen !== 'explore' || !hasMore || loading || !sentinel.current) return
+    const observer = new IntersectionObserver((entries) => { if (entries[0]?.isIntersecting) setOffset((x) => x + 20) })
+    observer.observe(sentinel.current)
+    return () => observer.disconnect()
+  }, [screen, hasMore, loading, results.length])
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('product')
+    if (id && /^\d+$/.test(id)) api('/api/v1/products/' + id).then(openProduct).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!token || (screen !== 'my' && screen !== 'saved')) return
+    const route = screen === 'my' ? '/api/v1/users/me/products' : '/api/v1/users/me/bookmarks'
+    api(route, { token }).then(screen === 'my' ? setMyProducts : setSavedProducts).catch((e) => setError(e.message))
+  }, [screen, token, revision])
+
+  function setFilter(name, value) { setFilters((before) => ({ ...before, [name]: value })); setOffset(0) }
+  function navigate(target) { setScreen(target); setMessage(''); setError(''); window.scrollTo(0, 0) }
+  async function openProduct(product) {
+    setSelected(product); navigate('detail'); setRelated([])
+    const detail = await api('/api/v1/products/' + product.id).catch(() => product)
+    setSelected(detail)
+    api('/api/v1/products/' + product.id + '/related').then(setRelated).catch(() => setRelated([]))
+    window.history.replaceState({}, '', '/?product=' + product.id)
+  }
+  function backToExplore() { window.history.replaceState({}, '', '/'); navigate('explore') }
+  function loggedIn(newToken) { sessionStorage.setItem('indigenouscraft_token', newToken); setToken(newToken); setShowAuth(false); setRevision((i) => i + 1) }
+  async function logout() { try { await api('/api/v1/auth/logout', { method: 'POST', token }) } catch { /* clear local session anyway */ }
+    sessionStorage.removeItem('indigenouscraft_token'); setToken(''); navigate('explore') }
+  function requireLogin(next) { if (!token) { setShowAuth(true); return } next() }
+  async function toggleBookmark() {
+    if (!token) { setShowAuth(true); return }
+    const exists = savedProducts.some((item) => item.id === selected.id)
+    try {
+      await api('/api/v1/users/me/bookmarks/' + selected.id, { method: exists ? 'DELETE' : 'POST', token })
+      const updated = await api('/api/v1/users/me/bookmarks', { token })
+      setSavedProducts(updated)
+    } catch (e) { setError(e.message) }
+  }
+  async function deleteMine(id) {
+    if (!window.confirm('Delete this craft? It will disappear from public and personal listings.')) return
+    try { await api('/api/v1/users/me/products/' + id, { method: 'DELETE', token }); setRevision((i) => i + 1) }
+    catch (e) { setError(e.message) }
+  }
+
+  return <div className="app">
+    <header className="navbar"><button type="button" className="brand portal-brand-button" onClick={backToExplore}>IndigenousCraft</button>
+      <nav className="portal-nav-actions"><button onClick={backToExplore}>Explore</button>{user && <><button onClick={() => navigate('my')}>My Products</button><button onClick={() => navigate('saved')}>Saved Crafts</button><button onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></>}
+        {user ? <><span>Hi, {user.username}</span><button onClick={logout}>Log out</button></> : <button className="signup-button" onClick={() => setShowAuth(true)}>Log in / Sign up</button>}</nav></header>
+    {error && <p role="alert" className="portal-error portal-banner">{error}</p>}
+    {message && <p role="status" className="portal-banner">{message}</p>}
+    {screen === 'explore' && <main><section className="hero"><p className="eyebrow">EXPLORE CULTURAL HERITAGE</p><h1>Discover Crafts Around the World</h1><p className="hero-description">Explore traditional craftsmanship, cultural stories and handmade products from different regions.</p></section>
+      <section className="explore-section"><div className="search-area"><div className="search-row"><input type="search" placeholder="Search crafts, materials, locations..." value={filters.q} onChange={(e) => setFilter('q', e.target.value)} /><button className="advanced-button" onClick={() => setAdvanced((v) => !v)}>Advanced Search</button></div>
+        {advanced && <div className="advanced-panel"><label>Product Type<select value={filters.product_type} onChange={(e) => setFilter('product_type', e.target.value)}><option value="">All</option>{types.map((t) => <option key={t.id}>{t.name}</option>)}</select></label>
+          <label>Origin<input value={filters.location} onChange={(e) => setFilter('location', e.target.value)} placeholder="Region or country" /></label>
+          <label>Material<input value={filters.material} onChange={(e) => setFilter('material', e.target.value)} placeholder="e.g. Wool" /></label>
+          <label>Technique<input value={filters.technique} onChange={(e) => setFilter('technique', e.target.value)} placeholder="e.g. Weaving" /></label>
+          <label>Sort By<select value={filters.sort} onChange={(e) => setFilter('sort', e.target.value)}><option value="relevance">Most Relevant</option><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></label>
+          <button onClick={() => { setFilters(emptyFilters); setOffset(0) }}>Clear Filters</button></div>}</div>
+        <div className="section-heading"><div><h2>Explore Crafts</h2><p>Published cultural craft records</p></div><span>{results.length} crafts loaded</span></div>
+        {loading && results.length === 0 ? <p>Loading crafts…</p> : results.length ? <div className="portal-gallery">{results.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : !error && <div className="portal-empty"><h3>No published crafts yet</h3><p>Start by publishing the first cultural craft.</p><button className="portal-primary" onClick={() => requireLogin(() => { setEditing(null); navigate('add') })}>Add Craft</button></div>}
+        {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
+      </section></main>}
+    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} />}
+    {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={() => { setRevision((i) => i + 1); setMessage('Craft saved successfully'); navigate('my') }} onCancel={() => navigate('my')} />}
+    {screen === 'my' && <main className="portal-page"><div className="portal-section-head"><h1>My Products</h1><button className="portal-primary" onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></div><div className="portal-tabs">{['published', 'draft'].map((name) => <button key={name} className={name === myTab ? 'active' : ''} onClick={() => setMyTab(name)}>{name === 'draft' ? 'Drafts' : 'Published'}</button>)}</div>
+      <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
+    {screen === 'saved' && <main className="portal-page"><h1>Saved Crafts</h1>{savedProducts.length ? <div className="portal-gallery">{savedProducts.map((item) => <CraftCard key={item.id} craft={item} onClick={() => openProduct(item)} />)}</div> : <p>You have not saved any crafts yet.</p>}</main>}
+    {showAuth && <AuthPanel onSuccess={loggedIn} onClose={() => setShowAuth(false)} />}
+  </div>
+}
