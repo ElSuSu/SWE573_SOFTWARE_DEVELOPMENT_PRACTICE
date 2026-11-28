@@ -1,6 +1,6 @@
-# IndigenousCraft — Requirements v1 (Draft)
+# IndigenousCraft — Requirements v1.1 (Draft)
 
-> SWE573 Cultural Crafts Portal · Requirements elicitation record · 14 November 2026
+> SWE573 Cultural Crafts Portal · Requirements elicitation record · Updated 28 November 2026 (baseline 14 November; option-sharing change 17 November)
 > Status: Working draft based on agreed decisions; features are not yet implemented.
 
 ## Purpose and scope
@@ -29,7 +29,7 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 | FR-07 | Each Product has exactly one Product Type, a user-written **Product Name**, selected Materials, Techniques, Production Process, one geographic origin, at least one Image, and one **Cultural Story**. |
 | FR-08 | **Cultural Story is the only free-form long text box**. Product Name is a separate single-line text input. All other product characteristics are structured selections; location is chosen on a map; images are uploaded. There is no separate free-text Description field. |
 | FR-09 | Materials, Techniques, and Production Process permit multiple selected options. Materials and Techniques display options relevant to the selected Product Type. Production Process is **not ordered**. |
-| FR-10 | Type-specific attributes (e.g., Kilim → Pattern) have small predefined option lists. The last choice is **Other / Add New**, revealing a field for a missing option. This proposed value is saved on that Product only; it does not become available to others automatically. |
+| FR-10 | Type-specific attributes (e.g., Kilim → Pattern) have small predefined option lists. The last choice is **Other / Add New**, revealing a field for a missing option. The new value is saved with the Product and is immediately available as a selectable option **within the same Product Type and attribute** for later submissions, without administrator pre-approval. It must not appear under other Product Types or unrelated attributes. |
 | FR-11 | Product location represents **cultural/geographical origin**. Exactly one location is selected via an interactive map or explicit place search. Initial approach: Leaflet + OpenStreetMap + Nominatim, subject to provider use policies. |
 | FR-12 | Each Product contains **1–10 images**. Users choose files for upload, select a cover image, reorder images after upload, remove/replace images, and optionally attach a caption, source name, and source URL to each image. |
 | FR-13 | A Product's nine initially discussed core concepts have been refined to **eight inputs**: Product Name, Product Type, Materials, Techniques, Production Process, Location, Images, Cultural Story. All eight are required for both Draft and Publish. **Description was removed** after deciding Cultural Story is the only long-form product text. |
@@ -53,8 +53,8 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 
 ### Explicitly deferred / out of scope
 
-- **Admin approval of newly proposed attribute options:** later. If implemented, approval affects only the same attribute within the same Product Type (e.g., Kilim → Pattern), not every Product Type.
-- **Report Product / moderation workflow:** later.
+- **Pre-approval of newly proposed attribute values:** **not required**. Reusable options are immediately visible within their Product Type/attribute (17 November decision).
+- **Report-based moderation:** users may report problematic entries and administrators may remove reported items. Detailed report UI and moderation queue are staged after the core MVP; requirements and data model must preserve this design intent.
 - **Compare Crafts:** conceptual direction recorded as up to **two** products of any types; detailed flow/implementation is deferred.
 - **Comments:** intentionally **not supported**.
 - No dedicated social sharing menu; Copy Link only.
@@ -89,6 +89,11 @@ These defaults may be revised after initial implementation/testing.
 - **Saved Crafts**: private bookmarks.
 - **Authentication**: sign up, login modal where appropriate, password reset.
 
+## Change log
+
+- **17 November 2026 — FR-10 revised:** user-added options are immediately reusable under the **same Product Type and attribute**; no administrator pre-approval. Report-based moderation and admin removal replace approval gating. This supersedes earlier product-only storage/approval notes.
+- **28 November 2026 — Documentation reconciliation:** clarified scope and recorded the approved behavior. Implementation is still pending.
+
 ## Open design/implementation questions
 
 - Storage provider and validation of uploaded image files.
@@ -100,6 +105,6 @@ These defaults may be revised after initial implementation/testing.
 
 ## Related work
 
-- [Initial conceptual data model](data-model.md) — should be updated to reflect removal of Description and structured Production Process.
+- [Initial conceptual data model](data-model.md) — tracks the eight core fields and must remain aligned with FR-10 option-sharing change.
 - GitHub Issue #6 — Functional Requirements
 - GitHub Issue #9 — Initial Data Model
