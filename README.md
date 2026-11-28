@@ -23,11 +23,11 @@ IndigenousCraft is a product-centered information management system that links c
 - Product-type-specific selectable values and Other/Add New, immediately reusable within that Product Type without admin pre-approval.
 - Photo uploads, chosen cover, reordering and optional caption/source.
 - Private Saved Crafts bookmarks and personal Draft/Published tabs.
-- Public profile API and editable profile API; full public-profile frontend pending.
+- Public profile API and editable profile API; public creator profile and self-profile editor screens are connected.
 
 ## Important limitations
 
-**Do not claim production readiness or complete course delivery.** Full end-to-end browser QA, map integration polish, proper schema migrations, access/rate-limit review, image licensing, email service configuration and final instructor deployment permission are outstanding. Current demo photos may not be licensed for public use. Public profiles are API-backed but not yet fully presented in the frontend.
+**Do not claim production readiness or complete course delivery.** Full end-to-end browser QA, map integration polish, proper schema migrations, access/rate-limit review, image licensing, email service configuration and final instructor deployment permission are outstanding. Current demo photos may not be licensed for public use. Browser-based verification of public profile interactions remains pending.
 
 ## How to run
 
