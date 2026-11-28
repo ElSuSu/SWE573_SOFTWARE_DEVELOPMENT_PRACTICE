@@ -52,3 +52,10 @@ For each test store: date, tester, environment, commit SHA, input, observed outp
 
 ## Release gate
 No untested high-priority functions presented as complete. Track blockers in #22, #38, #39 and #28.
+
+
+## Verified draft-branch backend test evidence (28 November 2026)
+
+- The reconstructed feature-branch Python code was executed locally using `python -m pytest backend/tests -q` and **17 tests passed** after implementing stable Explore pagination.
+- GitHub Actions on PR #45 has successfully run the Python tests and Vite frontend build on several earlier heads. Verify the latest head's workflow after final edits before marking the pull request ready.
+- **These results are automated checks, not a browser acceptance test or production deployment proof.** Manual frontend tests and instructor review remain open in #39 and #28.
