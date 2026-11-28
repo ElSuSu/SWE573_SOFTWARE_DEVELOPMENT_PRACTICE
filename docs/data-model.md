@@ -1,5 +1,25 @@
 # IndigenousCraft — Initial Data Model (v1.1, Draft)
 
+## Current PostgreSQL model for components
+
+```mermaid
+erDiagram
+    PRODUCT_TYPE ||--o{ PRODUCT : classifies
+    PRODUCT ||--o{ PRODUCT_PART : contains
+    PRODUCT ||--o| PRODUCT_CONTEXT : records
+    PRODUCT ||--o{ PRODUCT_IMAGE : has
+    PRODUCT_PART ||--o{ PRODUCT_PART_CHOICE : selects
+    CHOICE_OPTION ||--o{ PRODUCT_PART_CHOICE : supplies
+    PRODUCT_PART ||--o{ PRODUCT_PART_ATTRIBUTE : selects
+    ATTRIBUTE_OPTION ||--o{ PRODUCT_PART_ATTRIBUTE : supplies
+    PRODUCT_TYPE ||--o{ ATTRIBUTE_DEFINITION : defines
+    ATTRIBUTE_DEFINITION ||--o{ ATTRIBUTE_OPTION : offers
+```
+
+A component is stored in `product_parts` under the parent product, in display order. The part-choice and part-attribute tables reference existing catalog IDs. Whole-craft selections use their existing tables. `product_context` stores the optional photographed location. Cultural origin stays on `products`, with null coordinates when unverified. Uploaded bytes reside in `uploaded_images`; `product_images` stores the image URL, ordering and captions.
+
+The conceptual MVP draft below records the earlier design.
+
 > **SWE573 / Issue #9** — Conceptual data model for the Cultural Crafts Portal.
 > This is a **design draft**, not an implemented database schema. It will evolve as requirements are refined.
 

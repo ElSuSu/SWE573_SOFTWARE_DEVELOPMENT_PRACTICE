@@ -77,3 +77,15 @@
 - Authorization is checked in Python FastAPI, not only by React controls.
 - Tests and demo evidence must be attached before moving implementation issues to Done.
 - Comments and Compare Crafts are outside current MVP scope.
+
+## US-11 Describe craft components (FR-26)
+
+As a contributor, I want to describe a board and its pieces separately so readers can tell which materials and techniques belong to each.
+
+- Draft and edit flows retain each component and its selections.
+- Published detail shows the components separately.
+- A craft can be saved without components. Invalid type-specific choices and duplicate component names are rejected.
+
+## US-12 Record the photographed location (FR-11, FR-27)
+
+As a contributor, I want to record where I took a photo even when the craft's origin is unverified. The published detail shows the photographed location separately. A search for the location can find the craft, while an Origin filter uses cultural origin.

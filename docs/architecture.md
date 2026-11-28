@@ -1,5 +1,7 @@
 # IndigenousCraft — Architecture and Technology Decisions
 
+> **Current deployment:** Render serves the React build and FastAPI from one origin. Neon PostgreSQL stores craft records and uploaded image bytes. The SQLite discussion below describes the original local MVP. See the [current data flow](craft-design.md#data-flow) and [deployment guide](postgresql-deployment.md).
+
 > SWE573 · Prepared 28 November 2026 · Describes draft [PR #45](../pull/45), not a deployed product.
 
 ## 1. Component boundaries
