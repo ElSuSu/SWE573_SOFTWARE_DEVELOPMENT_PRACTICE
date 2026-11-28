@@ -6,6 +6,7 @@ from .auth import router as auth_router
 from .products import router as products_router
 from .options import router as options_router
 from .bookmarks import router as bookmarks_router
+from .media import router as media_router
 
 app = FastAPI(title="IndigenousCraft API")
 # Development-only browser origins; deployment needs an explicit approved origin.
@@ -19,6 +20,7 @@ app.include_router(auth_router)
 app.include_router(products_router)
 app.include_router(options_router)
 app.include_router(bookmarks_router)
+app.include_router(media_router)
 
 @app.get("/")
 def home():
