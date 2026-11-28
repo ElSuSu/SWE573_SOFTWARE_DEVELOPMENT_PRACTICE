@@ -73,13 +73,13 @@ def check_type_and_selections(db:sqlite3.Connection, craft:CraftInput):
     for kind,values in [('material',craft.material_ids),('technique',craft.technique_ids),('process',craft.production_process_ids)]:
         for option_id in values:
             if db.execute('''SELECT 1 FROM choice_options WHERE id=? AND kind=?
-                             AND (product_type_id=? OR (product_type_id IS NULL AND kind='process'))''',
+                             AND is_active=1 AND (product_type_id=? OR (product_type_id IS NULL AND kind='process'))''',
                           (option_id,kind,craft.product_type_id)).fetchone() is None:
                 raise HTTPException(422,f'Invalid {kind} option for this Product Type')
     for option_id in craft.attribute_option_ids:
         if db.execute('''SELECT 1 FROM attribute_options o
                          JOIN attribute_definitions d ON d.id=o.attribute_definition_id
-                         WHERE o.id=? AND d.product_type_id=?''',
+                         WHERE o.id=? AND o.is_active=1 AND d.product_type_id=?''',
                       (option_id,craft.product_type_id)).fetchone() is None:
             raise HTTPException(422,'Invalid attribute option for this Product Type')
 
