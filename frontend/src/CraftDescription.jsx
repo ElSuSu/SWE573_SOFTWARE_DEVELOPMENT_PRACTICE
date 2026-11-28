@@ -1,6 +1,26 @@
 const dimensions = ['Length', 'Width', 'Height', 'Depth', 'Thickness', 'Diameter']
 
-export function DescriptionFields({ value, onChange, disabled }) {
+function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
+  return <div>
+    <label>{label}
+      <select disabled={disabled || selected.length >= 20} value="" onChange={(e) => {
+        if (e.target.value) onChange([...selected, e.target.value])
+      }}>
+        <option value="">Choose an option</option>
+        {choices.filter((choice) => !selected.includes(choice)).map((choice) =>
+          <option key={choice} value={choice}>{choice}</option>)}
+      </select>
+    </label>
+    {selected.length > 0 && <div className="portal-tags">
+      {selected.map((choice) => <span key={choice}>{choice}{' '}
+        <button type="button" disabled={disabled} aria-label={'Remove ' + choice}
+          onClick={() => onChange(selected.filter((item) => item !== choice))}>×</button>
+      </span>)}
+    </div>}
+  </div>
+}
+
+export function DescriptionFields({ value, choices = {}, onChange, disabled }) {
   const description = value || {}
   const measurements = description.measurements || { unit: 'cm' }
   function update(fields) {
@@ -16,10 +36,10 @@ export function DescriptionFields({ value, onChange, disabled }) {
         <option value="3D">3D (physical object)</option>
       </select>
     </label>
-    <label>Colors (separate with commas)
-      <input maxLength={650} value={description.colorText ?? (description.colors || []).join(', ')}
-        onChange={(e) => update({ colorText: e.target.value })} />
-    </label>
+    <CatalogChoices label="Colors" choices={choices.colors} selected={description.colors}
+      onChange={(colors) => update({ colors })} />
+    <CatalogChoices label="Surface texture" choices={choices.textures} selected={description.textures}
+      onChange={(textures) => update({ textures })} />
     <label>Measurement unit
       <select value={measurements.unit || 'cm'} onChange={(e) => update({ measurements: { ...measurements, unit: e.target.value } })}>
         <option value="mm">Millimetres (mm)</option>
@@ -36,30 +56,12 @@ export function DescriptionFields({ value, onChange, disabled }) {
         </label>
       })}
     </div>
-    <label>Appearance
-      <textarea maxLength={2000} rows={3} value={description.appearance || ''}
-        placeholder="Describe the shape, texture, motifs and where the colors appear."
-        onChange={(e) => update({ appearance: e.target.value })} />
-    </label>
-
   </fieldset>
 }
 
-export function MakingObservation({ value, onChange, disabled }) {
-  return <label>Observed making process
-    <textarea disabled={disabled} maxLength={2000} rows={3} value={value?.process_observation || ''}
-      placeholder="Describe the action, tool and surface you observed."
-      onChange={(e) => onChange({ ...value, process_observation: e.target.value })} />
-  </label>
-}
-
-export function descriptionPayload(value) {
-  if (!value) return null
-  const { colorText, ...description } = value
-  if (colorText !== undefined) {
-    description.colors = [...new Set(colorText.split(',').map((color) => color.trim()).filter(Boolean))]
-  }
-  return description
+export function MakingTools({ value, choices, onChange, disabled }) {
+  return <CatalogChoices label="Tools" choices={choices} selected={value?.tools} disabled={disabled}
+    onChange={(tools) => onChange({ ...value, tools })} />
 }
 
 export function DescriptionDetails({ value }) {
@@ -68,6 +70,8 @@ export function DescriptionDetails({ value }) {
   return <div className="portal-attribute">
     {value.form && <p><strong>Form:</strong> {value.form}</p>}
     {value.colors?.length > 0 && <p><strong>Colors:</strong> {value.colors.join(', ')}</p>}
+    {value.textures?.length > 0 && <p><strong>Surface texture:</strong> {value.textures.join(', ')}</p>}
+    {value.tools?.length > 0 && <p><strong>Tools:</strong> {value.tools.join(', ')}</p>}
     {measured.length > 0 && <dl>
       {measured.map((label) => <div key={label}>
         <dt>{label}</dt><dd>{value.measurements[label.toLowerCase()]} {value.measurements.unit || 'cm'}</dd>
