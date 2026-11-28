@@ -39,3 +39,50 @@ jobs:
         run: npm ci
       - name: Build React
         run: npm run build
+
+  browser-smoke:
+    name: Chromium customer journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies and Chromium
+        run: |
+          python -m pip install -r backend/requirements.txt 'playwright>=1.55,<2'
+          python -m playwright install chromium --with-deps
+          npm --prefix frontend ci
+      - name: Start Python API and Vite browser frontend
+        run: |
+          python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 >/tmp/indigenouscraft-api.log 2>&1 &
+          npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173 >/tmp/indigenouscraft-vite.log 2>&1 &
+          for i in $(seq 1 35); do
+            if curl -fsS http://127.0.0.1:8000/api/v1/product-types >/dev/null && curl -fsS http://127.0.0.1:5173/ >/dev/null; then
+              echo 'Backend and frontend ready'
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/indigenouscraft-api.log /tmp/indigenouscraft-vite.log
+          exit 1
+      - name: Exercise real customer journey in Chromium
+        run: python -m pytest tests/browser -q
+      - name: Print server logs if browser test fails
+        if: failure()
+        run: cat /tmp/indigenouscraft-api.log /tmp/indigenouscraft-vite.log || true
+      - name: Upload browser screenshot for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: indigenouscraft-browser-smoke
+          path: /tmp/indigenouscraft-browser-smoke.png
+          if-no-files-found: ignore
