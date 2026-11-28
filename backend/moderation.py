@@ -1,0 +1,78 @@
+"""Minimal report-based moderation with durable soft hiding and auditable resolution."""
+import sqlite3
+from datetime import datetime,timezone
+from typing import Annotated,Literal
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel,Field
+from .auth import current_user
+from .db import get_db
+
+router=APIRouter(prefix='/api/v1/moderation',tags=['Moderation'])
+
+class NewReport(BaseModel):
+    subject_type: Literal['product','attribute_option','choice_option']
+    subject_id: int = Field(ge=1)
+    reason: str = Field(min_length=5,max_length=1000)
+
+class Decision(BaseModel):
+    action: Literal['dismiss','hide']
+
+def require_admin(user:Annotated[dict,Depends(current_user)]) -> dict:
+    if not user['is_admin']:
+        raise HTTPException(403,'Administrator privileges required')
+    return user
+
+def valid_subject(db:sqlite3.Connection,subject_type:str,subject_id:int)->bool:
+    if subject_type=='product':
+        return db.execute('SELECT 1 FROM products WHERE id=? AND is_deleted=0',(subject_id,)).fetchone() is not None
+    table = {'choice_option':'choice_options','attribute_option':'attribute_options'}[subject_type]
+    return db.execute(f'SELECT 1 FROM {table} WHERE id=? AND is_active=1',(subject_id,)).fetchone() is not None
+
+@router.post('/reports',status_code=201)
+def report_content(data:NewReport,user:Annotated[dict,Depends(current_user)],
+                   db:Annotated[sqlite3.Connection,Depends(get_db)]):
+    reason=data.reason.strip()
+    if len(reason)<5:
+        raise HTTPException(422,'Report reason must be at least five characters')
+    if not valid_subject(db,data.subject_type,data.subject_id):
+        raise HTTPException(404,'Subject not found or already hidden')
+    if data.subject_type=='product':
+        owned=db.execute('SELECT 1 FROM products WHERE id=? AND owner_id=?',
+                         (data.subject_id,user['id'])).fetchone()
+        if owned:
+            raise HTTPException(422,'Users cannot report their own product')
+    try:
+        row=db.execute('''INSERT INTO moderation_reports(reporter_id,subject_type,subject_id,reason)
+                          VALUES(?,?,?,?)''',(user['id'],data.subject_type,data.subject_id,reason))
+        db.commit()
+        return {'id':row.lastrowid,'status':'pending'}
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise HTTPException(409,'You have already reported this item')
+
+@router.get('/reports')
+def list_reports(admin:Annotated[dict,Depends(require_admin)],
+                 db:Annotated[sqlite3.Connection,Depends(get_db)],
+                 status:Literal['pending','dismissed','actioned']='pending'):
+    return [dict(r) for r in db.execute('''SELECT id,subject_type,subject_id,reason,status,created_at
+       FROM moderation_reports WHERE status=? ORDER BY created_at,id''',(status,))]
+
+@router.post('/reports/{report_id}/resolve')
+def resolve_report(report_id:int,data:Decision,admin:Annotated[dict,Depends(require_admin)],
+                   db:Annotated[sqlite3.Connection,Depends(get_db)]):
+    row=db.execute('SELECT * FROM moderation_reports WHERE id=?',(report_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404,'Report not found')
+    if row['status']!='pending':
+        raise HTTPException(409,'Report already resolved')
+    if data.action=='hide':
+        if row['subject_type']=='product':
+            db.execute('UPDATE products SET is_deleted=1 WHERE id=?',(row['subject_id'],))
+        else:
+            table={'choice_option':'choice_options','attribute_option':'attribute_options'}[row['subject_type']]
+            db.execute(f'UPDATE {table} SET is_active=0 WHERE id=?',(row['subject_id'],))
+    db.execute('''UPDATE moderation_reports SET status=?,resolved_by=?,resolved_at=?
+                  WHERE id=?''',('actioned' if data.action=='hide' else 'dismissed',
+                                admin['id'],datetime.now(timezone.utc).isoformat(),report_id))
+    db.commit()
+    return {'id':report_id,'status':'actioned' if data.action=='hide' else 'dismissed'}
