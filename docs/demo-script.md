@@ -33,6 +33,8 @@
 - [ ] Confirm newly added Pattern value persists when restarting the app.
 - [ ] Test different Product Type does NOT see Kilim Pattern value.
 - [ ] Test soft delete hides product while bookmark ownership remains intact in DB (bookmark no longer publicly displayed).
+- [ ] Log in with an explicitly promoted admin and review a test report; confirm the ordinary account cannot access the report queue.
+- [ ] Hide a test option and verify earlier product links persist while new users cannot select that option.
 - [ ] Capture screenshots/video of verified interactions only, in case the demo network fails.
 - [ ] Keep a short list of current limitations; never claim missing features were implemented.
 - [ ] Upload the exact instructor-requested deliverable for the scheduled presentation.
@@ -49,7 +51,7 @@ It demonstrates the **domain model**, not only appearance: object type -> dynami
 | Account and owner CRUD | End-to-end demo | Working only after acceptance test passes |
 | Dynamic attributes | Cross-type, two-user test | Demonstrate both reuse and isolation |
 | Location | Nominatim lookup + OSM preview | Foundation works; full Leaflet click picker is not yet complete |
-| Moderation | Issue and data model | Report/admin implementation may be incomplete; declare precisely |
+| Moderation | Draft API/UI and CI results | Report/admin hide foundation added, but browser and release review still pending |
 | Localization | Optional model extension | Not implemented; potential Wikidata/QID path |
 | Production deployment | Public URL and hosting approval | Not deployed unless independently verified |
 
