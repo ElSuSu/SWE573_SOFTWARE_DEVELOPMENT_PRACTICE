@@ -4,22 +4,22 @@
 
 IndigenousCraft is a product-centered information management system that links craft objects to materials, techniques, production processes, stories and cultural-origin locations.
 
-> **Branch status:** This document describes the draft connected-MVP branch `feature/python-sqlite-catalog` ([PR #45](../../pull/45)), not yet merged into `main`. The system is under active development and **not deployed**.
+> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The current deployment comes from `feature/postgresql-migration`.
 
 ## Technology and architecture
-- **Backend:** Python FastAPI + SQLite (no Node.js backend)
+- **Backend:** FastAPI on Render with Neon PostgreSQL. SQLite remains available for local development.
 - **Frontend:** React + Vite/JavaScript (Node.js/npm are frontend development/build tools only)
-- **Images:** authenticated local upload (JPG, PNG, WebP; max 5 MB); locally stored files are gitignored
+- **Images:** Authenticated JPG, PNG and WebP uploads up to 5 MB. The deployed app stores uploaded files in PostgreSQL.
 - **Location:** explicit Nominatim place search and OpenStreetMap preview (Leaflet picker not yet implemented)
 - **Tests:** pytest and GitHub Actions; frontend build checked by CI
 
-## Current draft-branch functionality
+## Current functionality
 
 - Public published-only Explore gallery, search, combined Product Type/location/material/technique filters and sorting.
 - Product Detail with images, zoom, thumbnails, attribute data, Cultural Story and related published crafts.
 - Email/password registration, login and logout. Passwords are salted and hashed with scrypt, sessions are expiring bearer tokens.
 - Password reset token flow and SMTP delivery integration (email sending requires server SMTP environment configuration).
-- Product creation, Draft/Publish, owner-only editing and soft deletion; all eight core field groups required even for Draft.
+- Create, save as draft, publish, edit and soft-delete crafts. A craft can contain optional named components with their own selections.
 - Product-type-specific selectable values and Other/Add New, immediately reusable within that Product Type without admin pre-approval.
 - Photo uploads, chosen cover, reordering and optional caption/source.
 - Private Saved Crafts bookmarks and personal Draft/Published tabs.
@@ -58,6 +58,9 @@ python -m pytest backend/tests -q
 ```
 
 ## Project management and specifications
+
+- [Use cases and diagrams](docs/craft-design.md)
+- [Requirements traceability](docs/traceability-matrix.md)
 
 - [Project management plan](docs/project-management.md)
 - [Requirements](docs/requirements.md)
