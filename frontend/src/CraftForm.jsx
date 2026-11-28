@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 
 function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy }) {
@@ -56,6 +56,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const [query, setQuery] = useState('')
   const [placeResults, setPlaceResults] = useState([])
   const [searching, setSearching] = useState(false)
+  const lastLookup = useRef(0)
   const [newAttribute, setNewAttribute] = useState('')
   const [addingAttribute, setAddingAttribute] = useState(false)
 
@@ -103,7 +104,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
       const attribute = await api('/api/v1/product-types/' + value.product_type_id + '/attributes', {
         method: 'POST', token, body: { name: newAttribute.trim() },
       })
-      setOptions((before) => ({ ...before, attributes: [...before.attributes.filter((a) => a.id !== attribute.id), { ...attribute, options: [] }] }))
+      const fresh = await api('/api/v1/product-types/' + value.product_type_id + '/options')
+      setOptions(fresh)
       setNewAttribute('')
       setAddingAttribute(false)
     } catch (failure) { setError(failure.message) }
@@ -154,6 +156,11 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   async function lookUpPlace(event) {
     event.preventDefault()
     if (!query.trim()) return
+    if (Date.now() - lastLookup.current < 1200) {
+      setNotice('Please allow at least one second between place searches')
+      return
+    }
+    lastLookup.current = Date.now()
     setSearching(true); setError(''); setPlaceResults([])
     try {
       const params = new URLSearchParams({ q: query.trim(), format: 'jsonv2', limit: '5' })
@@ -214,6 +221,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             </div>
             <input placeholder="Optional caption" value={image.caption || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, caption: event.target.value } : a) })} />
             <input placeholder="Optional photo source" value={image.source_name || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_name: event.target.value } : a) })} />
+            <input placeholder="Optional source URL (HTTPS)" type="url" value={image.source_url || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_url: event.target.value } : a) })} />
           </div>)}
         </div>
         <h2>2. Craft Information *</h2>
