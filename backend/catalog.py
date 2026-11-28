@@ -1,11 +1,12 @@
 """Public read-only catalogue. Draft/deleted records are never exposed."""
+import json
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from .db import get_db, Database, Row
 
 router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
 
-def serialize_parts(db: Database, product_id: int, include_ids: bool) -> list[dict]:
+def serialize_parts(db: Database, product_id: int, include_ids: bool, descriptions: dict) -> list[dict]:
     parts = db.execute(
         'SELECT position,name FROM product_parts WHERE product_id=? ORDER BY position', (product_id,)
     ).fetchall()
@@ -19,7 +20,7 @@ def serialize_parts(db: Database, product_id: int, include_ids: bool) -> list[di
             JOIN attribute_options o ON o.id=pa.option_id
             JOIN attribute_definitions d ON d.id=o.attribute_definition_id
             WHERE pa.product_id=? AND pa.position=? AND o.is_active=1 ORDER BY d.name,o.value""", key).fetchall()
-        data = {'name': part['name'], 'attributes': [
+        data = {'name': part['name'], 'description': descriptions.get(part['position']), 'attributes': [
             {'attribute': item['attribute'], 'value': item['value']} for item in attributes
         ]}
         for kind, labels, ids in (
@@ -48,8 +49,13 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
                           WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
     owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
     context = db.execute('SELECT photographed_at FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
+    descriptions = {
+        entry['position']: json.loads(entry['details'])
+        for entry in db.execute('SELECT position, details FROM product_descriptions WHERE product_id=?', (row['id'],))
+    }
     return {
-        'parts': serialize_parts(db, row['id'], include_part_ids),
+        'description': descriptions.get(-1),
+        'parts': serialize_parts(db, row['id'], include_part_ids, descriptions),
         'photographed_at': context['photographed_at'] if context else '',
         'id':row['id'], 'name':row['name'],
         'author':dict(owner) if owner else None,

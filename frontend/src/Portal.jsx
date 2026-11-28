@@ -1,3 +1,4 @@
+import { DescriptionDetails } from './CraftDescription'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
@@ -28,7 +29,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
     <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.product_type}</span></div>
     <div className="portal-detail-grid">
       <section>
-        {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={craft.name} /></button> : <p>No image provided</p>}
+        {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={image.caption || craft.name} /></button> : <p>No image provided</p>}
         <div className="portal-thumbnails">{images.map((item, i) => <button type="button" className={active === i ? 'active' : ''} key={item.image_url} onClick={() => setActive(i)}><img src={mediaUrl(item.image_url)} alt={'Photo ' + (i + 1)} /></button>)}</div>
         {images.length > 1 && <div className="portal-actions"><button type="button" className="portal-outline" onClick={() => change(-1)}>← Previous</button><span>{active + 1} / {images.length}</span><button type="button" className="portal-outline" onClick={() => change(1)}>Next →</button></div>}
         {image?.caption && <p className="portal-muted">{image.caption}</p>}
@@ -40,12 +41,14 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button></div>
         {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
         {(craft.attributes || []).length > 0 && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
+        <DescriptionDetails value={craft.description} />
         <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>
         {craft.photographed_at && <p><strong>Photographed At:</strong> {craft.photographed_at}</p>}
         {craft.parts?.length > 0 && <section>
           <h3>Parts</h3>
           {craft.parts.map((part) => <div className="portal-attribute" key={part.name}>
             <h4>{part.name}</h4>
+            <DescriptionDetails value={part.description} />
             {[['Materials', part.materials], ['Techniques', part.techniques], ['Production Process', part.production_process]]
               .filter(([, entries]) => entries.length > 0)
               .map(([label, entries]) => <p key={label}><strong>{label}:</strong> {entries.join(', ')}</p>)}

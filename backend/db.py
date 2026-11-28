@@ -109,6 +109,12 @@ CREATE TABLE IF NOT EXISTS product_parts (
  name TEXT NOT NULL,
  PRIMARY KEY(product_id,position)
 );
+CREATE TABLE IF NOT EXISTS product_descriptions (
+ product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+ position INTEGER NOT NULL CHECK(position >= -1),
+ details TEXT NOT NULL,
+ PRIMARY KEY(product_id,position)
+);
 CREATE TABLE IF NOT EXISTS product_part_choices (
  product_id INTEGER NOT NULL,
  position INTEGER NOT NULL,
