@@ -62,6 +62,7 @@ export default function Portal() {
   const [screen, setScreen] = useState('explore')
   const [types, setTypes] = useState([])
   const [filters, setFilters] = useState(emptyFilters)
+  const [exploreSeed] = useState(() => Math.floor(Math.random() * 2147483647))
   const [advanced, setAdvanced] = useState(false)
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
@@ -97,6 +98,10 @@ export default function Portal() {
     const timer = window.setTimeout(() => {
       const query = new URLSearchParams()
       Object.entries(filters).forEach(([name, value]) => { if (value) query.set(name, value) })
+      if (filters.sort === 'relevance' && ['q','product_type','location','material','technique'].every((name) => !filters[name])) {
+        query.set('sort', 'explore')
+        query.set('seed', String(exploreSeed))
+      }
       query.set('limit', '20'); query.set('offset', String(offset))
       if (offset === 0) setLoading(true)
       api('/api/v1/products?' + query.toString(), { signal: controller.signal }).then((items) => {
