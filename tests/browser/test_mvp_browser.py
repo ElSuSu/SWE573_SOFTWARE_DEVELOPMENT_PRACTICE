@@ -91,7 +91,7 @@ def test_customer_facing_craft_journey():
             page.get_by_role('button',name='Back').click()
             page.get_by_role('button',name='Explore').click()
             page.get_by_placeholder('Search crafts, materials, locations...').fill('CI Diamond Kilim '+suffix)
-            page.get_by_role('button',name='CI Diamond Kilim '+suffix+' Kilim').first.click()
+            page.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix).first.click()
             page.get_by_role('button',name='♡ Save Craft').click()
             page.get_by_role('button',name='Saved Crafts').click()
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
