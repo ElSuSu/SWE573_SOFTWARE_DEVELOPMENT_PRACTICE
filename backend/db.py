@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
  id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
  email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL,
  bio TEXT, avatar_url TEXT,
+ is_admin INTEGER NOT NULL DEFAULT 0 CHECK(is_admin IN (0,1)),
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS sessions (
@@ -55,7 +56,9 @@ CREATE TABLE IF NOT EXISTS attribute_definitions (
 CREATE UNIQUE INDEX IF NOT EXISTS ix_attribute_name ON attribute_definitions(product_type_id,name COLLATE NOCASE);
 CREATE TABLE IF NOT EXISTS attribute_options (
  id INTEGER PRIMARY KEY, attribute_definition_id INTEGER NOT NULL REFERENCES attribute_definitions(id),
- value TEXT NOT NULL COLLATE NOCASE, UNIQUE(attribute_definition_id,value)
+ value TEXT NOT NULL COLLATE NOCASE,
+ is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+ UNIQUE(attribute_definition_id,value)
 );
 CREATE TABLE IF NOT EXISTS product_attribute_selections (
  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -65,7 +68,9 @@ CREATE TABLE IF NOT EXISTS product_attribute_selections (
 CREATE TABLE IF NOT EXISTS choice_options (
  id INTEGER PRIMARY KEY, product_type_id INTEGER REFERENCES product_types(id),
  kind TEXT NOT NULL CHECK(kind IN ('material','technique','process')),
- label TEXT NOT NULL COLLATE NOCASE, UNIQUE(product_type_id,kind,label)
+ label TEXT NOT NULL COLLATE NOCASE,
+ is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+ UNIQUE(product_type_id,kind,label)
 );
 CREATE TABLE IF NOT EXISTS product_choices (
  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -73,6 +78,19 @@ CREATE TABLE IF NOT EXISTS product_choices (
  PRIMARY KEY(product_id,option_id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_global_choice ON choice_options(kind,label) WHERE product_type_id IS NULL;
+CREATE TABLE IF NOT EXISTS moderation_reports (
+ id INTEGER PRIMARY KEY,
+ reporter_id INTEGER NOT NULL REFERENCES users(id),
+ subject_type TEXT NOT NULL CHECK(subject_type IN ('product','attribute_option','choice_option')),
+ subject_id INTEGER NOT NULL,
+ reason TEXT NOT NULL CHECK(length(trim(reason)) BETWEEN 5 AND 1000),
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','dismissed','actioned')),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ resolved_by INTEGER REFERENCES users(id),
+ resolved_at TEXT,
+ UNIQUE(reporter_id,subject_type,subject_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reports_pending ON moderation_reports(status,created_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
 CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,is_deleted,created_at);
@@ -92,6 +110,12 @@ def open_db(path: str | Path | None = None) -> sqlite3.Connection:
     for col in ('bio','avatar_url'):
         if col not in user_cols:
             db.execute('ALTER TABLE users ADD COLUMN ' + col + ' TEXT')
+    if 'is_admin' not in user_cols:
+        db.execute('ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0 CHECK(is_admin IN (0,1))')
+    for table in ('attribute_options','choice_options'):
+        option_cols={row['name'] for row in db.execute('PRAGMA table_info(' + table + ')')}
+        if 'is_active' not in option_cols:
+            db.execute('ALTER TABLE ' + table + ' ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1))')
     db.executemany("INSERT OR IGNORE INTO product_types(id,name) VALUES(?,?)",
                    ((1,"Kilim"),(2,"Bowl"),(3,"Bag"),(4,"Necklace")))
     db.executemany("INSERT OR IGNORE INTO choice_options(product_type_id,kind,label) VALUES(?,?,?)",(
