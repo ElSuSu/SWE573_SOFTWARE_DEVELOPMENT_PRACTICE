@@ -110,13 +110,13 @@ def serialize_own(row:sqlite3.Row,db:sqlite3.Connection):
     data['status']=row['status']
     data['product_type_id']=row['product_type_id']
     data['material_ids']=[r['option_id'] for r in db.execute('''SELECT pc.option_id FROM product_choices pc
-        JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.kind='material' ''',(row['id'],))]
+        JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.is_active=1 AND c.kind='material' ''',(row['id'],))]
     data['technique_ids']=[r['option_id'] for r in db.execute('''SELECT pc.option_id FROM product_choices pc
-        JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.kind='technique' ''',(row['id'],))]
+        JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.is_active=1 AND c.kind='technique' ''',(row['id'],))]
     data['production_process_ids']=[r['option_id'] for r in db.execute('''SELECT pc.option_id FROM product_choices pc
-        JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.kind='process' ''',(row['id'],))]
+        JOIN choice_options c ON c.id=pc.option_id WHERE pc.product_id=? AND c.is_active=1 AND c.kind='process' ''',(row['id'],))]
     data['attribute_option_ids']=[r['option_id'] for r in db.execute(
-        'SELECT option_id FROM product_attribute_selections WHERE product_id=?',(row['id'],))]
+        '''SELECT ps.option_id FROM product_attribute_selections ps JOIN attribute_options ao ON ao.id=ps.option_id WHERE ps.product_id=? AND ao.is_active=1''',(row['id'],))]
     return data
 
 @router.post('/products',status_code=201)
