@@ -70,13 +70,13 @@ Open the URL printed by Vite, normally `http://localhost:5173`. For a custom bac
 
 ## 4. Available connected workflows
 
-- View published products, search structured values, combine type/location/material/technique filters, sort, follow related crafts.
+- View published products with a stable randomized Explore feed, search structured values, combine type/location/material/technique filters, sort, and follow related crafts.
 - Register and log in; bearer session is stored in browser session storage for the session.
 - Create Product with eight required input groups, photos first, 1–10 JPG/PNG/WebP files, cultural-origin search with explicit Nominatim request and OpenStreetMap preview.
 - Save as private Draft or publish directly, edit own product and soft-delete after confirmation.
 - Add missing Material/Technique/Process choices and type-specific attribute definitions/options immediately. New values are scoped to the selected Product Type and attribute.
 - Private Saved Crafts bookmarks; after login, visitor's pending bookmark is completed.
-- Profile API and a simple self-profile endpoint exist, but full public profile frontend is not yet built.
+- Public creator profiles and private self-profile bio/avatar editing are connected to Python API.
 
 ### Known limitations
 - **No production deployment.** Password reset by email has not been implemented.
