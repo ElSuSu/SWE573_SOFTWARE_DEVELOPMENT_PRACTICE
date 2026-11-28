@@ -3,7 +3,7 @@ const dimensions = ['Length', 'Width', 'Height', 'Depth', 'Thickness', 'Diameter
 function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
   return <div>
     <label>{label}
-      <select disabled={disabled || selected.length >= 20} value="" onChange={(e) => {
+      <select aria-label={label} disabled={disabled || selected.length >= 20} value="" onChange={(e) => {
         if (e.target.value) onChange([...selected, e.target.value])
       }}>
         <option value="">Choose an option</option>
