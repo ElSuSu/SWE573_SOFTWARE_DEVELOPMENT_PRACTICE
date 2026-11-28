@@ -139,3 +139,49 @@ def test_seeded_explore_is_stable_and_no_duplicates_across_pages(client):
     assert [p['id'] for p in first]==[p['id'] for p in again]
     assert len(first)==20 and len(second)==8
     assert len({p['id'] for p in first+second})==28
+
+
+def test_type_specific_process_can_be_used_after_add_new(client):
+    alice=auth(client)
+    response=client.post('/api/v1/product-types/1/choices',json={'kind':'process','name':'Natural Dyeing'},headers=alice)
+    assert response.status_code==201,response.text
+    new_id=response.json()['id']
+    data=craft(client,status='published')
+    data['production_process_ids']=[new_id]
+    result=client.post('/api/v1/products',json=data,headers=alice)
+    assert result.status_code==201,result.text
+    saved=client.get(f"/api/v1/products/{result.json()['id']}").json()
+    assert saved['production_process']==['Natural Dyeing']
+    other=craft(client,status='published',kind=2)
+    other['production_process_ids']=[new_id]
+    denied=client.post('/api/v1/products',json=other,headers=alice)
+    assert denied.status_code==422,denied.text
+
+def test_soft_delete_preserves_bookmark_record_but_hides_it(client):
+    alice=auth(client)
+    public_id=client.post('/api/v1/products',json=craft(client,status='published'),headers=alice).json()['id']
+    bob=auth(client,'bob','bob@example.com')
+    assert client.post(f'/api/v1/users/me/bookmarks/{public_id}',headers=bob).status_code==201
+    assert len(client.get('/api/v1/users/me/bookmarks',headers=bob).json())==1
+    assert client.delete(f'/api/v1/users/me/products/{public_id}',headers=alice).status_code==204
+    assert client.get('/api/v1/users/me/bookmarks',headers=bob).json()==[]
+    db=open_db()
+    assert db.execute('SELECT COUNT(*) FROM bookmarks WHERE product_id=?',(public_id,)).fetchone()[0]==1
+    assert db.execute('SELECT is_deleted FROM products WHERE id=?',(public_id,)).fetchone()[0]==1
+    db.close()
+
+def test_updating_product_replaces_children_and_preserves_authorization(client):
+    alice=auth(client)
+    body=craft(client,status='draft')
+    product_id=client.post('/api/v1/products',json=body,headers=alice).json()['id']
+    before=client.get(f'/api/v1/users/me/products/{product_id}',headers=alice).json()
+    assert len(before['images'])==1
+    body['images']=[{'image_url':'/crafts/kilim.jpg'},{'image_url':'/crafts/bowl.jpg'}]
+    body['cover_index']=1
+    assert client.put(f'/api/v1/users/me/products/{product_id}',json=body,headers=alice).status_code==200
+    after=client.get(f'/api/v1/users/me/products/{product_id}',headers=alice).json()
+    assert len(after['images'])==2
+    assert sum(int(i['is_cover']) for i in after['images'])==1
+    db=open_db()
+    assert db.execute('SELECT COUNT(*) FROM product_images WHERE product_id=?',(product_id,)).fetchone()[0]==2
+    db.close()
