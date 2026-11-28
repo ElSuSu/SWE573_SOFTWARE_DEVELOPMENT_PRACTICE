@@ -199,7 +199,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const bbox = [lon - 0.06, lat - 0.04, lon + 0.06, lat + 0.04].join(',')
 
   return (
-    <main className="portal-page portal-form-page">
+    <main className="portal-page portal-form-page" data-unsaved={dirty ? "true" : "false"}>
       <div className="portal-section-head">
         <div><p className="portal-eyebrow">SHARE CULTURAL HERITAGE</p><h1>{initial ? 'Edit Craft' : 'Add a New Craft'}</h1></div>
         <button type="button" className="portal-outline" onClick={() => {
