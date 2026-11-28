@@ -86,3 +86,68 @@ def logout(user: Annotated[dict,Depends(current_user)],
 @router.get('/me')
 def me(user: Annotated[dict,Depends(current_user)]):
     return user
+
+
+class ResetRequest(BaseModel):
+    email: EmailStr
+
+class ResetConfirm(BaseModel):
+    token: str = Field(min_length=20, max_length=300)
+    password: str = Field(min_length=8,max_length=256)
+
+def _send_reset_email(recipient:str, link:str) -> None:
+    """Send via configured SMTP STARTTLS. Raise if unconfigured; never print tokens."""
+    import os
+    import smtplib
+    from email.message import EmailMessage
+    host=os.environ.get('INDIGENOUSCRAFT_SMTP_HOST')
+    sender=os.environ.get('INDIGENOUSCRAFT_SMTP_FROM')
+    if not host or not sender:
+        raise RuntimeError('SMTP is not configured')
+    port=int(os.environ.get('INDIGENOUSCRAFT_SMTP_PORT','587'))
+    message=EmailMessage()
+    message['From']=sender
+    message['To']=recipient
+    message['Subject']='IndigenousCraft password reset'
+    message.set_content('Use this one-time link within one hour to reset your password:\n'+link)
+    with smtplib.SMTP(host,port,timeout=10) as client:
+        client.starttls()
+        username=os.environ.get('INDIGENOUSCRAFT_SMTP_USERNAME')
+        password=os.environ.get('INDIGENOUSCRAFT_SMTP_PASSWORD')
+        if username and password:
+            client.login(username,password)
+        client.send_message(message)
+
+@router.post('/password-reset/request',status_code=202)
+def request_reset(data:ResetRequest,db:Annotated[sqlite3.Connection,Depends(get_db)]):
+    import os
+    if not os.environ.get('INDIGENOUSCRAFT_SMTP_HOST') or not os.environ.get('INDIGENOUSCRAFT_SMTP_FROM'):
+        raise HTTPException(503,'Email service is not configured')
+    row=db.execute('SELECT id FROM users WHERE email=?',(str(data.email).lower(),)).fetchone()
+    if row:
+        token=secrets.token_urlsafe(32)
+        digest=hashlib.sha256(token.encode()).hexdigest()
+        expiry=(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()
+        db.execute('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES(?,?,?)',
+                   (digest,row['id'],expiry))
+        base=os.environ.get('INDIGENOUSCRAFT_FRONTEND_URL','http://localhost:5173').rstrip('/')
+        link=base+'/?reset='+token
+        try:
+            _send_reset_email(str(data.email).lower(),link)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise HTTPException(503,'Email delivery is temporarily unavailable')
+    return {'message':'If the account exists, a reset message has been sent'}
+
+@router.post('/password-reset/confirm')
+def confirm_reset(data:ResetConfirm,db:Annotated[sqlite3.Connection,Depends(get_db)]):
+    digest=hashlib.sha256(data.token.encode()).hexdigest()
+    row=db.execute('SELECT user_id,expires_at,used FROM password_reset_tokens WHERE token_hash=?',(digest,)).fetchone()
+    if row is None or row['used'] or datetime.fromisoformat(row['expires_at'])<=datetime.now(timezone.utc):
+        raise HTTPException(400,'Invalid or expired reset token')
+    db.execute('UPDATE users SET password_hash=? WHERE id=?',(password_hash(data.password),row['user_id']))
+    db.execute('UPDATE password_reset_tokens SET used=1 WHERE token_hash=?',(digest,))
+    db.execute('DELETE FROM sessions WHERE user_id=?',(row['user_id'],))
+    db.commit()
+    return {'message':'Password changed successfully'}
