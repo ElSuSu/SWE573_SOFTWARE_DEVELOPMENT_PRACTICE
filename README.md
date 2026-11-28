@@ -2,85 +2,69 @@
 
 **SWE573 · Software Development Practice · Boğaziçi University**
 
-IndigenousCraft is a product-centered cultural crafts information management system for exploring and documenting craft objects, their materials, techniques, production processes, cultural stories and geographic origins.
+IndigenousCraft is a product-centered information management system that links craft objects to materials, techniques, production processes, stories and cultural-origin locations.
 
-> **Development status (28 November 2026): early UI prototype plus FastAPI starter.** This is not yet a deployed or production-ready application. The frontend currently displays hardcoded sample crafts; backend persistence, login and most features are pending.
+> **Branch status:** This document describes the draft connected-MVP branch `feature/python-sqlite-catalog` ([PR #45](../../pull/45)), not yet merged into `main`. The system is under active development and **not deployed**.
 
-## Technology
+## Technology and architecture
+- **Backend:** Python FastAPI + SQLite (no Node.js backend)
+- **Frontend:** React + Vite/JavaScript (Node.js/npm are frontend development/build tools only)
+- **Images:** authenticated local upload (JPG, PNG, WebP; max 5 MB); locally stored files are gitignored
+- **Location:** explicit Nominatim place search and OpenStreetMap preview (Leaflet picker not yet implemented)
+- **Tests:** pytest and GitHub Actions; frontend build checked by CI
 
-| Layer | Current / planned technology | Status |
-| --- | --- | --- |
-| Frontend | React + Vite (JavaScript) | Initial prototype committed |
-| Backend | Python + FastAPI | Starter routes committed |
-| Database | SQLite (proposed) | Not integrated |
-| Maps | Leaflet + OpenStreetMap + Nominatim (proposed) | Not integrated |
+## Current draft-branch functionality
 
-**Instructor rule:** Python backend is required. Exact restrictions relating to JavaScript/Node.js and hosting must be confirmed in [issue #17](../../issues/17). Node.js currently supports the Vite development toolchain; it is not the application backend. No deployment is claimed.
+- Public published-only Explore gallery, search, combined Product Type/location/material/technique filters and sorting.
+- Product Detail with images, zoom, thumbnails, attribute data, Cultural Story and related published crafts.
+- Email/password registration, login and logout. Passwords are salted and hashed with scrypt, sessions are expiring bearer tokens.
+- Password reset token flow and SMTP delivery integration (email sending requires server SMTP environment configuration).
+- Product creation, Draft/Publish, owner-only editing and soft deletion; all eight core field groups required even for Draft.
+- Product-type-specific selectable values and Other/Add New, immediately reusable within that Product Type without admin pre-approval.
+- Photo uploads, chosen cover, reordering and optional caption/source.
+- Private Saved Crafts bookmarks and personal Draft/Published tabs.
+- Public profile API and editable profile API; full public-profile frontend pending.
 
-## Features currently visible in the prototype
-- Sample masonry-style Explore/Home gallery
-- Search and simple filters over hardcoded sample records
-- Sample Product Detail view with materials, techniques, production process and Cultural Story
-- Thumbnail gallery, previous/next controls and lightbox zoom
+## Important limitations
 
-**Not yet implemented end-to-end:** account registration/login, product creation/drafts/publishing, API-backed CRUD/database, geolocation, bookmark, dynamic search and user profiles. See [implementation backlog](../../issues).
+**Do not claim production readiness or complete course delivery.** Full end-to-end browser QA, map integration polish, proper schema migrations, access/rate-limit review, image licensing, email service configuration and final instructor deployment permission are outstanding. Current demo photos may not be licensed for public use. Public profiles are API-backed but not yet fully presented in the frontend.
 
-## Local development
+## How to run
 
-Prerequisites: Python 3, Node.js/npm (for frontend development), Git.
+See [Step-by-step development guide](docs/development.md) for Windows/VS Code instructions, isolated demo seed, exact commands and test checklists.
 
-### Backend
-From the repository root, create and activate a Python virtual environment (Windows PowerShell example):
+Quick start (repository root; Python environment activated):
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install fastapi uvicorn
-uvicorn backend.main:app --reload
+python -m pip install -r backend/requirements.txt
+python -m uvicorn backend.main:app --reload
 ```
 
-Available starter routes: `http://127.0.0.1:8000/`, `http://127.0.0.1:8000/crafts`, and interactive FastAPI docs at `http://127.0.0.1:8000/docs`. The `/crafts` route returns **sample data**, not persistent records. Dependency pinning/requirements file verification remains a release task.
-
-### Frontend
-In a separate terminal:
+In a second terminal:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local URL shown by Vite (typically `http://localhost:5173`). This is a **local development server, not internet deployment**.
+Frontend: `http://localhost:5173`. FastAPI documentation: `http://127.0.0.1:8000/docs`.
 
-## MVP requirements
+Automated backend test command from repository root:
 
-Every craft record contains eight required inputs: **Product Name, Product Type, Materials, Techniques, Production Process, Location, Images, Cultural Story**. Initial product types are Kilim, Bowl, Bag and Necklace.
+```powershell
+python -m pytest backend/tests -q
+```
 
-Product-type-specific selections support **Other / Add New**. Following the approved 17 November 2026 change, new options become available immediately inside the **same Product Type and attribute**, without admin pre-approval. Report-based moderation is the intended future mechanism.
+## Project management and specifications
 
-## Project documentation
+- [Project management plan](docs/project-management.md)
+- [Requirements](docs/requirements.md)
+- [Data model](docs/data-model.md)
+- [User stories](docs/user-stories.md)
+- [API contract](docs/api-contract.md)
+- [QA strategy](docs/test-plan.md)
+- [Traceability matrix](docs/traceability-matrix.md)
+- [Issues](../../issues) · [Draft PR #45](../../pull/45)
 
-- [Project management plan](docs/project-management.md) — phases, priorities, risks, issue tracking
-- [Functional requirements](docs/requirements.md) — FR-01 to FR-25
-- [Conceptual data model and ERD](docs/data-model.md)
-- [User stories and acceptance criteria](docs/user-stories.md)
-- [Proposed FastAPI endpoint contract](docs/api-contract.md) — **proposed**, not implemented
-- [QA and test plan](docs/test-plan.md) — **planned**, not executed
-
-## GitHub tracking
-- [All issues](../../issues)
-- [Milestones](../../milestones)
-- [Project boards](../../projects)
-
-Issue completion means its **specific scoped deliverable** was verified; closed prototype issues do not imply the full product is ready.
-
-## Before final delivery
-
-- Complete Python backend, database and authentication.
-- Connect React components to persistent backend APIs.
-- Implement key product workflows, search, geography and profiles.
-- Run unit/integration/manual tests and record results.
-- Confirm instructor-approved submission/deployment procedure.
-- Validate image licensing and cultural source attribution.
-
-**License:** not specified. Do not assume demonstration images are freely reusable.
+**Instructor constraints:** Python backend is required. Confirm exact hosting/Node development restrictions and release deadline in issue #17 before deployment.
