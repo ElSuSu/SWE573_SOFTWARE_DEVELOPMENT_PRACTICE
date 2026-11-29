@@ -3,8 +3,35 @@ import json
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from .db import get_db, Database, Row
+from .type_fields import TYPE_NAV
 
 router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
+
+TURKISH_CHARS = 'ÇĞİIÖŞÜçğıöşü'
+SEARCH_CHARS = 'cgiiosucgiosu'
+SEARCH_ALIASES = {
+    'nar': 'Pomegranate ornament', 'nar obje': 'Pomegranate ornament',
+    'bust': 'Bust', 'figur in': 'Figurine', 'figurin': 'Figurine',
+    'filografi': 'String art plaque', 'ay yildiz': 'Crescent and star',
+    'ruj': 'Wet-activated lip color', 'dudak boyasi': 'Wet-activated lip color',
+    'turk kahvesi': 'Turkish coffee cup set', 'kahve fincani': 'Turkish coffee cup set',
+    'fincan': 'Turkish coffee cup set', 'tig isi': 'Crochet',
+}
+
+
+def normalized(value: str) -> str:
+    return value.translate(str.maketrans(TURKISH_CHARS, SEARCH_CHARS)).lower()
+
+
+def search_sql(expression: str) -> str:
+    for source, target in zip(TURKISH_CHARS, SEARCH_CHARS, strict=True):
+        expression = f"REPLACE({expression}, '{source}', '{target}')"
+    return f'LOWER({expression})'
+
+
+def contains(value: str) -> str:
+    return '%' + normalized(value).replace('!', '!!').replace('%', '!%').replace('_', '!_') + '%'
+
 
 def serialize_parts(db: Database, product_id: int, include_ids: bool, descriptions: dict) -> list[dict]:
     parts = db.execute(
@@ -54,6 +81,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
         for entry in db.execute('SELECT position, details FROM product_descriptions WHERE product_id=?', (row['id'],))
     }
     return {
+        'subtype': next((item['value'] for item in attrs if item['attribute'] == 'Subtype'), None),
         'description': descriptions.get(-1),
         'parts': serialize_parts(db, row['id'], include_part_ids, descriptions),
         'description_mode': context['description_mode'] if context else None,
@@ -76,7 +104,11 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
 
 @router.get('/product-types')
 def list_product_types(db: Annotated[Database, Depends(get_db)]):
-    return [dict(row) for row in db.execute('SELECT id,name FROM product_types ORDER BY id').fetchall()]
+    return [
+        {**dict(row), 'category': category, 'label': f"{row['name']} ({turkish})" if turkish != row['name'] else row['name']}
+        for row in db.execute('SELECT id,name FROM product_types ORDER BY id')
+        for category, turkish, _ in [TYPE_NAV.get(row['name'], ('Other', row['name'], ()))]
+    ]
 
 @router.get('/products')
 def list_products(
@@ -93,27 +125,41 @@ def list_products(
 ):
     filters = ["p.status='published'",'p.is_deleted=0']
     params: list[str | int] = []
+    q = q.strip() if q else None
     if q:
-        filters.append('''(LOWER(p.name) LIKE ? OR LOWER(p.cultural_story) LIKE ?
-            OR LOWER(p.origin_name) LIKE ? OR LOWER(pt.name) LIKE ?
+        term = normalized(q)
+        phrase = SEARCH_ALIASES.get(term)
+        matches = []
+        for query in dict.fromkeys([q, *([phrase] if phrase else [])]):
+            matches.append(f'''({search_sql('p.name')} LIKE ? ESCAPE '!' OR {search_sql('p.cultural_story')} LIKE ? ESCAPE '!'
+            OR {search_sql('p.origin_name')} LIKE ? ESCAPE '!' OR {search_sql('pt.name')} LIKE ? ESCAPE '!'
             OR EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c ON c.id=pc.option_id
-               WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
+               WHERE pc.product_id=p.id AND c.is_active=1 AND {search_sql('c.label')} LIKE ? ESCAPE '!')
             OR EXISTS(SELECT 1 FROM product_attribute_selections pas
                JOIN attribute_options ao ON ao.id=pas.option_id
-               WHERE pas.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?)
-            OR EXISTS(SELECT 1 FROM product_parts pp WHERE pp.product_id=p.id AND LOWER(pp.name) LIKE ?)
+               WHERE pas.product_id=p.id AND ao.is_active=1 AND {search_sql('ao.value')} LIKE ? ESCAPE '!')
+            OR EXISTS(SELECT 1 FROM product_parts pp WHERE pp.product_id=p.id AND {search_sql('pp.name')} LIKE ? ESCAPE '!')
             OR EXISTS(SELECT 1 FROM product_part_choices pc JOIN choice_options c ON c.id=pc.option_id
-               WHERE pc.product_id=p.id AND c.is_active=1 AND LOWER(c.label) LIKE ?)
+               WHERE pc.product_id=p.id AND c.is_active=1 AND {search_sql('c.label')} LIKE ? ESCAPE '!')
             OR EXISTS(SELECT 1 FROM product_part_attributes pa JOIN attribute_options ao ON ao.id=pa.option_id
-               WHERE pa.product_id=p.id AND ao.is_active=1 AND LOWER(ao.value) LIKE ?)
-            OR EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND LOWER(ctx.photographed_at) LIKE ?))''')
-        params.extend([f'%{q.lower()}%']*10)
+               WHERE pa.product_id=p.id AND ao.is_active=1 AND {search_sql('ao.value')} LIKE ? ESCAPE '!')
+            OR EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND {search_sql('ctx.photographed_at')} LIKE ? ESCAPE '!'))''')
+            params.extend([contains(query)] * 10)
+        matched_types = [
+            name for name, (category, turkish, aliases) in TYPE_NAV.items()
+            if term in {normalized(label) for label in (category, turkish, *aliases)}
+        ]
+        if matched_types:
+            placeholders = ','.join('?' for _ in matched_types)
+            matches.append(f'pt.name IN ({placeholders})')
+            params.extend(matched_types)
+        filters.append('(' + ' OR '.join(matches) + ')')
     if product_type:
         filters.append('LOWER(pt.name)=LOWER(?)')
         params.append(product_type)
     if location:
-        filters.append('LOWER(p.origin_name) LIKE ?')
-        params.append(f'%{location.lower()}%')
+        filters.append(f"{search_sql('p.origin_name')} LIKE ? ESCAPE '!'")
+        params.append(contains(location))
     for kind,value in [('material',material),('technique',technique)]:
         if value:
             filters.append('''(EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
@@ -126,8 +172,8 @@ def list_products(
         order = '((CAST(p.id AS BIGINT) * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'
         params.append(seed)
     if q and sort=='relevance':
-        order = 'CASE WHEN LOWER(p.name) LIKE ? THEN 0 ELSE 1 END, '+order
-        params.append(f'%{q.lower()}%')
+        order = f"CASE WHEN {search_sql('p.name')} LIKE ? ESCAPE '!' THEN 0 ELSE 1 END, " + order
+        params.append(contains(q))
     sql = f'''SELECT p.*,pt.name AS product_type FROM products p
               JOIN product_types pt ON pt.id=p.product_type_id
               WHERE {' AND '.join(filters)} ORDER BY {order} LIMIT ? OFFSET ?'''

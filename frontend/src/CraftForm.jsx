@@ -58,6 +58,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     product_type_id: initial.product_type_id || types.find((t) => t.name === initial.product_type)?.id || 1,
     cover_index: Math.max(0, initial.images?.findIndex((image) => image.is_cover) ?? 0),
   }) : blank())
+  const groups = types.reduce((groups, type) => {
+    (groups[type.category || 'Other'] ||= []).push(type)
+    return groups
+  }, {})
   const [options, setOptions] = useState({ choices: [], attributes: [] })
   const [photoIndex, setPhotoIndex] = useState(null)
   const [descriptionMode, setDescriptionMode] = useState(() => initial?.description_mode || (initial?.parts?.length ? 'parts' : 'whole'))
@@ -278,6 +282,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     finally { setBusy(false) }
   }
 
+  const subtype = options.attributes.find((attribute) => attribute.name === 'Subtype')
+  const subtypeIds = subtype?.options.map((option) => option.id) || []
   const lat = Number(value.location.latitude)
   const lon = Number(value.location.longitude)
   const originUnknown = value.location.place_name === unknownOrigin
@@ -322,7 +328,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           <h3 id="craft-name-type">Name and product type</h3>
           <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
           <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
-            {types.map((type) => <option value={type.id} key={type.id}>{type.name === 'Bath Mitt' ? 'Bath Mitt (Eldiven Lif)' : type.name}</option>)}
+            {Object.entries(groups).map(([category, members]) => <optgroup key={category} label={category}>
+              {members.map((type) => <option value={type.id} key={type.id}>{type.label || type.name}</option>)}
+            </optgroup>)}
           </select></label>
         </section>
         <section className="craft-identity-group" aria-labelledby="craft-location">
@@ -350,6 +358,12 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
       </section>
       <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-description-heading">
         <h2 id="craft-description-heading">2. Describe the craft</h2>
+        {subtype && <label>Subtype (Alt tür)<select value={value.attribute_option_ids.find((id) => subtypeIds.includes(id)) || ""}
+          onChange={(e) => update({ attribute_option_ids: [...value.attribute_option_ids.filter((id) => !subtypeIds.includes(id)),
+            ...[Number(e.target.value)].filter(Boolean)] })}>
+          <option value="">Select a subtype</option>
+          {subtype.options.map((option) => <option key={option.id} value={option.id}>{option.value}</option>)}
+        </select></label>}
         <fieldset className="portal-fieldset">
           <legend>How would you describe this craft?</legend>
           <div className="portal-checks">
@@ -395,7 +409,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                         onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
                     <MakingTools choices={options.physical_options?.tools} value={part.description} disabled={busy}
                       onChange={(description) => updatePart(index, { description })} />
-                    {attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+                    {attributes.filter((attribute) => attribute.name !== 'Subtype').map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                       selected={part.attribute_option_ids} busy={busy}
                       onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
                       onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
@@ -410,7 +424,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             <div className="craft-section-fields">
               <DescriptionFields choices={options.physical_options} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
               <h3>Product Type Attributes</h3>
-              {options.attributes.map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
+              {options.attributes.filter((attribute) => attribute.name !== 'Subtype').map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                 selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
                   value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
                 onAdd={(entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
