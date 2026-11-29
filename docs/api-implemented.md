@@ -15,7 +15,7 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | /api/v1/products | Public | Search/filter/sort published-only products |
 | GET | /api/v1/products/{product_id} | Public | Published product details |
 | GET | /api/v1/products/{product_id}/related | Public | Same-type related products, max 6 |
-| POST | /api/v1/products | Login | Create complete Draft/Published Product |
+| POST | /api/v1/products | Login | Save a partial draft or publish a complete craft |
 | GET | /api/v1/users/me/products | Owner | Own Draft and Published products |
 | GET | /api/v1/users/me/products/{product_id} | Owner | Own product including Draft |
 | PUT | /api/v1/users/me/products/{product_id} | Owner | Full replacement including components and photographed location |
@@ -26,7 +26,7 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | /api/v1/auth/me | Login | Current session identity |
 | POST | /api/v1/auth/password-reset/request | Public | SMTP-configured one-time reset email |
 | POST | /api/v1/auth/password-reset/confirm | Reset token | Change password, revoke sessions |
-| POST | /api/v1/images | Login | JPG/PNG/WebP upload, max 5 MB |
+| POST | /api/v1/images | Login | JPG/PNG/WebP/HEIC upload, up to 25 MB input and 5 MB stored |
 | GET | /media/{filename} | Public | Serve uploaded photo |
 | GET | /api/v1/users/me/bookmarks | Login | Own saved published crafts |
 | POST | /api/v1/users/me/bookmarks/{product_id} | Login | Save published craft |

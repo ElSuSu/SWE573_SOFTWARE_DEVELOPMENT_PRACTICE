@@ -46,7 +46,10 @@ export default function ModerationPanel({ token, onBack }) {
     <div className="portal-list">
       {reports.map((report)=><article className="portal-list-item" key={report.id}>
         <div><strong>#{report.id} · {report.subject_type} #{report.subject_id}</strong>
-          <p>{report.reason}</p><small>{report.created_at}</small></div>
+          <p>{report.reason}</p><small>{report.created_at}</small>
+          {report.subject_type === 'product' && status !== 'actioned' && <p>
+            <a href={'/?product=' + report.subject_id} target="_blank" rel="noreferrer">Open reported craft</a>
+          </p>}</div>
         {status==='pending' && <>
           <button type="button" disabled={busy} className="portal-outline" onClick={()=>decide(report,'dismiss')}>Dismiss</button>
           <button type="button" disabled={busy} className="portal-primary" onClick={()=>decide(report,'hide')}>Hide content</button>
