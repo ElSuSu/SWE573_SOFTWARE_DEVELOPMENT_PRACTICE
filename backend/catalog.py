@@ -3,7 +3,7 @@ import json
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from .db import get_db, Database, PostgresConnection, Row
-from .type_fields import PHYSICAL_OPTIONS, TYPE_NAV
+from .type_fields import HOME_LIVING_GROUPS, PHYSICAL_OPTIONS, TYPE_NAV
 
 router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
 
@@ -75,7 +75,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
                           JOIN attribute_definitions d ON d.id=o.attribute_definition_id
                           WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
     owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
-    context = db.execute('SELECT photographed_at,description_mode,photo_latitude,photo_longitude,production_year FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
+    context = db.execute('SELECT photographed_at,description_mode,photo_latitude,photo_longitude,production_year,production_year_end FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
     descriptions = {
         entry['position']: json.loads(entry['details'])
         for entry in db.execute('SELECT position, details FROM product_descriptions WHERE product_id=?', (row['id'],))
@@ -85,6 +85,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
         'description': descriptions.get(-1),
         'parts': serialize_parts(db, row['id'], include_part_ids, descriptions),
         'description_mode': context['description_mode'] if context else None,
+        'production_year_end': context['production_year_end'] if context else None,
         'production_year': context['production_year'] if context else None,
         'photo_latitude': context['photo_latitude'] if context else None,
         'photo_longitude': context['photo_longitude'] if context else None,
@@ -106,7 +107,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
 @router.get('/product-types')
 def list_product_types(db: Annotated[Database, Depends(get_db)]):
     return [
-        {**dict(row), 'category': category, 'label': f"{row['name']} ({turkish})" if turkish != row['name'] else row['name']}
+        {**dict(row), 'category': category, 'home_group': HOME_LIVING_GROUPS.get(row['name']), 'label': f"{row['name']} ({turkish})" if turkish != row['name'] else row['name']}
         for row in db.execute('SELECT id,name FROM product_types ORDER BY id')
         for category, turkish, _ in [TYPE_NAV.get(row['name'], ('Other', row['name'], ()))]
     ]
@@ -196,7 +197,7 @@ def list_products(
     if year_from is not None and year_to is not None and year_from > year_to:
         raise HTTPException(422, 'From year must be before or equal to To year')
     if year_from is not None:
-        filters.append('EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND ctx.production_year >= ?)')
+        filters.append('EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND COALESCE(ctx.production_year_end, ctx.production_year) >= ?)')
         params.append(year_from)
     if year_to is not None:
         filters.append('EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND ctx.production_year <= ?)')

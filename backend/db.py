@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS product_context (
  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
  photographed_at TEXT NOT NULL,
  production_year INTEGER,
+ production_year_end INTEGER,
  photo_latitude REAL,
  photo_longitude REAL,
  description_mode TEXT CHECK(description_mode IN ('whole', 'parts'))
@@ -224,6 +225,8 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
     for column in ('photo_latitude', 'photo_longitude'):
         if column not in context_columns:
             db.execute(f'ALTER TABLE product_context ADD COLUMN {column} REAL')
+    if 'production_year_end' not in context_columns:
+        db.execute('ALTER TABLE product_context ADD COLUMN production_year_end INTEGER')
     if 'production_year' not in context_columns:
         db.execute('ALTER TABLE product_context ADD COLUMN production_year INTEGER')
     if 'description_mode' not in context_columns:

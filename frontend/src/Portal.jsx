@@ -37,9 +37,11 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
         {image?.source_name && <p className="portal-muted">Photo credit: {image.source_name}</p>}
       </section>
       <section>
-        <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
+        <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
         {craft.author && <button className="portal-text-button" onClick={() => onProfile(craft.author.id)}>By @{craft.author.username} · View profile</button>}
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button></div>
+        {craft.description_mode === 'parts' && craft.description?.colors?.length > 0 &&
+          <p><strong>Colors:</strong> {craft.description.colors.join(', ')}</p>}
         {craft.description_mode !== 'parts' && <>
           {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
           {(craft.attributes || []).some((item) => item.attribute !== 'Subtype') && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.filter((item) => item.attribute !== 'Subtype').map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}

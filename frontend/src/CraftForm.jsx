@@ -1,4 +1,4 @@
-import { DescriptionFields, MakingTools } from './CraftDescription'
+import { CatalogChoices, DescriptionFields, MakingTools } from './CraftDescription'
 import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
@@ -27,13 +27,13 @@ function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy, re
           </label>
         ))}
       </div>
-      {!adding ? <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>+ Other / Add New</button> : (
+      {onAdd && (!adding ? <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>+ Other / Add New</button> : (
         <div className="portal-inline">
           <input aria-label={'New ' + kind} value={custom} onChange={(event) => setCustom(event.target.value)} maxLength={80} placeholder={'New ' + kind} />
           <button type="button" disabled={busy || !custom.trim()} onClick={add}>Add</button>
           <button type="button" onClick={() => setAdding(false)}>Cancel</button>
         </div>
-      )}
+      ))}
     </fieldset>
   )
 }
@@ -58,10 +58,16 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     product_type_id: initial.product_type_id || types.find((t) => t.name === initial.product_type)?.id || 1,
     cover_index: Math.max(0, initial.images?.findIndex((image) => image.is_cover) ?? 0),
   }) : blank())
-  const groups = types.reduce((groups, type) => {
-    (groups[type.category || 'Other'] ||= []).push(type)
-    return groups
-  }, {})
+  const [family, setFamily] = useState('')
+  const [homeGroup, setHomeGroup] = useState('')
+  const currentType = types.find((type) => type.id === value.product_type_id)
+  const activeFamily = family || (currentType?.home_group ? 'Home and Living' : currentType?.category || '')
+  const activeGroup = homeGroup || currentType?.home_group || ''
+  const families = ['Home and Living', ...new Set(types.map((type) => type.category).filter((category) => category && category !== 'Home and Living'))]
+  const homeGroups = [...new Set(types.map((type) => type.home_group).filter(Boolean))]
+  const typeChoices = types.filter((type) => activeFamily === 'Home and Living'
+    ? type.home_group === activeGroup : type.category === activeFamily)
+  const curated = currentType?.home_group === 'Home Textiles'
   const [options, setOptions] = useState({ choices: [], attributes: [] })
   const [photoIndex, setPhotoIndex] = useState(null)
   const [descriptionMode, setDescriptionMode] = useState(() => initial?.description_mode || (initial?.parts?.length ? 'parts' : 'whole'))
@@ -103,12 +109,13 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   }
 
   function setType(id) {
-    if (value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return
+    if (value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return false
     setOptions({ choices: [], attributes: [] })
     setPartName('')
     setCustomPart('')
     update({ product_type_id: Number(id), material_ids: [], technique_ids: [],
       production_process_ids: [], attribute_option_ids: [], parts: [] })
+    return true
   }
 
   function updatePart(index, patch) {
@@ -326,17 +333,36 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         </section>
         <section className="craft-identity-group" aria-labelledby="craft-name-type">
           <h3 id="craft-name-type">Name and product type</h3>
+          <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
+                onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
           <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
-          <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
-            {Object.entries(groups).map(([category, members]) => <optgroup key={category} label={category}>
-              {members.map((type) => <option value={type.id} key={type.id}>{type.label || type.name}</option>)}
-            </optgroup>)}
+          <CatalogChoices label="Craft colors" choices={options.physical_options?.colors} selected={value.description?.colors}
+            disabled={busy} onChange={(colors) => update({ description: { ...value.description, colors } })} />
+          <label>Category<select aria-label="Category" value={activeFamily} disabled={busy} onChange={(event) => {
+            const category = event.target.value
+            const first = types.find((type) => category === 'Home and Living' ? type.home_group : type.category === category)
+            if (first && setType(first.id)) { setFamily(category); setHomeGroup(first.home_group || '') }
+          }}>
+            {families.map((category) => <option key={category}>{category}</option>)}
+          </select></label>
+          {activeFamily === 'Home and Living' && <label>Product group<select aria-label="Product group" value={activeGroup} disabled={busy}
+            onChange={(event) => {
+              const group = event.target.value
+              const first = types.find((type) => type.home_group === group)
+              if (first && setType(first.id)) setHomeGroup(group)
+            }}>
+            {homeGroups.map((group) => <option key={group}>{group}</option>)}
+          </select></label>}
+          <label>Product Type<select aria-label="Product Type" disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
+            {typeChoices.map((type) => <option value={type.id} key={type.id}>{type.label || type.name}</option>)}
           </select></label>
         </section>
         <section className="craft-identity-group" aria-labelledby="craft-location">
           <h3 id="craft-location">Locations</h3>
-          <label>Production year (optional)<input type="number" min={-10000} max={3000} value={value.production_year ?? ''}
+          <label>Production year / start year (optional)<input type="number" min={-10000} max={3000} value={value.production_year ?? ''}
             onChange={(event) => update({ production_year: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+          <label>Production end year (optional)<input type="number" min={-10000} max={3000} value={value.production_year_end ?? ''}
+            onChange={(event) => update({ production_year_end: event.target.value === '' ? null : Number(event.target.value) })} /></label>
           <label>Photographed At *<input maxLength={200} value={value.photographed_at || ''}
             onChange={(event) => update({ photographed_at: event.target.value, photo_latitude: null, photo_longitude: null })} /></label>
           <button type="button" className="portal-outline" disabled={searching || !value.photographed_at?.trim()}
@@ -407,14 +433,14 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                     {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
                       <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
                         selected={part[selectionKeys[kind]]} busy={busy}
-                        onAdd={(selectedKind, label) => addChoice(selectedKind, label, index)}
+                        onAdd={curated ? undefined : (selectedKind, label) => addChoice(selectedKind, label, index)}
                         onChange={(ids) => updatePart(index, { [selectionKeys[kind]]: ids })} />)}
                     <MakingTools choices={options.physical_options?.tools} value={part.description} disabled={busy}
                       onChange={(description) => updatePart(index, { description })} />
                     {attributes.filter((attribute) => attribute.name !== 'Subtype').map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                       selected={part.attribute_option_ids} busy={busy}
                       onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
-                      onAdd={(entered) => addAttributeOption(attribute.id, entered, index)} />)}
+                      onAdd={curated ? undefined : (entered) => addAttributeOption(attribute.id, entered, index)} />)}
                   </div>
                 </details>
               })}
@@ -424,41 +450,34 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           <details className="craft-section">
             <summary>Appearance and measurements</summary>
             <div className="craft-section-fields">
-              <DescriptionFields choices={options.physical_options} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
+              <DescriptionFields showColors={false} choices={options.physical_options} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
               <h3>Product Type Attributes</h3>
               {options.attributes.filter((attribute) => attribute.name !== 'Subtype').map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
                 selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
                   value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
-                onAdd={(entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
-              {!addingAttribute ? <button type="button" className="portal-text-button" onClick={() => setAddingAttribute(true)}>+ Add New Attribute</button> : (
+                onAdd={curated ? undefined : (entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
+              {!curated && (!addingAttribute ? <button type="button" className="portal-text-button" onClick={() => setAddingAttribute(true)}>+ Add New Attribute</button> : (
                 <div className="portal-inline"><input maxLength={80} placeholder="Attribute name, e.g. Pattern" value={newAttribute}
                   onChange={(event) => setNewAttribute(event.target.value)} />
                   <button type="button" disabled={busy} onClick={addAttribute}>Add</button>
                   <button type="button" onClick={() => setAddingAttribute(false)}>Cancel</button>
                 </div>
-              )}
+              ))}
             </div>
           </details>
           <details className="craft-section">
             <summary>Materials and making</summary>
             <div className="craft-section-fields">
               <ChoiceGroup title="Materials" kind="material" choices={options.choices} selected={value.material_ids} busy={busy}
-                onAdd={addChoice} onChange={(ids) => update({ material_ids: ids })} />
+                onAdd={curated ? undefined : addChoice} onChange={(ids) => update({ material_ids: ids })} />
               <ChoiceGroup title="Techniques" kind="technique" choices={options.choices} selected={value.technique_ids} busy={busy}
-                onAdd={addChoice} onChange={(ids) => update({ technique_ids: ids })} />
+                onAdd={curated ? undefined : addChoice} onChange={(ids) => update({ technique_ids: ids })} />
               <ChoiceGroup title="Production Process" kind="process" choices={options.choices} selected={value.production_process_ids} busy={busy}
-                onAdd={addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
+                onAdd={curated ? undefined : addChoice} onChange={(ids) => update({ production_process_ids: ids })} />
               <MakingTools choices={options.physical_options?.tools} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
             </div>
           </details>
         </>}
-          <details className="craft-section">
-            <summary>Cultural story{descriptionMode === 'whole' ? ' *' : ''}</summary>
-            <div className="craft-section-fields">
-              <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
-                onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
-            </div>
-          </details>
         {error && <p role="alert" className="portal-error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <div className="portal-save-actions">
@@ -479,10 +498,10 @@ function AttributeRow({ attribute, selected, onToggle, onAdd, busy }) {
         <input type="checkbox" checked={selected.includes(option.id)} onChange={() => onToggle(option.id)} />{option.value}
       </label>)}
     </div>
-    {adding ? <div className="portal-inline">
+    {onAdd && (adding ? <div className="portal-inline">
       <input value={custom} maxLength={80} placeholder="Other / Add New" onChange={(event) => setCustom(event.target.value)} />
       <button type="button" disabled={busy || !custom.trim()} onClick={async () => { await onAdd(custom); setCustom('') }}>Add</button>
       <button type="button" onClick={() => setAdding(false)}>Cancel</button>
-    </div> : <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>Other / Add New</button>}
+    </div> : <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>Other / Add New</button>)}
   </fieldset>
 }

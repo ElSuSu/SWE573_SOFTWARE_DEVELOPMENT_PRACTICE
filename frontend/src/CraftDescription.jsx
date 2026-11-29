@@ -1,6 +1,6 @@
 const dimensions = ['Length', 'Width', 'Height', 'Depth', 'Thickness', 'Diameter']
 
-function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
+export function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
   return <div>
     <label>{label}
       <select aria-label={label} disabled={disabled || selected.length >= 20} value="" onChange={(e) => {
@@ -20,7 +20,7 @@ function CatalogChoices({ label, choices = [], selected = [], onChange, disabled
   </div>
 }
 
-export function DescriptionFields({ value, choices = {}, onChange, disabled }) {
+export function DescriptionFields({ value, choices = {}, onChange, disabled, showColors = true }) {
   const description = value || {}
   const measurements = description.measurements || { unit: 'cm' }
   function update(fields) {
@@ -36,8 +36,8 @@ export function DescriptionFields({ value, choices = {}, onChange, disabled }) {
         <option value="3D">3D (physical object)</option>
       </select>
     </label>
-    <CatalogChoices label="Colors" choices={choices.colors} selected={description.colors}
-      onChange={(colors) => update({ colors })} />
+    {showColors && <CatalogChoices label="Colors" choices={choices.colors} selected={description.colors}
+      onChange={(colors) => update({ colors })} />}
     <CatalogChoices label="Surface texture" choices={choices.textures} selected={description.textures}
       onChange={(textures) => update({ textures })} />
     <label>Measurement unit

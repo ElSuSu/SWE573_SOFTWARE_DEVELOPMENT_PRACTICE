@@ -109,6 +109,7 @@ class CraftInput(Selections):
     location: Origin = Field(default_factory=Origin)
     images: list[ImageInput] = Field(default_factory=list,max_length=10)
     description_mode: Literal['whole', 'parts'] | None = None
+    production_year_end: int | None = Field(default=None, ge=-10000, le=3000)
     production_year: int | None = Field(default=None, ge=-10000, le=3000)
     photo_latitude: float | None = Field(default=None, ge=-90, le=90)
     photo_longitude: float | None = Field(default=None, ge=-180, le=180)
@@ -126,6 +127,10 @@ class CraftInput(Selections):
     def check_cover_and_duplicates(self):
         if not 0 <= self.cover_index < max(1, len(self.images)):
             raise ValueError('Invalid cover image index')
+        if self.production_year_end is not None and (
+            self.production_year is None or self.production_year_end < self.production_year
+        ):
+            raise ValueError('Enter a start year before or equal to the end year')
         if (self.photo_latitude is None) != (self.photo_longitude is None):
             raise ValueError('Photographed location requires both coordinates')
         if self.photo_latitude is not None and not self.photographed_at.strip():
@@ -185,8 +190,8 @@ def replace_children(db:Database, product_id:int, craft:CraftInput):
 
     db.execute('DELETE FROM product_context WHERE product_id=?', (product_id,))
     if craft.photographed_at.strip() or craft.description_mode or craft.production_year is not None:
-        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode,photo_latitude,photo_longitude,production_year) VALUES(?,?,?,?,?,?)',
-                   (product_id, craft.photographed_at.strip(), craft.description_mode, craft.photo_latitude, craft.photo_longitude, craft.production_year))
+        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode,photo_latitude,photo_longitude,production_year,production_year_end) VALUES(?,?,?,?,?,?,?)',
+                   (product_id, craft.photographed_at.strip(), craft.description_mode, craft.photo_latitude, craft.photo_longitude, craft.production_year, craft.production_year_end))
     db.execute('DELETE FROM product_descriptions WHERE product_id=?', (product_id,))
     db.executemany(
         'INSERT INTO product_descriptions(product_id,position,details) VALUES(?,?,?)',
