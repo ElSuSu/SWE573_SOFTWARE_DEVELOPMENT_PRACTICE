@@ -5,3 +5,12 @@ The [UNESCO traditional craftsmanship overview](https://ich.unesco.org/en/tradit
 IndigenousCraft uses a family for navigation, a Product Type for what the object is, and attributes for how it was made or what it looks like. The catalog keeps existing types stable when families are updated. For example, Bath Mitt keeps its existing records, and the hand shape remains an attribute. Rugs and kilims can both appear under Textile Arts, with separate choices for rug construction, pile, motif and edge.
 
 Advanced Search combines families, Product Type, origin, material, technique, color and a production-year range. Color matches the selected color on the craft or a part. Undated entries are excluded when a year filter is set. A recorded craft can have an unknown production year. Inches are converted to centimetres on save.
+
+
+## Home and living
+
+The editor offers Home and Living as a route to groups such as Home Textiles, Kitchenware and Lighting. A selected object still has a single Product Type. Curtains have a subtype, mounting and pattern vocabulary, with suggested components and custom component names. Home Textiles uses curated attributes and choices. Use Other Home Textile for an object without a suitable type.
+
+The identity section uses a single description, separate photographed and origin locations, overall colors, and optional production dates. When both years are known, search matches overlapping intervals. A single year continues to work for existing records.
+
+The Met's [British curtain](https://www.metmuseum.org/art/collection/search/219864) and [Italian curtain](https://www.metmuseum.org/art/collection/search/222368) illustrate separate object identification, date, culture, medium, measurements and textile classification.
