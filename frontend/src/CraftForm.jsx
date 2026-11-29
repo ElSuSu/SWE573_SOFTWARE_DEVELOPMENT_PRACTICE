@@ -66,6 +66,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const [customPart, setCustomPart] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [photoError, setPhotoError] = useState('')
+  const [uploadingPhotos, setUploadingPhotos] = useState(false)
   const [notice, setNotice] = useState('')
   const [dirty, setDirty] = useState(false)
   const [query, setQuery] = useState('')
@@ -172,21 +174,36 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   }
 
   async function upload(event) {
-    const files = Array.from(event.target.files || [])
+    const input = event.currentTarget
+    const files = Array.from(input.files || [])
+    input.value = ''
     if (!files.length) return
-    if (files.length + value.images.length > 10) { setError('Maximum 10 photos allowed'); return }
-    setError(''); setBusy(true)
+    if (files.length + value.images.length > 10) {
+      setPhotoError('You can add up to 10 photos.')
+      return
+    }
+    setPhotoError('')
+    setUploadingPhotos(true)
+    setBusy(true)
+    const failures = []
     try {
-      const added = []
       for (const file of files) {
-        const form = new FormData()
-        form.append('file', file)
-        const response = await api('/api/v1/images', { method: 'POST', token, body: form })
-        added.push({ image_url: response.image_url, caption: '', source_name: '', source_url: '' })
+        try {
+          const form = new FormData()
+          form.append('file', file)
+          const response = await api('/api/v1/images', { method: 'POST', token, body: form })
+          const photo = { image_url: response.image_url, caption: '', source_name: '', source_url: '' }
+          setValue((previous) => ({ ...previous, images: [...previous.images, photo] }))
+          setDirty(true)
+        } catch (failure) {
+          failures.push(file.name + ': ' + failure.message)
+        }
       }
-      update({ images: [...value.images, ...added] })
-    } catch (failure) { setError(failure.message) }
-    finally { setBusy(false); event.target.value = '' }
+      setPhotoError(failures.join(' · '))
+    } finally {
+      setUploadingPhotos(false)
+      setBusy(false)
+    }
   }
 
   function reorder(index, change) {
@@ -281,8 +298,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         </header>
         <section className="craft-identity-group" aria-labelledby="craft-photos">
           <h3 id="craft-photos">Photos *</h3>
-          <p className="portal-muted">Upload 1–10 JPG, PNG or WebP images, maximum 5 MB each.</p>
-          <input aria-label="Upload craft photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={upload} disabled={busy || value.images.length >= 10} />
+          <p className="portal-muted">Upload up to 10 photos in JPG, PNG, WebP or HEIC/HEIF format. Maximum 25 MB per photo.</p>
+          <input aria-label="Upload craft photos" type="file" accept="image/*,.heic,.heif" multiple onChange={upload} disabled={busy || value.images.length >= 10} />
+          {uploadingPhotos && <p role="status">Uploading photos…</p>}
+          {photoError && <p className="portal-error" role="alert">{photoError}</p>}
           {photoIndex !== null && <PhotoViewer images={value.images} index={photoIndex} onIndex={setPhotoIndex} onClose={() => setPhotoIndex(null)} />}
           <div className="portal-photo-list">
             {value.images.map((image, index) => <div className="portal-photo" key={image.image_url}>

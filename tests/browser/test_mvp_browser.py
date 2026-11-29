@@ -39,10 +39,12 @@ def test_customer_facing_craft_journey():
             expect(page.get_by_text('Hi, alice'+suffix)).to_be_visible()
             page.get_by_role('button',name='+ Add Craft').click()
             expect(page.get_by_role('heading',name='Add a New Craft')).to_be_visible()
-            page.locator('input[type="file"]').set_input_files({
-                'name':'kilim.png','mimeType':'image/png','buffer':png.getvalue()
-            })
+            page.get_by_label('Upload craft photos').set_input_files([
+                {'name':'broken.heic','mimeType':'image/heic','buffer':b'invalid image'},
+                {'name':'kilim.png','mimeType':'application/octet-stream','buffer':png.getvalue()},
+            ])
             expect(page.locator('.portal-photo')).to_have_count(1)
+            expect(page.get_by_role('alert').filter(has_text='broken.heic')).to_be_visible()
             page.get_by_label('Product Name').fill('CI Diamond Kilim '+suffix)
             page.get_by_role('button',name='Enlarge photo 1').click()
             page.get_by_role('button',name='Zoom in').click()

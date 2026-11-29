@@ -6,3 +6,4 @@ email-validator>=2,<3
 python-multipart>=0.0.12,<1
 Pillow>=11,<13
 psycopg[binary]>=3.3,<4
+pillow-heif>=1.9.0,<2
