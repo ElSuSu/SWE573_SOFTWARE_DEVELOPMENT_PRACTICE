@@ -17,7 +17,8 @@ This page lists the QA scenarios. See [verification evidence](verification-evide
 | T04 | Other user edits/deletes product | Forbidden/not exposed |
 | T05 | Visitor fetches draft or deleted product | Not publicly accessible |
 | T06 | Save and reopen an incomplete draft, then attempt to publish | Entered fields are retained privately. Publish is blocked until required fields are complete |
-| T07 | Publish valid complete product | Visible in public Explore |
+| T07 | Publish a complete craft with photographs, name, type, photographed place, origin declaration and required description selections | Visible in public Explore |
+| T07a | Publish from the editor with Photographed At blank | Publication is blocked, and the same entry can be saved as a draft |
 | T08 | Soft delete published product | Hidden from public search/detail |
 | T09 | Product with 0 or >10 images | Rejected |
 | T10 | Add Kilim Pattern option via Other | Immediately reusable under Kilim Pattern |
