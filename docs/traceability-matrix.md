@@ -34,3 +34,4 @@
 | FR-28 | Structured appearance and making information | [Craft examples](craft-examples.md) | API and Chromium save/reopen tests |
 | FR-29 | Whole-craft or part-based description | [Craft design](craft-design.md) | API and Chromium mode tests |
 | FR-30 | Separate photographed location and origin maps | [Craft design](craft-design.md) | API coordinate round trip and Chromium origin map check |
+| FR-31 | Report-based moderation | [#46](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/46) | Backend integrity tests and [Chromium report-to-admin journey](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46281556883) |
