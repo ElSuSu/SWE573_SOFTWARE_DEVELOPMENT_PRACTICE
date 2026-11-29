@@ -256,3 +256,60 @@ for name, label, group, materials, techniques in (
     TYPE_NAV[name] = ("Home and Living", label, ())
     HOME_LIVING_GROUPS[name] = group
     DOCUMENTED_CHOICES[name] = {"material": materials, "technique": techniques}
+
+
+# Object-specific prompts complement family vocabulary and the common physical fields.
+_TYPE_DETAIL = {
+    "Tapestry": ("Display method", ("Wall hanging", "Framed", "Unverified"), ("Woven field", "Border", "Hanging sleeve")),
+    "Quilt": ("Quilt structure", ("Patchwork", "Wholecloth", "Appliqué", "Unverified"), ("Top", "Batting", "Backing", "Binding")),
+    "Blanket": ("Structure", ("Woven", "Knitted", "Crocheted", "Unverified"), ("Main textile", "Edge binding", "Fringe")),
+    "Embroidery": ("Support", ("Fabric panel", "Garment", "Framed textile", "Unverified"), ("Ground fabric", "Stitched motif", "Border")),
+    "Scarf": ("End finish", ("Fringed", "Hemmed", "Unverified"), ("Main textile", "Ends", "Fringe")),
+    "Shawl": ("Shape", ("Rectangular", "Square", "Triangular", "Unverified"), ("Main textile", "Border", "Fringe")),
+    "Garment": ("Closure", ("Buttons", "Tie", "Pullover", "Unverified"), ("Body", "Sleeves", "Collar", "Closure")),
+    "Hat": ("Brim", ("Full brim", "Visor", "Brimless", "Unverified"), ("Crown", "Brim", "Band", "Lining")),
+    "Sofa Cover": ("Fit", ("Fitted", "Loose throw", "Unverified"), ("Seat panel", "Arm panels", "Back panel", "Fasteners")),
+    "Cushion": ("Closure", ("Zip", "Envelope", "Buttons", "Stitched", "Unverified"), ("Front", "Back", "Filling", "Closure")),
+    "Prayer Rug": ("Main motif", ("Arch", "Medallion", "Geometric", "Unverified"), ("Field", "Border", "Fringe", "Backing")),
+    "Other Home Textile": ("Use", ("Covering", "Furnishing", "Display", "Unverified"), ("Main textile", "Edge", "Backing", "Fastener")),
+    "Vase": ("Profile", ("Bottle", "Ovoid", "Cylindrical", "Unverified"), ("Body", "Neck", "Lip", "Foot")),
+    "Jar": ("Closure", ("Lid", "Stopper", "Open", "Unverified"), ("Body", "Mouth", "Shoulder", "Foot", "Lid")),
+    "Pitcher": ("Pouring lip", ("Pinched lip", "Formed spout", "Unverified"), ("Body", "Spout", "Handle", "Foot")),
+    "Cup": ("Handle configuration", ("Handleless", "Single handle", "Two handles", "Unverified"), ("Bowl", "Rim", "Handle", "Foot")),
+    "Teapot": ("Lid style", ("Lift-off", "Hinged", "Unverified"), ("Body", "Spout", "Handle", "Lid", "Foot")),
+    "Cooking Pot": ("Handle configuration", ("Single handle", "Paired handles", "Handleless", "Unverified"), ("Body", "Rim", "Handles", "Lid", "Base")),
+    "Tile": ("Use", ("Wall", "Floor", "Decorative panel", "Unverified"), ("Face", "Edge", "Back")),
+    "Tray": ("Handle configuration", ("Integrated", "Attached", "Handleless", "Unverified"), ("Serving surface", "Rim", "Handles", "Feet")),
+    "Basket": ("Weave structure", ("Coiled", "Twined", "Plaited", "Wicker weave", "Unverified"), ("Base", "Wall", "Rim", "Handle", "Lid")),
+    "Box": ("Lid attachment", ("Lift-off", "Hinged", "Sliding", "Unverified"), ("Body", "Lid", "Hinges", "Latch", "Interior")),
+    "Storage Chest": ("Lid attachment", ("Hinged", "Lift-off", "Unverified"), ("Body", "Lid", "Hinges", "Lock", "Feet", "Interior")),
+    "Mat": ("Structure", ("Plaited", "Woven", "Coiled", "Unverified"), ("Field", "Edge binding", "Backing")),
+    "Ring": ("Setting", ("Bezel", "Prong", "No setting", "Unverified"), ("Band", "Setting", "Stone", "Decoration")),
+    "Bracelet": ("Closure", ("Open cuff", "Clasp", "Continuous loop", "Unverified"), ("Band", "Clasp", "Links", "Charm")),
+    "Earrings": ("Fastening", ("Hook", "Post", "Clip", "Hoop", "Unverified"), ("Fastener", "Main body", "Drop", "Setting")),
+    "Brooch": ("Fastening", ("Pin and catch", "Clasp", "Unverified"), ("Face", "Pin", "Catch", "Setting")),
+    "Drum": ("Membranes", ("Single head", "Double head", "Unverified"), ("Shell", "Drumhead", "Rim", "Tension cords")),
+    "Flute": ("Air inlet", ("Side-blown", "End-blown", "Duct", "Unverified"), ("Tube", "Mouthpiece", "Finger holes", "End cap")),
+    "Lute": ("String arrangement", ("Single courses", "Paired courses", "Unverified"), ("Body", "Soundboard", "Neck", "Bridge", "Pegs", "Strings")),
+    "Mask": ("Coverage", ("Full face", "Half face", "Head covering", "Unverified"), ("Face", "Eye openings", "Attachments", "Strap")),
+    "Puppet": ("Control method", ("Rod", "String", "Hand", "Unverified"), ("Head", "Body", "Limbs", "Costume", "Controls")),
+    "Spoon": ("Use", ("Serving", "Eating", "Cooking", "Ceremonial", "Unverified"), ("Bowl", "Handle", "Terminal")),
+    "Lamp": ("Light source", ("Oil", "Candle", "Electric", "Unverified"), ("Base", "Stem", "Reservoir", "Wick holder", "Shade")),
+    "Stool": ("Support configuration", ("Three legs", "Four legs", "Pedestal", "Unverified"), ("Seat", "Legs", "Stretchers")),
+    "Fishing Harpoon": ("Head configuration", ("Fixed head", "Detachable head", "Unverified"), ("Shaft", "Head", "Binding")),
+    "Mirror": ("Mounting", ("Handheld", "Wall-mounted", "Freestanding", "Unverified"), ("Reflective surface", "Frame", "Backing", "Handle")),
+    "Frame": ("Display orientation", ("Portrait", "Landscape", "Both", "Unverified"), ("Frame", "Backing", "Mount", "Hanging fixture")),
+    "Ritual Object": ("Object silhouette", ("Vessel", "Figure", "Textile", "Other form", "Unverified"), ("Body", "Base", "Decoration", "Attachment")),
+    "Toy": ("Movement", ("Static", "Wheeled", "Articulated", "Unverified"), ("Body", "Wheels", "Joints", "Accessories")),
+    "Door": ("Construction", ("Panelled", "Boarded", "Carved panel", "Unverified"), ("Leaf", "Frame", "Hinges", "Handle", "Lock")),
+    "Planter": ("Drainage", ("One opening", "Multiple openings", "None visible", "Unverified"), ("Body", "Rim", "Base", "Saucer")),
+    "Apron": ("Tie style", ("Waist ties", "Neck and waist ties", "Cross-back", "Unverified"), ("Body", "Ties", "Pocket", "Trim")),
+    "Broom": ("Head structure", ("Bound bundle", "Flat head", "Unverified"), ("Handle", "Bristles", "Binding")),
+    "Garden Tool": ("Working end", ("Blade", "Tines", "Scoop", "Other", "Unverified"), ("Handle", "Working end", "Joint")),
+    "Electrical Appliance": ("Function", ("Lighting", "Heating", "Food preparation", "Other", "Unverified"), ("Housing", "Controls", "Attachment", "Power lead")),
+    "Other Craft": ("Primary use", ("Decorative", "Household", "Wearable", "Ceremonial", "Unverified"), ("Body", "Base", "Handle", "Lid", "Decoration")),
+}
+
+for object_type, (field, choices, parts) in _TYPE_DETAIL.items():
+    TYPE_FIELDS.setdefault(object_type, {}).setdefault(field, choices)
+    PART_SUGGESTIONS[object_type] = parts

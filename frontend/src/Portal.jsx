@@ -235,14 +235,24 @@ export default function Portal() {
     catch (e) { setError(e.message) }
   }
 
+  const featuredPhoto = results.find((craft) => craft.images?.[0])?.images[0]
   return <div className="app">
     <header className="navbar"><button type="button" className="brand portal-brand-button" onClick={backToExplore}>IndigenousCraft</button>
       <nav className="portal-nav-actions"><button onClick={backToExplore}>Explore</button>{user && <><button onClick={() => navigate('my')}>My Products</button><button onClick={() => navigate('saved')}>Saved Crafts</button><button onClick={() => openProfile(user.id)}>My Profile</button>{user.is_admin && <button onClick={() => navigate('admin')}>Admin</button>}<button onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></>}
         {user ? <><span>Hi, {user.username}</span><button onClick={logout}>Log out</button></> : <><button onClick={() => { setAuthMode('login'); setShowAuth(true) }}>Log in</button><button className="signup-button" onClick={() => { setAuthMode('register'); setShowAuth(true) }}>Register</button></>}</nav></header>
     {error && <p role="alert" className="portal-error portal-banner">{error}</p>}
     {message && <p role="status" className="portal-banner">{message}</p>}
-    {screen === 'explore' && <main><section className="hero"><p className="eyebrow">EXPLORE CULTURAL HERITAGE</p><h1>Discover Crafts Around the World</h1><p className="hero-description">A public catalogue of cultural crafts. Explore where objects come from, how they were made, and the stories behind them. Add a photo to document a craft of your own.</p></section>
-      <section className="explore-section"><div className="search-area"><div className="search-row"><input type="search" placeholder="Search crafts, materials, locations..." value={filters.q} onChange={(e) => setFilter('q', e.target.value)} /><button className="advanced-button" onClick={() => setAdvanced((v) => !v)}>Advanced Search</button></div>
+    {screen === 'explore' && <main className="collection-main"><section className="hero collection-hero">
+      <div className="collection-intro">
+        <h1>Discover Crafts Around the World</h1>
+        <p className="hero-description">Explore the objects people make, the places they come from, and the skills behind them.</p>
+        <a className="collection-link" href="#craft-catalog">Browse the collection</a>
+      </div>
+      <div className="collection-hero-image">
+        {featuredPhoto && <img alt="" src={mediaUrl(featuredPhoto.image_url)} />}
+      </div>
+    </section>
+      <section id="craft-catalog" className="explore-section"><div className="search-area"><div className="search-row"><input type="search" placeholder="Search crafts, materials, locations..." value={filters.q} onChange={(e) => setFilter('q', e.target.value)} /><button className="advanced-button" onClick={() => setAdvanced((v) => !v)}>Advanced Search</button></div>
         <div className="portal-catalog-type"><label>Product Type<select value={filters.product_type} onChange={(e) => setFilter('product_type', e.target.value)}><option value="">All</option>{types.map((t) => <option key={t.id} value={t.name}>{t.label || t.name}</option>)}</select></label></div>
         <nav className="craft-family-strip" aria-label="Craft categories">
           {['', ...new Set(types.map((type) => type.category).filter(Boolean))].map((category) =>
@@ -261,7 +271,7 @@ export default function Portal() {
           <label>Sort By<select value={filters.sort} onChange={(e) => setFilter('sort', e.target.value)}><option value="relevance">Most Relevant</option><option value="newest">Newest First</option><option value="oldest">Oldest First</option></select></label>
           <button onClick={() => { setFilters(emptyFilters); setOffset(0) }}>Clear Filters</button></div>}</div>
         <div className="section-heading"><div><h2>Explore Crafts</h2><p>Published cultural craft records</p></div><span>{results.length} crafts loaded</span></div>
-        {loading && results.length === 0 ? <p>Loading crafts…</p> : results.length ? <div className="portal-gallery">{results.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : !error && <div className="portal-empty"><h3>No published crafts yet</h3><p>Start by publishing the first cultural craft.</p><button className="portal-primary" onClick={() => requireLogin(() => { setEditing(null); navigate('add') })}>Add Craft</button></div>}
+        {loading && results.length === 0 ? <p>Loading crafts…</p> : results.length ? <div className="portal-gallery">{results.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : !error && <div className="portal-empty"><h3>No crafts match these filters</h3><p>Clear a filter or browse all categories.</p><button className="portal-primary" onClick={() => requireLogin(() => { setEditing(null); navigate('add') })}>Add Craft</button></div>}
         {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
       </section></main>}
     {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} onReport={reportProduct} />}

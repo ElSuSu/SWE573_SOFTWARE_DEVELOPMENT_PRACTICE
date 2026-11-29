@@ -63,3 +63,21 @@ def test_chess_board_construction_is_a_board_attribute(client):
     assert 'Piece count' in options['part_attributes']['Pieces']
     assert {'31 pieces', '32 pieces'} <= attributes['Piece count']
     assert any(item['kind'] == 'material' and item['label'] == 'Clay' for item in options['choices'])
+
+
+def test_all_catalog_types_have_questions_and_part_suggestions(client):
+    from backend.type_fields import PART_SUGGESTIONS, TYPE_FIELDS, TYPE_NAV
+
+    assert not set(TYPE_NAV) - TYPE_FIELDS.keys()
+    assert all(PART_SUGGESTIONS.get(name) for name in TYPE_NAV)
+    types = client.get('/api/v1/product-types').json()
+    for name, field, part in [
+        ('Basket', 'Weave structure', 'Rim'),
+        ('Ring', 'Setting', 'Band'),
+        ('Drum', 'Membranes', 'Drumhead'),
+        ('Lamp', 'Light source', 'Reservoir'),
+    ]:
+        type_id = next(item['id'] for item in types if item['name'] == name)
+        options = client.get(f'/api/v1/product-types/{type_id}/options').json()
+        assert field in {attribute['name'] for attribute in options['attributes']}
+        assert part in options['part_suggestions']
