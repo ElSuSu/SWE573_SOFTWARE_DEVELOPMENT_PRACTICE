@@ -1,13 +1,13 @@
 # IndigenousCraft — Requirements v1.2
 
 > SWE573 Cultural Crafts Portal · Requirements elicitation record · Updated 28 November 2026 (baseline 14 November; option-sharing change 17 November)
-> Status: Working draft based on agreed decisions; features are not yet implemented.
+> Requirements for IndigenousCraft. See [implemented API routes](api-implemented.md) and [craft classification](craft-classification.md).
 
 ## Purpose and scope
 
 IndigenousCraft is a **product-centered cultural crafts information management system**. It focuses on documenting, exploring, and finding cultural craft products through structured information and photography. Start with a few options and expand later.
 
-**Initial sample Product Types:** Kilim, Bowl, Bag, Necklace. These are examples, not an exhaustive taxonomy. Each Product has exactly **one** Product Type.
+The catalog uses one Product Type per craft. Families, subtypes and part suggestions are described in [craft classification](craft-classification.md).
 
 ## Functional requirements
 
@@ -59,7 +59,7 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 ### Explicitly deferred / out of scope
 
 - **Pre-approval of newly proposed attribute values:** **not required**. Reusable options are immediately visible within their Product Type/attribute (17 November decision).
-- **Report-based moderation:** users may report problematic entries and administrators may remove reported items. Detailed report UI and moderation queue are staged after the core MVP; requirements and data model must preserve this design intent.
+- **Report-based moderation:** Signed-in users can report a published craft from its detail page. Administrators review, dismiss or hide reported content. Option reporting is available through the API.
 - **Compare Crafts:** conceptual direction recorded as up to **two** products of any types; detailed flow/implementation is deferred.
 - **Comments:** intentionally **not supported**.
 - No dedicated social sharing menu; Copy Link only.

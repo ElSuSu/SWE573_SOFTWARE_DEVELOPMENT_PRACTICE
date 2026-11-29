@@ -32,3 +32,7 @@
 .craft-identity-group > p { margin: 0; }
 .craft-identity-group h4 { color: #315b46; }
 .craft-identity-group > .portal-photo-list:empty { display: none; }
+
+.portal-catalog-type { margin-top: 12px; }
+.portal-catalog-type label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.portal-catalog-type select { max-width: 100%; padding: 8px; border: 1px solid #ddd9d0; border-radius: 8px; background: white; }

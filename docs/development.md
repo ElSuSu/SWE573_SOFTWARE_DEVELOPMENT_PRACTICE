@@ -44,7 +44,7 @@ python -m pip install -r backend/requirements.txt
 python -m uvicorn backend.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs` for FastAPI's interactive route documentation. The local SQLite file is created automatically. No external DB installation required.
+Open `http://127.0.0.1:8000/docs` for FastAPI's interactive route documentation. The local SQLite file is created automatically. Without a PostgreSQL URL, this local mode needs no external database. Render uses PostgreSQL.
 
 ### Demo data (optional, local only)
 With the backend stopped or in another shell using the active Python environment:
@@ -52,6 +52,7 @@ With the backend stopped or in another shell using the active Python environment
 ```powershell
 $env:INDIGENOUSCRAFT_ALLOW_DEMO_SEED = "1"
 python -m backend.seed_demo
+# Adds four demo crafts: kilim, bowl, bag, necklace. No users are created.
 ```
 
 This opt-in action inserts up to four locally visible example crafts and is idempotent for these record names. It uses existing frontend sample image files with **unverified photo licensing**. Use only for local demonstration; verify rights and attribution before any public release.
@@ -113,7 +114,7 @@ From root in the Python environment:
 python -m pytest backend/tests -q
 ```
 
-The test suite covers public/private visibility, account creation/login/logout, owner authorization, draft/publish/soft deletion, option isolation, advanced search, bookmarks, image uploads and profile privacy. **Record actual passing output after each change.** GitHub Actions also runs tests and attempts the Vite build on pull requests.
+The test suite covers public/private visibility, account creation/login/logout, owner authorization, draft/publish/soft deletion, option isolation, advanced search, bookmarks, image uploads and profile privacy. **Record actual passing output after each change.** GitHub Actions runs FastAPI tests, a Vite build and a Chromium user journey. The PostgreSQL workflow tests migration and builds the Docker image.
 
 ## 7. Delivery quality gate
 

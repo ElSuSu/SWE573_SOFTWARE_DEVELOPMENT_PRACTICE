@@ -234,7 +234,8 @@ export default function Portal() {
     {message && <p role="status" className="portal-banner">{message}</p>}
     {screen === 'explore' && <main><section className="hero"><p className="eyebrow">EXPLORE CULTURAL HERITAGE</p><h1>Discover Crafts Around the World</h1><p className="hero-description">Explore traditional craftsmanship, cultural stories and handmade products from different regions.</p></section>
       <section className="explore-section"><div className="search-area"><div className="search-row"><input type="search" placeholder="Search crafts, materials, locations..." value={filters.q} onChange={(e) => setFilter('q', e.target.value)} /><button className="advanced-button" onClick={() => setAdvanced((v) => !v)}>Advanced Search</button></div>
-        {advanced && <div className="advanced-panel"><label>Product Type<select value={filters.product_type} onChange={(e) => setFilter('product_type', e.target.value)}><option value="">All</option>{types.map((t) => <option key={t.id}>{t.name}</option>)}</select></label>
+        <div className="portal-catalog-type"><label>Product Type<select value={filters.product_type} onChange={(e) => setFilter('product_type', e.target.value)}><option value="">All</option>{types.map((t) => <option key={t.id} value={t.name}>{t.label || t.name}</option>)}</select></label></div>
+        {advanced && <div className="advanced-panel">
           <label>Origin<input value={filters.location} onChange={(e) => setFilter('location', e.target.value)} placeholder="Region or country" /></label>
           <label>Material<input value={filters.material} onChange={(e) => setFilter('material', e.target.value)} placeholder="e.g. Wool" /></label>
           <label>Technique<input value={filters.technique} onChange={(e) => setFilter('technique', e.target.value)} placeholder="e.g. Weaving" /></label>
