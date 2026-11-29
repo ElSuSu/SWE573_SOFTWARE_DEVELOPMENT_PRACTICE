@@ -50,3 +50,13 @@ def test_bath_mitt_has_crochet_choices_and_parts(client):
     assert 'Crochet hook' in options['physical_options']['tools']
     assert options['part_attributes']['Cuff'] == ['Cuff style']
     assert {'Body and fingers', 'Cuff', 'Ribbon', 'Flower decoration'} <= set(options['part_suggestions'])
+
+
+def test_chess_board_construction_is_a_board_attribute(client):
+    product_types = client.get('/api/v1/product-types').json()
+    chess_id = next(item['id'] for item in product_types if item['name'] == 'Chess Set')
+    options = client.get(f'/api/v1/product-types/{chess_id}/options').json()
+    attributes = {field['name']: {item['value'] for item in field['options']} for field in options['attributes']}
+    assert attributes['Board construction'] == {'Fixed', 'Foldable', 'Unknown / Unverified'}
+    assert 'Board construction' in options['part_attributes']['Board']
+    assert 'Board construction' not in options['part_attributes']['Pieces']

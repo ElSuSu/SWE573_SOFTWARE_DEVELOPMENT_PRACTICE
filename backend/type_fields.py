@@ -10,6 +10,7 @@ TYPE_FIELDS = {
         "Decoration": ("Flower", "Ribbon bow"),
     },
     "Chess Set": {
+        "Board construction": ("Fixed", "Foldable", "Unknown / Unverified"),
         "Board Pattern": ("Plain checkered", "Geometric border", "Floral border"),
         "Piece Style": ("Figurative", "Traditional chess pieces", "Abstract"),
         "Board Finish": ("Matte", "Glossy", "Iridescent"),
@@ -32,7 +33,7 @@ PART_ATTRIBUTES = {
         "Ribbon": ("Decoration",),
         "Flower decoration": ("Decoration",),
     },
-    "Chess Set": {"Board": ("Board Pattern", "Board Finish"), "Pieces": ("Piece Style",)},
+    "Chess Set": {"Board": ("Board Pattern", "Board Finish", "Board construction"), "Pieces": ("Piece Style",)},
 }
 
 PHYSICAL_OPTIONS = {
