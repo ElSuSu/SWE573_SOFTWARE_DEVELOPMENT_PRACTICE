@@ -9,13 +9,13 @@ IndigenousCraft is a product-centered information management system that links c
 ## Technology and architecture
 - **Backend:** FastAPI on Render with Neon PostgreSQL. SQLite remains available for local development.
 - **Frontend:** React + Vite/JavaScript (Node.js/npm are frontend development/build tools only)
-- **Images:** Authenticated JPG, PNG and WebP uploads up to 5 MB. The deployed app stores uploaded files in PostgreSQL.
-- **Location:** explicit Nominatim place search and OpenStreetMap preview (Leaflet picker not yet implemented)
+- **Images:** Authenticated JPG, PNG, WebP and HEIC/HEIF uploads up to 25 MB per file, processed to a maximum of 5 MB. The deployed app stores uploaded files in PostgreSQL.
+- **Location:** separate photographed location and cultural origin, with explicit Nominatim search and OpenStreetMap previews
 - **Tests:** pytest and GitHub Actions; frontend build checked by CI
 
 ## Current functionality
 
-- Public published-only Explore gallery, search, combined Product Type/location/material/technique filters and sorting.
+- Public published-only Explore gallery, search, combined category, Product Type, origin, material, technique, color and year filters and sorting.
 - Product Detail with images, zoom, thumbnails, attribute data, Cultural Story and related published crafts.
 - Email/password registration, login and logout. Passwords are salted and hashed with scrypt, sessions are expiring bearer tokens.
 - Password reset token flow and SMTP delivery integration (email sending requires server SMTP environment configuration).
