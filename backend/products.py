@@ -41,13 +41,23 @@ class ImageInput(BaseModel):
         return value
 
 class Measurements(BaseModel):
-    unit: Literal['mm', 'cm', 'm'] = 'cm'
+    unit: Literal['mm', 'cm', 'm', 'in'] = 'cm'
     length: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     width: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     height: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     depth: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     thickness: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     diameter: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+    @model_validator(mode='after')
+    def convert_inches(self):
+        if self.unit == 'in':
+            for field in ('length', 'width', 'height', 'depth', 'thickness', 'diameter'):
+                value = getattr(self, field)
+                if value is not None:
+                    setattr(self, field, round(value * 2.54, 6))
+            self.unit = 'cm'
+        return self
 
 
 class Description(BaseModel):
@@ -99,6 +109,7 @@ class CraftInput(Selections):
     location: Origin = Field(default_factory=Origin)
     images: list[ImageInput] = Field(default_factory=list,max_length=10)
     description_mode: Literal['whole', 'parts'] | None = None
+    production_year: int | None = Field(default=None, ge=-10000, le=3000)
     photo_latitude: float | None = Field(default=None, ge=-90, le=90)
     photo_longitude: float | None = Field(default=None, ge=-180, le=180)
     photographed_at: str = Field(default='', max_length=200)
@@ -173,9 +184,9 @@ def replace_children(db:Database, product_id:int, craft:CraftInput):
                    [(product_id,option_id) for option_id in craft.attribute_option_ids])
 
     db.execute('DELETE FROM product_context WHERE product_id=?', (product_id,))
-    if craft.photographed_at.strip() or craft.description_mode:
-        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode,photo_latitude,photo_longitude) VALUES(?,?,?,?,?)',
-                   (product_id, craft.photographed_at.strip(), craft.description_mode, craft.photo_latitude, craft.photo_longitude))
+    if craft.photographed_at.strip() or craft.description_mode or craft.production_year is not None:
+        db.execute('INSERT INTO product_context(product_id,photographed_at,description_mode,photo_latitude,photo_longitude,production_year) VALUES(?,?,?,?,?,?)',
+                   (product_id, craft.photographed_at.strip(), craft.description_mode, craft.photo_latitude, craft.photo_longitude, craft.production_year))
     db.execute('DELETE FROM product_descriptions WHERE product_id=?', (product_id,))
     db.executemany(
         'INSERT INTO product_descriptions(product_id,position,details) VALUES(?,?,?)',

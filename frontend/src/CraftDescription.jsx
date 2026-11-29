@@ -45,6 +45,7 @@ export function DescriptionFields({ value, choices = {}, onChange, disabled }) {
         <option value="mm">Millimetres (mm)</option>
         <option value="cm">Centimetres (cm)</option>
         <option value="m">Metres (m)</option>
+        <option value="in">Inches (saved in cm)</option>
       </select>
     </label>
     <div className="portal-photo-list">
