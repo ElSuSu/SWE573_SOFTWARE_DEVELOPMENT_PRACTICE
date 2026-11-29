@@ -5,7 +5,7 @@
 
 ## Purpose and scope
 
-IndigenousCraft is a **product-centered cultural crafts information management system**. It focuses on documenting, exploring, and finding cultural craft products through structured information and photography. Start with a few options and expand later.
+IndigenousCraft is a **product-centered cultural crafts information management system**. It focuses on documenting, exploring, and finding cultural craft products through structured information and photography. The release groups Product Types into families, with subtypes and suggested components where applicable.
 
 The catalog uses one Product Type per craft. Families, subtypes and part suggestions are described in [craft classification](craft-classification.md).
 
@@ -56,14 +56,19 @@ The catalog uses one Product Type per craft. Families, subtypes and part suggest
 | FR-29 | Contributors choose a whole-craft description or a description by parts. In part mode, the public craft page assembles named part descriptions under one craft without requiring a second description or cultural story. |
 | FR-28 | Contributors can describe the whole craft and each named component with colors, 2D or 3D form, measurements with a unit, surface textures, tools, and categorized making steps. These optional details are saved with drafts and displayed on published entries. |
 
+### Report-based moderation
+
+| ID | Requirement |
+| --- | --- |
+| FR-31 | Signed-in users can report published crafts. Administrators review and dismiss reports or hide the reported content. Reported catalog options can be deactivated while existing craft references are retained. Option reporting is available through the API. |
+
 ### Explicitly deferred / out of scope
 
 - **Pre-approval of newly proposed attribute values:** **not required**. Reusable options are immediately visible within their Product Type/attribute (17 November decision).
-- **Report-based moderation:** Signed-in users can report a published craft from its detail page. Administrators review, dismiss or hide reported content. Option reporting is available through the API.
 - **Compare Crafts:** conceptual direction recorded as up to **two** products of any types; detailed flow/implementation is deferred.
 - **Comments:** intentionally **not supported**.
 - No dedicated social sharing menu; Copy Link only.
-- No extensive taxonomy enumeration in v1.
+- Purchasing and payments are outside the catalog scope.
 
 ## Initial implementation defaults (proposed, not yet client-confirmed)
 
@@ -99,16 +104,19 @@ These defaults may be revised after initial implementation/testing.
 - **28 November 2026:** Added FR-26 for component-level craft descriptions and FR-27 for photographed location. Updated core-field validation and the unverified-origin path.
 
 - **17 November 2026 — FR-10 revised:** user-added options are immediately reusable under the **same Product Type and attribute**; no administrator pre-approval. Report-based moderation and admin removal replace approval gating. This supersedes earlier product-only storage/approval notes.
-- **28 November 2026 — Documentation reconciliation:** clarified scope and recorded the approved behavior. Implementation is still pending.
+- **28 November 2026 — Documentation reconciliation:** clarified scope and recorded the approved behavior. See the implementation links and open acceptance checks below.
 
 ## Open design/implementation questions
 
-- Storage provider and validation of uploaded image files.
 - Specific initial selectable values for each Product Type and field.
 - Detailed ordering and presentation of structured attributes.
-- Whether and how to index Cultural Story text in standard search (arbitrary text search across structured fields is confirmed).
-- Database choice and backend validation/security strategy.
 - How to handle location precision for historical or broad cultural origins.
+
+## Release acceptance
+
+- [Form and photo upload #29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) and [multipart craft #47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47).
+- [Search and browse #35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35), [locations #34](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34), and [moderation #46](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/46).
+- [Traceability matrix](traceability-matrix.md) and [verification evidence](verification-evidence.md).
 
 ## Related work
 
