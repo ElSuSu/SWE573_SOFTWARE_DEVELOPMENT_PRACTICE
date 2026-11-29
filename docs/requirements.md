@@ -118,6 +118,19 @@ These defaults may be revised after initial implementation/testing.
 - [Search and browse #35](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/35), [locations #34](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34), and [moderation #46](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/46).
 - [Traceability matrix](traceability-matrix.md) and [verification evidence](verification-evidence.md).
 
+## Non-functional requirements
+
+| ID | Requirement | Verification |
+| --- | --- | --- |
+| NFR-01 | Craft edits and private drafts require owner authorization. Moderation decisions require an administrator. | Backend permission tests and Chromium report flow (#46). |
+| NFR-02 | Public catalog, detail, profile and related-craft results exclude drafts and soft-deleted records. Public profiles omit email addresses. | Backend visibility tests. Media URLs are public when known. |
+| NFR-03 | At desktop and mobile viewport widths, primary tasks remain usable without horizontal page scrolling. Interactive controls are keyboard reachable and visibly focused. | Responsive and keyboard review (#39). |
+| NFR-04 | The gallery and editor expose accessible labels for interactive controls. Image captions remain visible where supplied. | Keyboard and accessibility review (#39). |
+| NFR-05 | Production records and photo bytes persist across process replacement. A proposed migration must include a recovery path. | PostgreSQL persistence and migration tests (#30). Production restore rehearsal remains open. |
+| NFR-06 | Search paginates results without duplicate IDs within a stable Explore session. | Catalog API pagination checks (#35). |
+
+Open quality targets include response-time thresholds, supported mobile browser versions, and backup recovery time and recovery-point targets.
+
 ## Related work
 
 - [Current data model](data-model.md) — product types, shared options, component selections and photo context.
