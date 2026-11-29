@@ -303,7 +303,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           <h3 id="craft-name-type">Name and product type</h3>
           <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
           <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
-            {types.map((type) => <option value={type.id} key={type.id}>{type.name}</option>)}
+            {types.map((type) => <option value={type.id} key={type.id}>{type.name === 'Bath Mitt' ? 'Bath Mitt (Eldiven Lif)' : type.name}</option>)}
           </select></label>
         </section>
         <section className="craft-identity-group" aria-labelledby="craft-location">
