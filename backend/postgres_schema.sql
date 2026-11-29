@@ -130,3 +130,5 @@ CREATE TABLE IF NOT EXISTS product_part_attributes (
 );
 
 ALTER TABLE product_context ADD COLUMN IF NOT EXISTS production_year INTEGER;
+
+ALTER TABLE product_context ADD COLUMN IF NOT EXISTS production_year_end INTEGER;

@@ -211,3 +211,48 @@ for family, entries in _FAMILY_TYPES.items():
     materials, techniques = _FAMILY_STARTERS[family]
     for name in entries:
         DOCUMENTED_CHOICES.setdefault(name, {"material": materials, "technique": techniques})
+
+
+HOME_TEXTILE_TYPES = {
+    "Curtain": "Perde", "Blanket": "Battaniye", "Sofa Cover": "Koltuk Kılıfı",
+    "Cushion": "Minder", "Prayer Rug": "Seccade", "Other Home Textile": "Diğer Ev Tekstili",
+}
+for name, label in HOME_TEXTILE_TYPES.items():
+    if name not in TYPE_NAV:
+        TYPE_NAV[name] = ("Textile Arts", label, ())
+    DOCUMENTED_CHOICES.setdefault(name, DOCUMENTED_CHOICES["Blanket"])
+    PART_SUGGESTIONS.setdefault(name, ("Main textile", "Border", "Backing", "Decoration"))
+
+HOME_LIVING_GROUPS = {
+    **{name: "Home Textiles" for name in HOME_TEXTILE_TYPES},
+    **{name: "Kitchenware" for name in ("Bowl", "Plate", "Cup", "Teapot", "Tray", "Cooking Pot", "Pitcher", "Drinkware Set")},
+    **{name: "Decor" for name in ("Decorative Object", "Decorative Plaque", "Sculpture", "Vase", "Mirror", "Frame")},
+    "Bath Mitt": "Bath", "Lamp": "Lighting", "Stool": "Furniture",
+    "Basket": "Organization", "Box": "Organization", "Storage Chest": "Organization",
+}
+TYPE_FIELDS["Curtain"] = {
+    "Subtype": ("Sheer curtain", "Drapery panel", "Roller blind", "Curtain accessory", "Mosquito net", "Other curtain"),
+    "Mounting": ("Rings", "Curtain track", "Rod pocket", "Roller mechanism", "Unknown / Unverified"),
+    "Pattern": ("Floral", "Striped", "Solid", "Checked", "Geometric", "Polka dot", "Unknown / Unverified"),
+}
+DOCUMENTED_CHOICES["Curtain"] = {
+    "material": ("Wood", "Lace", "Jute", "Velvet", "Linen", "Metal", "Cotton", "Polyester", "Satin", "Suede", "Textile", "Silk"),
+    "technique": ("Weaving", "Sewing", "Embroidery", "Printing"),
+}
+PART_SUGGESTIONS["Curtain"] = ("Main panel", "Lining", "Heading", "Hem", "Rings", "Rod", "Tieback", "Roller mechanism")
+PART_ATTRIBUTES["Curtain"] = {
+    part: ("Mounting",) if part in ("Heading", "Rings", "Rod", "Roller mechanism") else ("Pattern",)
+    for part in PART_SUGGESTIONS["Curtain"]
+}
+
+for name, label, group, materials, techniques in (
+    ("Door", "Kapı", "Building and Hardware", ("Wood", "Metal"), ("Carving", "Assembly")),
+    ("Planter", "Saksı", "Plants and Growing", ("Clay", "Ceramic"), ("Modeling", "Glazing")),
+    ("Apron", "Önlük", "Kitchen Textiles", ("Cotton", "Linen"), ("Sewing", "Weaving")),
+    ("Broom", "Süpürge", "Cleaning", ("Straw", "Wood"), ("Binding", "Assembly")),
+    ("Garden Tool", "Bahçe Aleti", "Garden", ("Wood", "Metal"), ("Carving", "Forging")),
+    ("Electrical Appliance", "Elektrikli Alet", "Electrical Appliances", ("Metal", "Plastic"), ("Assembly",)),
+):
+    TYPE_NAV[name] = ("Home and Living", label, ())
+    HOME_LIVING_GROUPS[name] = group
+    DOCUMENTED_CHOICES[name] = {"material": materials, "technique": techniques}

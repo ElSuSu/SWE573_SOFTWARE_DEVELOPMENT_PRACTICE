@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from .auth import current_user
 from .db import get_db, Database
-from .type_fields import PART_ATTRIBUTES, PART_SUGGESTIONS, PHYSICAL_OPTIONS
+from .type_fields import HOME_LIVING_GROUPS, PART_ATTRIBUTES, PART_SUGGESTIONS, PHYSICAL_OPTIONS
 
 router = APIRouter(prefix='/api/v1/product-types',tags=['Craft Options'])
 
@@ -37,6 +37,13 @@ def ensure_type(db,type_id):
     if not db.execute('SELECT 1 FROM product_types WHERE id=?',(type_id,)).fetchone():
         raise HTTPException(404,'Product Type not found')
 
+def require_editable_taxonomy(db, type_id):
+    ensure_type(db, type_id)
+    name = db.execute('SELECT name FROM product_types WHERE id=?', (type_id,)).fetchone()['name']
+    if HOME_LIVING_GROUPS.get(name) == 'Home Textiles':
+        raise HTTPException(403, 'Choose a catalog value for this product type')
+
+
 @router.get('/{type_id}/options')
 def options(type_id:int,db:Annotated[Database,Depends(get_db)]):
     ensure_type(db,type_id)
@@ -56,7 +63,7 @@ def options(type_id:int,db:Annotated[Database,Depends(get_db)]):
 @router.post('/{type_id}/attributes',status_code=201)
 def create_attribute(type_id:int,data:NewName,user:Annotated[dict,Depends(current_user)],
                      db:Annotated[Database,Depends(get_db)]):
-    ensure_type(db,type_id)
+    require_editable_taxonomy(db,type_id)
     db.execute('INSERT INTO attribute_definitions(product_type_id,name) VALUES(?,?) ON CONFLICT DO NOTHING',(type_id,data.name))
     row=db.execute('SELECT id,name FROM attribute_definitions WHERE product_type_id=? AND LOWER(name)=LOWER(?)',(type_id,data.name)).fetchone()
     db.commit()
@@ -66,7 +73,7 @@ def create_attribute(type_id:int,data:NewName,user:Annotated[dict,Depends(curren
 def create_option(type_id:int,attribute_id:int,data:NewOption,
                   user:Annotated[dict,Depends(current_user)],
                   db:Annotated[Database,Depends(get_db)]):
-    ensure_type(db,type_id)
+    require_editable_taxonomy(db,type_id)
     if not db.execute('SELECT 1 FROM attribute_definitions WHERE id=? AND product_type_id=?',(attribute_id,type_id)).fetchone():
         raise HTTPException(404,'Attribute not found for this Product Type')
     db.execute('INSERT INTO attribute_options(attribute_definition_id,value) VALUES(?,?) ON CONFLICT DO NOTHING',(attribute_id,data.value))
@@ -80,7 +87,7 @@ def create_option(type_id:int,attribute_id:int,data:NewOption,
 @router.post('/{type_id}/choices',status_code=201)
 def create_choice(type_id:int,data:NewChoice,user:Annotated[dict,Depends(current_user)],
                   db:Annotated[Database,Depends(get_db)]):
-    ensure_type(db,type_id)
+    require_editable_taxonomy(db,type_id)
     db.execute('INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,?) ON CONFLICT DO NOTHING',(type_id,data.kind,data.name))
     row=db.execute('''SELECT id,kind,label,is_active FROM choice_options WHERE product_type_id=?
                       AND kind=? AND LOWER(label)=LOWER(?)''',(type_id,data.kind,data.name)).fetchone()
