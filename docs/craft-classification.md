@@ -2,8 +2,6 @@
 
 The editor groups existing Product Types into broad families. A product retains a single Product Type, and new types offer an optional Subtype in either description mode. Parts describe visible features or distinct components. A visible feature can belong to the same physical piece.
 
-Olcay's SWE573 project uses Category and CraftType lookup models. This project adapts that distinction to its existing Product Type and attribute structure. [Reference model](https://github.com/OlcayISIK/SWE573-SoftwareDevelopmentPratice/blob/main/backend/crafts/models.py)
-
 | Object | Family → Product Type → Subtype | Suggested parts and observations |
 | --- | --- | --- |
 | Dark green pomegranate ornament | Decor → Decorative Object → Pomegranate ornament | Body, Crown, Decorative band. Glossy appearance, spiral band, raised dots. A removable lid needs confirmation. |
