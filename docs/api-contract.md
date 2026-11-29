@@ -6,7 +6,7 @@ See the [endpoint inventory](api-implemented.md) for access rules and the [live 
 
 ## Create and edit
 
-Use `POST /api/v1/products` to create a craft and `PUT /api/v1/users/me/products/{id}` to replace an owned craft. Both requests require a bearer token and validate the same core fields.
+Use `POST /api/v1/products` to create a craft and `PUT /api/v1/users/me/products/{id}` to replace an owned craft. Both requests require a bearer token. Create and edit use the same payload. Drafts can omit fields required for publication.
 
 | Field | Contract |
 |---|---|
@@ -14,9 +14,9 @@ Use `POST /api/v1/products` to create a craft and `PUT /api/v1/users/me/products
 | `location` | Cultural origin. When unverified, use `Unknown / Unverified` for `place_name` and null coordinates. |
 | `photographed_at` | Optional short text for the location where the photo was taken. |
 | `parts` | Optional list of up to 20 named components. A component accepts `material_ids`, `technique_ids`, `production_process_ids` and `attribute_option_ids`. Names must be unique in a craft. |
-| `images`, `cover_index` | One to ten image references, optional captions and sources, and a zero-based cover index. |
+| `images`, `cover_index` | Up to ten image references with optional captions and sources, and a zero-based cover index. Publishing requires at least one image. |
 | `status` | `draft` or `published`. The owner can publish a draft and edit a published record. |
 
-Each required material, technique and production-process group must contain a selection on the craft or at least one component. Option IDs must be valid for the product type and their selection group. Public read responses return display values. The owner edit response also includes selection IDs.
+On publication, each required material, technique and production-process group must contain a selection on the craft or at least one component. Option IDs must be valid for the product type and their selection group. Public read responses return display values. The owner edit response also includes selection IDs.
 
 [Requirements](requirements.md) · [Use cases](craft-design.md)
