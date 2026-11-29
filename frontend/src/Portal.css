@@ -9,3 +9,26 @@
 .craft-part { background: #faf9f6; }
 
 .craft-editor-section + .craft-editor-section { margin-top: 20px; }
+
+.craft-editor-heading {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ddd9d0;
+}
+.portal-form .craft-editor-heading h2,
+.craft-editor-heading p { margin: 0; }
+.craft-identity-group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #e5e0d7;
+  border-radius: 12px;
+  background: #faf9f6;
+}
+.portal-form .craft-identity-group h3,
+.craft-identity-group h4,
+.craft-identity-group > p { margin: 0; }
+.craft-identity-group h4 { color: #315b46; }
+.craft-identity-group > .portal-photo-list:empty { display: none; }
