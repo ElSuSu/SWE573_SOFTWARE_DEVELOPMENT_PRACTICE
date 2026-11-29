@@ -7,11 +7,12 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | / | Public | React app on Render; welcome response in API-only local mode |
 | GET | /docs | Public | FastAPI interactive OpenAPI docs |
 | GET | /crafts | Public | Legacy hardcoded demo API |
-| GET | /api/v1/product-types | Public | Initial Product Types |
+| GET | /api/v1/product-types | Public | Product Types and catalog categories |
 | GET | /api/v1/product-types/{type_id}/options | Public | Type-specific choices, attributes and suggested components |
 | POST | /api/v1/product-types/{type_id}/choices | Login | Add Material, Technique or Process option |
 | POST | /api/v1/product-types/{type_id}/attributes | Login | Create same-type Attribute Definition |
 | POST | /api/v1/product-types/{type_id}/attributes/{attribute_id}/options | Login | Create immediately reusable attribute option |
+| GET | /api/v1/catalog-colors | Public | Shared catalog color palette |
 | GET | /api/v1/products | Public | Search/filter/sort published-only products |
 | GET | /api/v1/products/{product_id} | Public | Published product details |
 | GET | /api/v1/products/{product_id}/related | Public | Same-type related products, max 6 |
@@ -36,6 +37,7 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | /api/v1/users/{user_id} | Public | Public profile with published crafts, no email |
 | POST | /api/v1/moderation/reports | Login | Report a published craft or active option |
 | GET | /api/v1/moderation/reports | Admin | List reports |
+| GET | /api/v1/moderation/summary | Admin | Moderation and account counts |
 | POST | /api/v1/moderation/reports/{report_id}/resolve | Admin | Dismiss report or hide target |
 
 ## Filtering examples
@@ -46,6 +48,7 @@ GET /api/v1/products?product_type=Kilim&location=Anatolia
 GET /api/v1/products?material=Wool&technique=Weaving&sort=newest&limit=20&offset=0
 ```
 
+- Query parameters: `q`, `product_type`, `location` (cultural origin), `material`, `technique`, `category`, `color`, `year_from`, `year_to`, `sort`, `seed`, `limit`, `offset`.
 - Advanced filters combine with AND; text search matches multiple craft fields and selected options.
 - `sort`: relevance, newest, oldest, explore; `limit`: 1–100.
 - Draft and soft-deleted records must not leak through public lists, details, related or profile results.
