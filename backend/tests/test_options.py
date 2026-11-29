@@ -39,3 +39,14 @@ def test_choices_scoped_and_no_blank(client):
     assert client.post('/api/v1/product-types/1/choices',json={'kind':'material','name':'silk'},headers=token).json()['id']==r.json()['id']
     assert client.post('/api/v1/product-types/1/choices',json={'kind':'material','name':'  '},headers=token).status_code==422
     assert all(o['label']!='Silk' for o in client.get('/api/v1/product-types/2/options').json()['choices'])
+
+
+def test_bath_mitt_has_crochet_choices_and_parts(client):
+    types = client.get('/api/v1/product-types').json()
+    mitt = next(item for item in types if item['name'] == 'Bath Mitt')
+    options = client.get(f"/api/v1/product-types/{mitt['id']}/options").json()
+    choices = {(item['kind'], item['label']) for item in options['choices']}
+    assert {('material', 'Yarn'), ('technique', 'Crochet'), ('process', 'Crocheting')} <= choices
+    assert 'Crochet hook' in options['physical_options']['tools']
+    assert options['part_attributes']['Cuff'] == ['Cuff style']
+    assert {'Body and fingers', 'Cuff', 'Ribbon', 'Flower decoration'} <= set(options['part_suggestions'])

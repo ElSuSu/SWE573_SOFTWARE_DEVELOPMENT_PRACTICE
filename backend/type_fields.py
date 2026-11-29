@@ -4,6 +4,11 @@ TYPE_FIELDS = {
     "Bowl": {"Surface finish": ("Glazed", "Unglazed", "Polished"), "Shape": ("Round", "Oval")},
     "Bag": {"Closure": ("Open", "Drawstring", "Flap", "Zip"), "Carry style": ("Handheld", "Shoulder", "Crossbody")},
     "Necklace": {"Closure": ("Clasp", "Tie", "Continuous loop"), "Style": ("Single strand", "Multi-strand", "Pendant")},
+    "Bath Mitt": {
+        "Mitt shape": ("Five-finger", "Thumb mitt", "Fingerless", "Pouch"),
+        "Cuff style": ("Plain", "Scalloped", "Drawstring"),
+        "Decoration": ("Flower", "Ribbon bow"),
+    },
     "Chess Set": {
         "Board Pattern": ("Plain checkered", "Geometric border", "Floral border"),
         "Piece Style": ("Figurative", "Traditional chess pieces", "Abstract"),
@@ -16,10 +21,17 @@ PART_SUGGESTIONS = {
     "Bowl": ("Body", "Foot", "Lid", "Handle"),
     "Bag": ("Body", "Strap", "Lining", "Closure", "Front panel", "Back panel", "Fringe"),
     "Necklace": ("Strand", "Pendant", "Clasp"),
+    "Bath Mitt": ("Body and fingers", "Cuff", "Ribbon", "Flower decoration", "Hanging loop"),
     "Chess Set": ("Board", "Pieces", "Storage box"),
 }
 
 PART_ATTRIBUTES = {
+    "Bath Mitt": {
+        "Body and fingers": ("Mitt shape",),
+        "Cuff": ("Cuff style",),
+        "Ribbon": ("Decoration",),
+        "Flower decoration": ("Decoration",),
+    },
     "Chess Set": {"Board": ("Board Pattern", "Board Finish"), "Pieces": ("Piece Style",)},
 }
 
@@ -30,7 +42,7 @@ PHYSICAL_OPTIONS = {
     ),
     "textures": ("Smooth", "Rough", "Ribbed", "Grainy", "Woven", "Relief", "Other / Unverified"),
     "tools": (
-        "Chisel", "Mallet", "Hammer", "Carving knife", "Brush", "Needle", "Loom",
+        "Chisel", "Mallet", "Hammer", "Carving knife", "Brush", "Needle", "Loom", "Crochet hook",
         "Potter's wheel", "Mold", "Hands", "Other / Unverified",
     ),
 }
@@ -41,4 +53,9 @@ DOCUMENTED_CHOICES = {
     "Bowl": {"material": ("Pottery",), "technique": ("Glazing", "Underglaze painting")},
     "Bag": {"material": ("Wool", "Cotton", "Copper", "Brass"), "technique": ("Slit tapestry", "Plain weaving", "Sumak", "Plaiting")},
     "Necklace": {"material": ("Gold", "Glass paste")},
+    "Bath Mitt": {
+        "material": ("Yarn", "Cotton yarn", "Acrylic yarn", "Ribbon"),
+        "technique": ("Crochet",),
+        "process": ("Crocheting",),
+    },
 }
