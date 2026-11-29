@@ -10,7 +10,7 @@ Deliver a usable cultural-crafts information management MVP with a **Python (Fas
 
 [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
-The catalog supports five product types, drafts, direct publishing, owner edits and soft deletion, search, bookmarks, profiles and report-based moderation. [FR-26 and FR-27](requirements.md) add component details and a separate photographed location. See [catalog changes](craft-design.md#catalog-changes) for deciding when a new example needs a requirement.
+The catalog supports families, product types and subtypes, drafts, direct publishing, owner edits and soft deletion, search, bookmarks, profiles and report-based moderation. [FR-26 and FR-27](requirements.md) add component details and a separate photographed location. See [catalog changes](craft-design.md#catalog-changes) for deciding when a new example needs a requirement.
 
 ## Proposed milestone structure
 The following are **planned phases**, NOT claims that actual GitHub milestones have been created or their official names verified.
@@ -40,6 +40,17 @@ GitHub Projects board itself needs setup/synchronization if available. Closing i
 - #43 sample Home Page prototype — commit 439e6ca.
 - #44 Product Detail gallery/zoom prototype — commit 03a5489.
 - Requirements v1 and draft ERD were committed, but related issues remain open until updated for new decisions.
+
+## Decision log
+
+| Recorded date | Decision | Impact | Status |
+| --- | --- | --- | --- |
+| 14 Nov 2026 | Classify by object type | Material and technique describe the object separately | Adopted, expanded with families and subtypes |
+| 17 Nov 2026 | Reuse new choices immediately within their type and attribute | Contributors can select shared values; reports handle moderation | Implemented, FR-10 and FR-31 |
+| 28 Nov 2026 | Save incomplete drafts and enforce core fields at publication | Owners can resume drafting; visitors see published records | Implemented, FR-13–FR-17 |
+| 28 Nov 2026 | Describe by parts and record photo location separately | Captures component attributes and distinguishes the photographed site from origin | Implemented, FR-26–FR-30; live acceptance in #34 and #47 |
+| 29 Nov 2026 | Use Python at runtime on Render | React is built at build time; Neon stores records and images | Deployed; course policy confirmation remains in #17 |
+| 29 Nov 2026 | Exclude comments, comparison and purchasing from MVP | Delivery focuses on documentation and discovery | Out of scope |
 
 ## Critical dependency order
 1. #17 instructor architecture restrictions; #16 document correction; #14 MVP scope.
