@@ -22,7 +22,8 @@ def insert_product(db,name,status="published",deleted=False,kind=1):
 def test_product_types_are_initialized(client):
     res=client.get("/api/v1/product-types")
     assert res.status_code==200
-    assert [item["name"] for item in res.json()]==["Kilim","Bowl","Bag","Necklace","Chess Set","Bath Mitt","Decorative Object","Sculpture","Decorative Plaque","Plate","Drinkware Set","Cosmetic Object","Other Craft"]
+    assert {'Kilim', 'Bath Mitt', 'Rug / Carpet', 'Fishing Harpoon', 'Cosmetic Object'} <= {item['name'] for item in res.json()}
+    assert len(res.json()) >= 40
 
 def test_draft_and_deleted_records_are_not_public(client):
     db=open_db()
@@ -80,3 +81,17 @@ def test_turkish_search_finds_names_categories_and_subtypes(client):
         assert [item['id'] for item in result] == [product]
         assert result[0]['subtype'] == 'Wet-activated lip color'
     assert client.get('/api/v1/products', params={'q': '%'}).json() == []
+
+
+def test_color_year_and_family_filters_combine(client):
+    db = open_db()
+    product = insert_product(db, 'Red Kilim')
+    db.execute('INSERT INTO product_context(product_id,photographed_at,production_year) VALUES(?,?,?)', (product, '', 1995))
+    db.execute('INSERT INTO product_descriptions(product_id,position,details) VALUES(?,?,?)',
+               (product, -1, '{"colors":["Red"]}'))
+    db.commit()
+    db.close()
+    filters = {'color': 'Red', 'year_from': 1990, 'year_to': 2000, 'category': 'Textile Arts'}
+    assert [row['id'] for row in client.get('/api/v1/products', params=filters).json()] == [product]
+    assert client.get('/api/v1/products', params={**filters, 'color': 'Blue'}).json() == []
+    assert client.get('/api/v1/products', params={**filters, 'year_from': 2001}).status_code == 422

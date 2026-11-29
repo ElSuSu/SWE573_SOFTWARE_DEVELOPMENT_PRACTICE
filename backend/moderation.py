@@ -50,6 +50,16 @@ def report_content(data:NewReport,user:Annotated[dict,Depends(current_user)],
         db.rollback()
         raise HTTPException(409,'You have already reported this item')
 
+@router.get('/summary')
+def moderation_summary(admin: Annotated[dict, Depends(require_admin)],
+                       db: Annotated[Database, Depends(get_db)]):
+    return {
+        'users': db.execute('SELECT COUNT(*) AS total FROM users').fetchone()['total'],
+        'published_crafts': db.execute("SELECT COUNT(*) AS total FROM products WHERE status='published' AND is_deleted=0").fetchone()['total'],
+        'pending_reports': db.execute("SELECT COUNT(*) AS total FROM moderation_reports WHERE status='pending'").fetchone()['total'],
+    }
+
+
 @router.get('/reports')
 def list_reports(admin:Annotated[dict,Depends(require_admin)],
                  db:Annotated[Database,Depends(get_db)],

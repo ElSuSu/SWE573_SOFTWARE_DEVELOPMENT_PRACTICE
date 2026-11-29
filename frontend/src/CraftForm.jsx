@@ -335,6 +335,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         </section>
         <section className="craft-identity-group" aria-labelledby="craft-location">
           <h3 id="craft-location">Locations</h3>
+          <label>Production year (optional)<input type="number" min={-10000} max={3000} value={value.production_year ?? ''}
+            onChange={(event) => update({ production_year: event.target.value === '' ? null : Number(event.target.value) })} /></label>
           <label>Photographed At *<input maxLength={200} value={value.photographed_at || ''}
             onChange={(event) => update({ photographed_at: event.target.value, photo_latitude: null, photo_longitude: null })} /></label>
           <button type="button" className="portal-outline" disabled={searching || !value.photographed_at?.trim()}

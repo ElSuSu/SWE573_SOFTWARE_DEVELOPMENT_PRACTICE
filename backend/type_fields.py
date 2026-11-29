@@ -148,3 +148,66 @@ DOCUMENTED_CHOICES.update({
     "Cosmetic Object": {"material": ("Ceramic", "Clay", "Pigment"),
                         "technique": ("Modeling", "Painting", "Glazing")},
 })
+
+
+# Broad families keep form choices navigable as the object vocabulary grows.
+_FAMILY_TYPES = {
+    "Textile Arts": {
+        "Rug / Carpet": "Halı", "Tapestry": "Duvar Dokuması", "Quilt": "Yorgan",
+        "Blanket": "Battaniye", "Embroidery": "Nakış", "Scarf": "Atkı",
+        "Shawl": "Şal", "Garment": "Giysi", "Hat": "Şapka",
+    },
+    "Pottery and Tableware": {
+        "Vase": "Vazo", "Jar": "Kavanoz", "Pitcher": "Sürahi", "Cup": "Fincan",
+        "Teapot": "Çaydanlık", "Cooking Pot": "Tencere", "Tile": "Çini Karo", "Tray": "Tepsi",
+    },
+    "Basketry and Containers": {"Basket": "Sepet", "Box": "Kutu", "Storage Chest": "Sandık", "Mat": "Hasır"},
+    "Jewelry": {"Ring": "Yüzük", "Bracelet": "Bilezik", "Earrings": "Küpe", "Brooch": "Broş"},
+    "Music and Performance": {"Drum": "Davul", "Flute": "Flüt", "Lute": "Lavta", "Mask": "Maske", "Puppet": "Kukla"},
+    "Tools and Household": {"Spoon": "Kaşık", "Lamp": "Lamba", "Stool": "Tabure", "Fishing Harpoon": "Balıkçı Zıpkını"},
+    "Decor": {"Mirror": "Ayna", "Frame": "Çerçeve", "Ritual Object": "Ritüel Objesi"},
+    "Games": {"Toy": "Oyuncak"},
+}
+for family, entries in _FAMILY_TYPES.items():
+    TYPE_NAV.update({name: (family, turkish, ()) for name, turkish in entries.items()})
+for name, family in {
+    "Kilim": "Textile Arts", "Bowl": "Pottery and Tableware", "Plate": "Pottery and Tableware",
+    "Drinkware Set": "Pottery and Tableware", "Necklace": "Jewelry",
+}.items():
+    _, turkish, aliases = TYPE_NAV[name]
+    TYPE_NAV[name] = (family, turkish, tuple(alias for alias in aliases if alias not in ("halı", "rug")))
+TYPE_NAV["Rug / Carpet"] = ("Textile Arts", "Halı", ("rug", "carpet"))
+
+TYPE_FIELDS["Rug / Carpet"] = {
+    "Construction": ("Handwoven", "Machine woven", "Unknown / Unverified"),
+    "Pile structure": ("Knotted pile", "Flatweave", "Loop pile", "Unknown / Unverified"),
+    "Knot type": ("Symmetrical knot", "Asymmetrical knot", "Unknown / Unverified"),
+    "Motif": ("Medallion", "Floral", "Geometric", "Striped"),
+    "Edge finish": ("Fringed", "Bound", "Braided", "Plain"),
+}
+PART_SUGGESTIONS["Rug / Carpet"] = ("Main field", "Border", "Fringe", "Backing")
+PART_ATTRIBUTES["Rug / Carpet"] = {
+    "Main field": ("Construction", "Pile structure", "Knot type", "Motif"),
+    "Border": ("Motif", "Edge finish"), "Fringe": ("Edge finish",),
+}
+DOCUMENTED_CHOICES["Rug / Carpet"] = {
+    "material": ("Wool", "Cotton", "Silk", "Synthetic fiber"),
+    "technique": ("Weaving", "Hand knotting", "Machine weaving", "Tufting"),
+}
+for name in ("Basket", "Vase", "Jar", "Pitcher", "Teapot", "Box", "Storage Chest"):
+    PART_SUGGESTIONS[name] = ("Body", "Base", "Rim", "Handle", "Lid")
+
+_FAMILY_STARTERS = {
+    "Textile Arts": (("Wool", "Cotton", "Silk", "Yarn"), ("Weaving", "Embroidery", "Sewing")),
+    "Pottery and Tableware": (("Clay", "Ceramic", "Porcelain"), ("Modeling", "Glazing", "Painting")),
+    "Basketry and Containers": (("Reed", "Willow", "Straw", "Wood"), ("Basket weaving", "Plaiting", "Assembly")),
+    "Jewelry": (("Gold", "Silver", "Glass beads", "Metal"), ("Casting", "Beading", "Assembly")),
+    "Music and Performance": (("Wood", "Leather", "Textile", "Metal"), ("Carving", "Sewing", "Assembly")),
+    "Tools and Household": (("Wood", "Metal", "Stone", "Ceramic"), ("Carving", "Casting", "Assembly")),
+    "Decor": (("Wood", "Metal", "Glass", "Textile"), ("Carving", "Painting", "Assembly")),
+    "Games": (("Wood", "Clay", "Textile"), ("Carving", "Modeling", "Painting")),
+}
+for family, entries in _FAMILY_TYPES.items():
+    materials, techniques = _FAMILY_STARTERS[family]
+    for name in entries:
+        DOCUMENTED_CHOICES.setdefault(name, {"material": materials, "technique": techniques})

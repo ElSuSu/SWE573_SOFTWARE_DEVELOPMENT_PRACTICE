@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { api } from './api'
 
-export default function AuthPanel({ onSuccess, onClose }) {
+export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' }) {
   const resetToken = new URLSearchParams(window.location.search).get('reset')
-  const [mode, setMode] = useState(resetToken ? 'reset-confirm' : 'login')
+  const [mode, setMode] = useState(resetToken ? 'reset-confirm' : initialMode)
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

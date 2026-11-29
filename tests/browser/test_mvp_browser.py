@@ -30,7 +30,7 @@ def test_customer_facing_craft_journey():
             expect(page.get_by_role('heading',name='Discover Crafts Around the World')).to_be_visible()
 
             # Register first user, then create a structured Kilim.
-            page.get_by_role('button',name='Log in / Sign up').click()
+            page.get_by_role('button',name='Log in',exact=True).click()
             page.get_by_role('button',name='New here? Create an account').click()
             page.get_by_label('Username').fill('alice'+suffix)
             page.get_by_label('Email').fill('alice'+suffix+'@example.com')
@@ -122,7 +122,7 @@ def test_customer_facing_craft_journey():
             page.get_by_role('button',name='Log out').click()
 
             # A separate registered user sees the shared Kilim option and can bookmark.
-            page.get_by_role('button',name='Log in / Sign up').click()
+            page.get_by_role('button',name='Log in',exact=True).click()
             page.get_by_role('button',name='New here? Create an account').click()
             page.get_by_label('Username').fill('bob'+suffix)
             page.get_by_label('Email').fill('bob'+suffix+'@example.com')

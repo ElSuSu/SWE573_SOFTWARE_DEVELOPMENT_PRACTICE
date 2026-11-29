@@ -2,8 +2,8 @@
 import json
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
-from .db import get_db, Database, Row
-from .type_fields import TYPE_NAV
+from .db import get_db, Database, PostgresConnection, Row
+from .type_fields import PHYSICAL_OPTIONS, TYPE_NAV
 
 router = APIRouter(prefix='/api/v1', tags=['Catalogue'])
 
@@ -75,7 +75,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
                           JOIN attribute_definitions d ON d.id=o.attribute_definition_id
                           WHERE ps.product_id=? AND o.is_active=1 ORDER BY d.name,o.value''',(row['id'],)).fetchall()
     owner = db.execute('SELECT id,username FROM users WHERE id=?',(row['owner_id'],)).fetchone() if row['owner_id'] else None
-    context = db.execute('SELECT photographed_at,description_mode,photo_latitude,photo_longitude FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
+    context = db.execute('SELECT photographed_at,description_mode,photo_latitude,photo_longitude,production_year FROM product_context WHERE product_id=?', (row['id'],)).fetchone()
     descriptions = {
         entry['position']: json.loads(entry['details'])
         for entry in db.execute('SELECT position, details FROM product_descriptions WHERE product_id=?', (row['id'],))
@@ -85,6 +85,7 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
         'description': descriptions.get(-1),
         'parts': serialize_parts(db, row['id'], include_part_ids, descriptions),
         'description_mode': context['description_mode'] if context else None,
+        'production_year': context['production_year'] if context else None,
         'photo_latitude': context['photo_latitude'] if context else None,
         'photo_longitude': context['photo_longitude'] if context else None,
         'photographed_at': context['photographed_at'] if context else '',
@@ -110,6 +111,11 @@ def list_product_types(db: Annotated[Database, Depends(get_db)]):
         for category, turkish, _ in [TYPE_NAV.get(row['name'], ('Other', row['name'], ()))]
     ]
 
+@router.get('/catalog-colors')
+def catalog_colors():
+    return PHYSICAL_OPTIONS['colors']
+
+
 @router.get('/products')
 def list_products(
     db: Annotated[Database, Depends(get_db)],
@@ -118,6 +124,10 @@ def list_products(
     location: str | None = Query(default=None,max_length=100),
     material: str | None = Query(default=None,max_length=100),
     technique: str | None = Query(default=None,max_length=100),
+    category: str | None = Query(default=None, max_length=100),
+    color: str | None = Query(default=None, max_length=60),
+    year_from: int | None = Query(default=None, ge=-10000, le=3000),
+    year_to: int | None = Query(default=None, ge=-10000, le=3000),
     sort: Literal['relevance','newest','oldest','explore'] = 'relevance',
     seed: int = Query(default=1,ge=0,le=2147483647),
     limit: int = Query(default=20, ge=1, le=100),
@@ -154,6 +164,14 @@ def list_products(
             matches.append(f'pt.name IN ({placeholders})')
             params.extend(matched_types)
         filters.append('(' + ' OR '.join(matches) + ')')
+    if category:
+        category_types = [name for name, (family, _, _) in TYPE_NAV.items()
+                          if normalized(family) == normalized(category)]
+        if not category_types:
+            return []
+        placeholders = ','.join('?' for _ in category_types)
+        filters.append(f'pt.name IN ({placeholders})')
+        params.extend(category_types)
     if product_type:
         filters.append('LOWER(pt.name)=LOWER(?)')
         params.append(product_type)
@@ -167,6 +185,22 @@ def list_products(
                  OR EXISTS(SELECT 1 FROM product_part_choices pc JOIN choice_options c
                  ON c.id=pc.option_id WHERE pc.product_id=p.id AND c.is_active=1 AND c.kind=? AND LOWER(c.label)=LOWER(?)))''')
             params.extend([kind,value,kind,value])
+    if color:
+        if isinstance(db, PostgresConnection):
+            values = "jsonb_array_elements_text(CAST(d.details AS jsonb)->'colors') AS entry(value)"
+        else:
+            values = "json_each(d.details, '$.colors') AS entry"
+        filters.append(f"""EXISTS(SELECT 1 FROM product_descriptions d, {values}
+            WHERE d.product_id=p.id AND LOWER(entry.value)=LOWER(?))""")
+        params.append(color.strip())
+    if year_from is not None and year_to is not None and year_from > year_to:
+        raise HTTPException(422, 'From year must be before or equal to To year')
+    if year_from is not None:
+        filters.append('EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND ctx.production_year >= ?)')
+        params.append(year_from)
+    if year_to is not None:
+        filters.append('EXISTS(SELECT 1 FROM product_context ctx WHERE ctx.product_id=p.id AND ctx.production_year <= ?)')
+        params.append(year_to)
     order = 'p.created_at ASC,p.id ASC' if sort=='oldest' else 'p.created_at DESC,p.id DESC'
     if sort=='explore':
         order = '((CAST(p.id AS BIGINT) * 1103515245 + p.id * p.id * 12345 + ?) & 2147483647),p.id'

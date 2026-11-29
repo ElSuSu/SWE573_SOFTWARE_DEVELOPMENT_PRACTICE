@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from './api'
 
 export default function ModerationPanel({ token, onBack }) {
+  const [summary, setSummary] = useState(null)
   const [reports,setReports] = useState([])
   const [status,setStatus] = useState('pending')
   const [error,setError] = useState('')
@@ -10,6 +11,7 @@ export default function ModerationPanel({ token, onBack }) {
 
   useEffect(() => {
     let active=true
+    api('/api/v1/moderation/summary',{token}).then((data) => { if (active) setSummary(data) }).catch(() => {})
     api('/api/v1/moderation/reports?status='+status,{token})
       .then((items)=>{if(active)setReports(items)})
       .catch((failure)=>{if(active)setError(failure.message)})
@@ -25,6 +27,8 @@ export default function ModerationPanel({ token, onBack }) {
       await api('/api/v1/moderation/reports/'+report.id+'/resolve',{
         method:'POST',token,body:{action},
       })
+      setSummary((previous) => previous && ({ ...previous, pending_reports: Math.max(0, previous.pending_reports - 1),
+        published_crafts: Math.max(0, previous.published_crafts - Number(action === 'hide' && report.subject_type === 'product')) }))
       setReports((previous)=>previous.filter((item)=>item.id!==report.id))
       setNotice(action==='hide'?'Item hidden without deleting its historical references.':'Report dismissed.')
     } catch(failure){setError(failure.message)}
@@ -37,6 +41,7 @@ export default function ModerationPanel({ token, onBack }) {
       <button type="button" className="portal-outline" onClick={onBack}>Back to Explore</button>
     </div>
     <p className="portal-muted">Only explicitly promoted administrators can review and resolve reports.</p>
+    {summary && <p role="status">{summary.users} users · {summary.published_crafts} published crafts · {summary.pending_reports} pending reports</p>}
     <div className="portal-tabs">{['pending','dismissed','actioned'].map((choice)=>
       <button type="button" key={choice} className={status===choice?'active':''} onClick={()=>setStatus(choice)}>
         {choice[0].toUpperCase()+choice.slice(1)}

@@ -128,3 +128,5 @@ CREATE TABLE IF NOT EXISTS product_part_attributes (
  PRIMARY KEY(product_id,position,option_id),
  FOREIGN KEY(product_id,position) REFERENCES product_parts(product_id,position) ON DELETE CASCADE
 );
+
+ALTER TABLE product_context ADD COLUMN IF NOT EXISTS production_year INTEGER;
