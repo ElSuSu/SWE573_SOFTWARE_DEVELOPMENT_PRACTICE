@@ -6,6 +6,12 @@
 
 The PostgreSQL and Docker workflow covers the migration and photo persistence, plus component create/edit and search. The public homepage and options endpoints were checked on Render. The live signed-in draft and signed-out publication checks remain in [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47).
 
+## 29 November release checks
+
+- [Application workflow](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46281556883) and [PostgreSQL workflow](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46281556862) passed on `88fcb95`. Chromium covered report submission, non-admin isolation, and admin dismissal in the test database.
+- Signed-out Render API checks confirmed four components in [the Bath Mitt](https://indigenouscraft-swe573.onrender.com/?product=8), same-type recommendations for a bag, combined filters, and two Explore pages without duplicates.
+- Browser acceptance on a physical phone, owner-session chess workflow, live SMTP, and live administrator role assignment remain open.
+
 ## Earlier Chromium baseline
 
 
@@ -80,4 +86,4 @@ For application unit/integration tests:
 python -m pytest backend/tests -q
 ```
 
-Source of truth for current code: [PR #45](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/pull/45). Release readiness still requires instructor-approved architecture and documented acceptance review.
+The live deployment uses `feature/postgresql-migration`.
