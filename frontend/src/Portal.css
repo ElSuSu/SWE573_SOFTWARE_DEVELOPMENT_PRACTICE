@@ -7,3 +7,5 @@
 .craft-section > summary:focus-visible, .craft-part > summary:focus-visible { outline: 2px solid #315b46; outline-offset: 2px; border-radius: 10px; }
 .craft-section-fields { display: grid; gap: 12px; padding: 0 14px 14px; }
 .craft-part { background: #faf9f6; }
+
+.craft-editor-section + .craft-editor-section { margin-top: 20px; }

@@ -285,3 +285,15 @@ def test_part_mode_publishes_without_a_duplicate_whole_description(client):
     assert (public['photo_latitude'], public['photo_longitude']) == (41.01, 28.98)
     assert public['cultural_story'] == ''
     assert [part['name'] for part in public['parts']] == ['Body', 'Border']
+
+
+def test_editor_requires_photographed_location_to_publish_but_not_to_save_draft(client):
+    headers = auth(client)
+    data = {**craft(client), 'description_mode': 'whole'}
+    assert client.post('/api/v1/products', headers=headers, json=data).status_code == 201
+    data['status'] = 'published'
+    rejected = client.post('/api/v1/products', headers=headers, json=data)
+    assert rejected.status_code == 422
+    assert 'photographed location' in rejected.text
+    data['photographed_at'] = 'Istanbul'
+    assert client.post('/api/v1/products', headers=headers, json=data).status_code == 201

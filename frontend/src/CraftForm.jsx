@@ -1,4 +1,5 @@
 import { DescriptionFields, MakingTools } from './CraftDescription'
+import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
@@ -224,6 +225,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     const activeParts = descriptionMode === 'parts' ? value.parts : []
     if (status === 'published') {
       const missing = []
+      if (!value.photographed_at?.trim()) missing.push('Photographed At')
       if (!value.images.length) missing.push('Photographs')
       if (!value.name.trim()) missing.push('Product Name')
       if (!value.location.place_name || (!originUnknown && !hasPoint)) missing.push('Cultural Origin')
@@ -263,7 +265,6 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const lon = Number(value.location.longitude)
   const originUnknown = value.location.place_name === unknownOrigin
   const hasPoint = !originUnknown && value.location.latitude != null && value.location.longitude != null && value.location.place_name && value.location.latitude !== '' && value.location.longitude !== ''
-  const bbox = [lon - 0.06, lat - 0.04, lon + 0.06, lat + 0.04].join(',')
 
   return (
     <main className="portal-page portal-form-page" data-unsaved={dirty ? "true" : "false"}>
@@ -273,8 +274,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           if (!dirty || window.confirm('Discard unsaved changes?')) onCancel()
         }}>Back</button>
       </div>
-      <section className="portal-panel portal-form">
-        <h2>Photographs *</h2>
+      <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-identity-heading">
+        <h2 id="craft-identity-heading">1. Identity and location</h2>
+        <p className="portal-muted">Required to publish. You can save an incomplete draft.</p>
+        <h3>Photographs *</h3>
         <p className="portal-muted">Upload 1–10 JPG, PNG or WebP images, maximum 5 MB each.</p>
         <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={upload} disabled={busy || value.images.length >= 10} />
         {photoIndex !== null && <PhotoViewer images={value.images} index={photoIndex} onIndex={setPhotoIndex} onClose={() => setPhotoIndex(null)} />}
@@ -292,13 +295,13 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             <input placeholder="Optional source URL (HTTPS)" type="url" value={image.source_url || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_url: event.target.value } : a) })} />
           </div>)}
         </div>
-        <h2>Craft identity</h2>
+        <h3>Craft identity</h3>
         <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
         <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
           {types.map((type) => <option value={type.id} key={type.id}>{type.name}</option>)}
         </select></label>
-        <h2>Location</h2>
-        <label>Photographed At<input maxLength={200} value={value.photographed_at || ''}
+        <h3>Location</h3>
+        <label>Photographed At *<input maxLength={200} value={value.photographed_at || ''}
           onChange={(event) => update({ photographed_at: event.target.value, photo_latitude: null, photo_longitude: null })} /></label>
         <button type="button" className="portal-outline" disabled={searching || !value.photographed_at?.trim()}
           onClick={(event) => lookUpPlace(event, 'photo')}>Find photographed location on map</button>
@@ -315,15 +318,11 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           onClick={() => { update({ location: { place_name: place.display_name, latitude: Number(place.lat), longitude: Number(place.lon) } }); setPlaceResults([]) }}>
           {place.display_name}</button>)}</div>}
         <p className="portal-muted">Selected: {value.location.place_name || 'No location selected'}</p>
-        {hasPoint && <details className="craft-section">
-          <summary>View cultural origin on a map</summary>
-          <div className="craft-section-fields">
-            <iframe title="Cultural-origin map" loading="lazy" className="portal-map"
-              src={'https://www.openstreetmap.org/export/embed.html?bbox=' + encodeURIComponent(bbox) + '&layer=mapnik&marker=' + lat + '%2C' + lon} />
-            <small>Map data © OpenStreetMap contributors.</small>
-          </div>
-        </details>}
-        <h2>Describe the craft</h2>
+        <CraftMap title="Photographed location" latitude={value.photo_latitude} longitude={value.photo_longitude} />
+        {hasPoint && <CraftMap title="Cultural origin" latitude={lat} longitude={lon} />}
+      </section>
+      <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-description-heading">
+        <h2 id="craft-description-heading">2. Describe the craft</h2>
         <fieldset className="portal-fieldset">
           <legend>How would you describe this craft?</legend>
           <div className="portal-checks">
