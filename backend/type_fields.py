@@ -12,6 +12,7 @@ TYPE_FIELDS = {
     "Chess Set": {
         "Board construction": ("Fixed", "Foldable", "Unknown / Unverified"),
         "Board Pattern": ("Plain checkered", "Geometric border", "Floral border"),
+        "Piece count": ("31 pieces", "32 pieces", "Unknown / Unverified"),
         "Piece Style": ("Figurative", "Traditional chess pieces", "Abstract"),
         "Board Finish": ("Matte", "Glossy", "Iridescent"),
     },
@@ -33,7 +34,7 @@ PART_ATTRIBUTES = {
         "Ribbon": ("Decoration",),
         "Flower decoration": ("Decoration",),
     },
-    "Chess Set": {"Board": ("Board Pattern", "Board Finish", "Board construction"), "Pieces": ("Piece Style",)},
+    "Chess Set": {"Board": ("Board Pattern", "Board Finish", "Board construction"), "Pieces": ("Piece Style", "Piece count")},
 }
 
 PHYSICAL_OPTIONS = {
@@ -54,6 +55,7 @@ DOCUMENTED_CHOICES = {
     "Bowl": {"material": ("Pottery",), "technique": ("Glazing", "Underglaze painting")},
     "Bag": {"material": ("Wool", "Cotton", "Copper", "Brass"), "technique": ("Slit tapestry", "Plain weaving", "Sumak", "Plaiting")},
     "Necklace": {"material": ("Gold", "Glass paste")},
+    "Chess Set": {"material": ("Clay",)},
     "Bath Mitt": {
         "material": ("Yarn", "Cotton yarn", "Acrylic yarn", "Ribbon"),
         "technique": ("Crochet",),
