@@ -7,7 +7,7 @@ from typing import Iterator
 import psycopg
 from psycopg.rows import dict_row
 
-from .type_fields import DOCUMENTED_CHOICES, TYPE_FIELDS
+from .type_fields import DOCUMENTED_CHOICES, TYPE_FIELDS, TYPE_NAV
 
 DEFAULT_DB = Path(__file__).resolve().parent / "indigenouscraft.db"
 
@@ -234,7 +234,7 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
 def seed_defaults(db: Database):
     db.executemany("INSERT INTO product_types(id,name) VALUES(?,?) ON CONFLICT DO NOTHING",
                    ((1,"Kilim"),(2,"Bowl"),(3,"Bag"),(4,"Necklace")))
-    for name in ("Chess Set", "Bath Mitt"):
+    for name in TYPE_NAV:
         db.execute("INSERT INTO product_types(id,name) SELECT COALESCE(MAX(id), 0) + 1, ? FROM product_types WHERE 1=1 ON CONFLICT DO NOTHING", (name,))
     db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,?) ON CONFLICT DO NOTHING",(
         (1,'material','Wool'),(1,'material','Cotton'),

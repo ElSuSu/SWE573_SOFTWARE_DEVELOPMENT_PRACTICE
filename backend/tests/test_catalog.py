@@ -22,7 +22,7 @@ def insert_product(db,name,status="published",deleted=False,kind=1):
 def test_product_types_are_initialized(client):
     res=client.get("/api/v1/product-types")
     assert res.status_code==200
-    assert [item["name"] for item in res.json()]==["Kilim","Bowl","Bag","Necklace","Chess Set","Bath Mitt"]
+    assert [item["name"] for item in res.json()]==["Kilim","Bowl","Bag","Necklace","Chess Set","Bath Mitt","Decorative Object","Sculpture","Decorative Plaque","Plate","Drinkware Set","Cosmetic Object","Other Craft"]
 
 def test_draft_and_deleted_records_are_not_public(client):
     db=open_db()
@@ -60,3 +60,23 @@ def test_attribute_options_unique_per_definition(tmp_path):
         db.execute(insert, (ids[0], 'diamond'))
     db.execute(insert, (ids[1], 'diamond'))
     db.close()
+
+
+def test_turkish_search_finds_names_categories_and_subtypes(client):
+    types = client.get('/api/v1/product-types').json()
+    cosmetic = next(item for item in types if item['name'] == 'Cosmetic Object')
+    assert cosmetic['category'] == 'Personal care'
+    db = open_db()
+    product = insert_product(db, 'Mavi Örnek', kind=cosmetic['id'])
+    option = db.execute("""SELECT o.id FROM attribute_options o
+        JOIN attribute_definitions d ON d.id=o.attribute_definition_id
+        WHERE d.product_type_id=? AND d.name='Subtype' AND o.value='Wet-activated lip color'""",
+        (cosmetic['id'],)).fetchone()
+    db.execute('INSERT INTO product_attribute_selections(product_id,option_id) VALUES(?,?)', (product, option['id']))
+    db.commit()
+    db.close()
+    for query in ['mavi ornek', 'kozmetik objesi', 'Personal care', 'ruj']:
+        result = client.get('/api/v1/products', params={'q': query}).json()
+        assert [item['id'] for item in result] == [product]
+        assert result[0]['subtype'] == 'Wet-activated lip color'
+    assert client.get('/api/v1/products', params={'q': '%'}).json() == []
