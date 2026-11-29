@@ -4,6 +4,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from .db import DATABASE_URL_ENV, initialize_postgres
@@ -28,6 +31,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="IndigenousCraft API", lifespan=lifespan)
+@app.exception_handler(RequestValidationError)
+async def craft_validation_error(request, exc):
+    if request.method not in ('POST', 'PUT') or not (
+        request.url.path == '/api/v1/products' or request.url.path.startswith('/api/v1/users/me/products/')
+    ):
+        return await request_validation_exception_handler(request, exc)
+    messages = []
+    for error in exc.errors():
+        field = '.'.join(str(part) for part in error['loc'] if part != 'body')
+        message = error['msg']
+        messages.append(f'{field}: {message}' if field else message)
+    return JSONResponse(status_code=422, content={'detail': '; '.join(messages)})
+
+
 frontend_dir = os.environ.get("INDIGENOUSCRAFT_FRONTEND_DIR")
 # Development-only browser origins; deployment needs an explicit approved origin.
 app.add_middleware(CORSMiddleware,
