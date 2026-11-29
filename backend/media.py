@@ -1,10 +1,12 @@
-"""Authenticated upload of small JPG, PNG or WebP files for craft images."""
+"""Authenticated uploads of craft photographs, including mobile HEIC images."""
 from __future__ import annotations
 import os
 import secrets
 import re
 from io import BytesIO
-from PIL import Image, UnidentifiedImageError
+from threading import Lock
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pillow_heif import register_heif_opener
 from pathlib import Path
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response
@@ -13,42 +15,53 @@ from .auth import current_user
 from .db import Database, PostgresConnection, get_db
 
 router=APIRouter(tags=['Media'])
-MAX_SIZE=5*1024*1024
-MAGIC={
-    'image/jpeg':(b'\xff\xd8\xff','.jpg'),
-    'image/png':(b'\x89PNG\r\n\x1a\n','.png'),
-    'image/webp':(b'RIFF','.webp'),
-}
+MAX_SIZE = 5 * 1024 * 1024
+MAX_UPLOAD_SIZE = 25 * 1024 * 1024
+MAX_PIXELS = 50_000_000
+IMAGE_FORMATS = {'JPEG': '.jpg', 'PNG': '.png', 'WEBP': '.webp', 'HEIF': '.jpg'}
+MEDIA_TYPES = {'.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+# Render's free instance has limited RAM. Decode one full-resolution photo at a time.
+DECODE_LOCK = Lock()
+register_heif_opener(thumbnails=False, depth_images=False)
+
 
 def media_dir()->Path:
     return Path(os.environ.get('INDIGENOUSCRAFT_MEDIA_DIR',str(Path(__file__).resolve().parent/'uploads')))
 
 UPLOAD_FILENAME = re.compile(r'[0-9a-f]{32}\.(jpg|png|webp)')
-MEDIA_TYPES = {ext: content_type for content_type, (_, ext) in MAGIC.items()}
+
+
+def prepare_photo(data: bytes) -> tuple[bytes, str]:
+    with DECODE_LOCK, Image.open(BytesIO(data), formats=list(IMAGE_FORMATS)) as decoded:
+        pixels = decoded.width * decoded.height
+        if pixels > MAX_PIXELS:
+            raise HTTPException(422, 'Photo exceeds 50 megapixels. Choose a smaller copy.')
+        if decoded.format != 'HEIF' and len(data) <= MAX_SIZE and pixels <= 20_000_000:
+            decoded.load()
+            return data, IMAGE_FORMATS[decoded.format]
+
+        decoded.draft('RGB', (2560, 2560))
+        ImageOps.exif_transpose(decoded, in_place=True)
+        decoded.thumbnail((2560, 2560), Image.Resampling.LANCZOS)
+        with decoded.convert('RGB') as rgb:
+            for quality in (88, 75, 60):
+                with BytesIO() as output:
+                    rgb.save(output, format='JPEG', quality=quality)
+                    if output.tell() <= MAX_SIZE:
+                        return output.getvalue(), '.jpg'
+    raise HTTPException(422, 'Photo is too large after conversion. Choose a smaller copy.')
 
 
 @router.post('/api/v1/images',status_code=201)
 def upload_image(user: Annotated[dict, Depends(current_user)],
                  db: Annotated[Database, Depends(get_db)], file: UploadFile = File(...)):
-    if file.content_type not in MAGIC:
-        raise HTTPException(422,'Only JPG, PNG and WebP images are supported')
-    data=file.file.read(MAX_SIZE+1)
-    if not data or len(data)>MAX_SIZE:
-        raise HTTPException(422,'Image must be 1 byte to 5 MB')
-    signature,ext=MAGIC[file.content_type]
-    if not data.startswith(signature) or (ext=='.webp' and data[8:12]!=b'WEBP'):
-        raise HTTPException(422,'Invalid image signature')
-    # Magic bytes alone are insufficient: a forged header is not a valid image.
+    data = file.file.read(MAX_UPLOAD_SIZE + 1)
+    if not data or len(data) > MAX_UPLOAD_SIZE:
+        raise HTTPException(422, 'Choose a photo up to 25 MB.')
     try:
-        with Image.open(BytesIO(data)) as decoded:
-            expected = {'.jpg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}[ext]
-            if decoded.format != expected:
-                raise HTTPException(422, 'Image format does not match declared type')
-            if decoded.width * decoded.height > 20_000_000:
-                raise HTTPException(422, 'Image dimensions exceed 20 megapixels')
-            decoded.load()  # Fully decode to reject truncated or malformed files.
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise HTTPException(422, 'Invalid or corrupted image')
+        data, ext = prepare_photo(data)
+    except (UnidentifiedImageError, OSError, ValueError, RuntimeError, SyntaxError, Image.DecompressionBombError):
+        raise HTTPException(422, 'Could not read this photo. Choose a JPG, PNG, WebP or HEIC/HEIF image.')
     filename = secrets.token_hex(16) + ext
     if isinstance(db, PostgresConnection):
         db.execute('INSERT INTO uploaded_images(filename,data) VALUES(?,?)', (filename, data))

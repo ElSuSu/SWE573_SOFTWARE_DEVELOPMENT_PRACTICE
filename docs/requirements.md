@@ -69,8 +69,8 @@ IndigenousCraft is a **product-centered cultural crafts information management s
 
 | Topic | Initial choice |
 | --- | --- |
-| Accepted image formats | JPG, PNG, WebP |
-| Maximum image file size | 5 MB |
+| Accepted image formats | JPG, PNG, WebP, HEIC/HEIF |
+| Maximum image file size | 25 MB per upload, 5 MB after processing |
 | Default cover photo | First uploaded, changeable |
 | Product Name length | 100 characters max |
 | Cultural Story length | 5,000 characters max |
