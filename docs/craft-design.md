@@ -16,12 +16,11 @@ flowchart LR
 
 **Actor** Registered contributor. Editing requires ownership.
 
-1. In Identity and location, upload a photograph, enter the name, select a Product Type, enter where the photo was taken, and select a cultural origin or mark it unverified. These fields are required to publish through the editor. A draft can be saved before they are complete. In Describe the craft, choose to describe the whole object or its named parts.
-2. Enter the name, story and required selections. Optionally add named components from suggestions or enter a custom name. Assign materials, techniques, production steps and applicable attributes to the craft or its components.
-3. Select the cultural origin or mark it unverified. Optionally enter where the photo was taken.
-4. Save partial progress as a private draft, or complete the required fields and publish. FastAPI checks the request and saves the craft and its selections in a transaction.
+1. In Identity and location, add photographs, enter the name, select a Product Type, record where the photo was taken, and select a cultural origin or mark it unverified.
+2. In Describe the craft, choose whole-craft or component description. For a whole craft, enter its shared selections. For a multipart craft, add named components and assign the applicable selections to each.
+3. Save partial progress as a private draft, or complete the fields required by the editor and publish. FastAPI saves the craft and its selections in a transaction.
 
-**Alternatives** A craft can have zero components. Missing required choices, duplicate component names and choices from another type prevent saving. When an owner reopens the record, the form loads its components and their saved choices.
+**Alternatives** A craft can have zero components. Missing required choices prevent publication. Duplicate component names and choices from another type fail validation. When an owner reopens the record, the form loads its components and their saved choices.
 
 **Result** A draft remains private. A published craft shows its components and photographed location in the public detail view.
 
