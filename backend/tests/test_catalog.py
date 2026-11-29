@@ -22,7 +22,7 @@ def insert_product(db,name,status="published",deleted=False,kind=1):
 def test_product_types_are_initialized(client):
     res=client.get("/api/v1/product-types")
     assert res.status_code==200
-    assert [item["name"] for item in res.json()]==["Kilim","Bowl","Bag","Necklace","Chess Set"]
+    assert [item["name"] for item in res.json()]==["Kilim","Bowl","Bag","Necklace","Chess Set","Bath Mitt"]
 
 def test_draft_and_deleted_records_are_not_public(client):
     db=open_db()
