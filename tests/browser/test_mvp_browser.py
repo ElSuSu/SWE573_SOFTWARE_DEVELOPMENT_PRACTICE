@@ -4,6 +4,8 @@ Run only after FastAPI and Vite development servers are started. External
 geocoding is explicitly mocked to keep course CI reproducible.
 """
 from io import BytesIO
+import os
+import sqlite3
 from uuid import uuid4
 
 from PIL import Image
@@ -156,6 +158,28 @@ def test_customer_facing_craft_journey():
             page.get_by_role('button',name='♡ Save Craft').click()
             page.get_by_role('button',name='Saved Crafts').click()
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+            if os.environ.get('INDIGENOUSCRAFT_DB_PATH') == '/tmp/indigenouscraft-browser-ci.sqlite':
+                page.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix).click()
+                reason = 'Verify the moderation queue '+suffix
+                page.once('dialog', lambda dialog: dialog.accept(reason))
+                page.get_by_role('button',name='Report',exact=True).click()
+                expect(page.get_by_text('Thank you. Your report was submitted for review.')).to_be_visible()
+                expect(page.get_by_role('button',name='Admin',exact=True)).to_have_count(0)
+                page.get_by_role('button',name='Log out').click()
+                with sqlite3.connect('/tmp/indigenouscraft-browser-ci.sqlite') as db:
+                    db.execute('UPDATE users SET is_admin=1 WHERE username=?', ('alice'+suffix,))
+                page.get_by_role('button',name='Log in',exact=True).click()
+                page.get_by_label('Email').fill('alice'+suffix+'@example.com')
+                page.get_by_label('Password').fill('test-password-123')
+                page.get_by_role('dialog').get_by_role('button',name='Log in',exact=True).click()
+                page.get_by_role('button',name='Admin',exact=True).click()
+                expect(page.get_by_text('2 users',exact=False)).to_be_visible()
+                entry = page.get_by_role('article').filter(has_text=reason)
+                expect(entry.get_by_role('link',name='Open reported craft')).to_be_visible()
+                entry.get_by_role('button',name='Dismiss').click()
+                expect(page.get_by_text('Report dismissed.',exact=True)).to_be_visible()
+                page.get_by_role('button',name='Dismissed',exact=True).click()
+                expect(page.get_by_role('article').filter(has_text=reason)).to_be_visible()
         finally:
             page.screenshot(path='/tmp/indigenouscraft-browser-smoke.png',full_page=True)
             browser.close()
