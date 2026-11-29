@@ -44,3 +44,65 @@
 .portal-modal > .portal-text-button { display:block; margin-top:8px; }
 .advanced-panel { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end; }
 .advanced-panel input,.advanced-panel select { width:100%; box-sizing:border-box; padding:9px; border:1px solid #d8d0c3; border-radius:8px; background:white; }
+
+.collection-main, .portal-detail { background: #f9f5ed; }
+.collection-hero.hero {
+  margin: 26px auto 36px;
+  width: min(92%, 1320px);
+  min-height: 365px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  overflow: hidden;
+  background: #223d35;
+  border-radius: 14px;
+  text-align: left;
+}
+.collection-intro { padding: clamp(25px, 6vw, 85px); }
+.collection-hero h1, .portal-detail h1, .section-heading h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+}
+.collection-hero h1 { margin: 0 0 20px; color: #fff5df; letter-spacing: -.02em; }
+.collection-hero .hero-description { margin: 0; color: #eddfc6; }
+.collection-link {
+  display: inline-block;
+  margin-top: 26px;
+  padding: 10px 17px;
+  background: #f1d5ac;
+  border-radius: 5px;
+  color: #263b32;
+  font-weight: 650;
+}
+.collection-hero-image {
+  min-height: 220px;
+  background:
+    repeating-linear-gradient(45deg, #6f3d30 0 12px, #9f654b 12px 23px, #cb9765 23px 35px);
+  position: relative;
+}
+.collection-hero-image img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.collection-main .search-area {
+  max-width: none;
+  margin-bottom: 36px;
+  border: 1px solid #ded5c7;
+  background: #fffdf7;
+  padding: clamp(12px, 2.5vw, 24px);
+  border-radius: 12px;
+}
+.portal-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  columns: auto;
+  gap: 22px;
+}
+.portal-gallery .portal-card { margin: 0; border-radius: 9px; border: 1px solid #e5d9c9; overflow: hidden; height: 100%; }
+.portal-gallery .portal-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.portal-card-info small { display: block; margin-top: 5px; }
+.portal-detail .craft-part { margin-top: 8px; }
+@media (max-width: 720px) {
+  .collection-hero.hero { grid-template-columns: 1fr; margin-top: 14px; }
+  .collection-hero-image { min-height: 180px; }
+  .collection-main .explore-section { padding-inline: 4%; }
+  .collection-main .search-row { flex-wrap: wrap; }
+  .collection-main .search-row input { flex-basis: 100%; }
+}
