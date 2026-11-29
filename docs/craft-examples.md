@@ -11,3 +11,15 @@ Each row is a real object and a proposed way to describe it in IndigenousCraft. 
 | Chess set photographed in Tashkent | Chess Set · by parts | Board and Pieces. Use Floral border and Iridescent for the board, Figurative for the pieces, and select the observed colors. For the photographed workshop board, use Wood and Carving if they were observed on that object. Confirm the tool, production origin and measurements before entering them. |
 
 A whole-craft entry works when the same description applies across the object. Use named parts when two areas need different attributes. Leave unsupported measurements blank and use Unknown / Unverified for required classifications when the source does not document them. Record process notes in the single Cultural Story field only if they add context beyond the structured selections.
+
+
+## Five-finger bath mitt
+
+The contributor identified the pictured object as a bath mitt made by crochet. Select **Bath Mitt** for the object, **Crochet** for the technique, **Crochet hook** for the tool, and **Crocheting** for the documented production step. Choose **Yarn** if the fibre is unknown.
+
+- Body and fingers: Turquoise and yellow, Five-finger, Relief.
+- Cuff: Turquoise and yellow, Scalloped.
+- Ribbon: Ribbon material, Gold, Ribbon bow.
+- Flower decoration: Yellow, Flower.
+
+Enter measured dimensions and confirmed location information from the contributor. Only record cotton or acrylic once the fibre is confirmed.
