@@ -12,6 +12,10 @@ The PostgreSQL and Docker workflow covers the migration and photo persistence, p
 - Signed-out Render API checks confirmed four components in [the Bath Mitt](https://indigenouscraft-swe573.onrender.com/?product=8), same-type recommendations for a bag, combined filters, and two Explore pages without duplicates.
 - Browser acceptance on a physical phone, owner-session chess workflow, live SMTP, and live administrator role assignment remain open.
 
+## Windows clean-source verification
+
+Source snapshot: `c371c96`. Uvicorn served `/docs` with HTTP 200. React built after `npm ci`. Python ran 37 passing backend tests, with one PostgreSQL-specific case skipped in the local SQLite run. The local Chromium customer journey passed. A separate targeted rerun of the catalog option and moderation tests passed all eight cases.
+
 ## Earlier Chromium baseline
 
 
