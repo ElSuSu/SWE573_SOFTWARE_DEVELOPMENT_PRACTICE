@@ -60,3 +60,6 @@ def test_chess_board_construction_is_a_board_attribute(client):
     assert attributes['Board construction'] == {'Fixed', 'Foldable', 'Unknown / Unverified'}
     assert 'Board construction' in options['part_attributes']['Board']
     assert 'Board construction' not in options['part_attributes']['Pieces']
+    assert 'Piece count' in options['part_attributes']['Pieces']
+    assert {'31 pieces', '32 pieces'} <= attributes['Piece count']
+    assert any(item['kind'] == 'material' and item['label'] == 'Clay' for item in options['choices'])
