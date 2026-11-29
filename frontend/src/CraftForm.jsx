@@ -274,52 +274,60 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           if (!dirty || window.confirm('Discard unsaved changes?')) onCancel()
         }}>Back</button>
       </div>
-      <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-identity-heading">
-        <h2 id="craft-identity-heading">1. Identity and location</h2>
-        <p className="portal-muted">Required to publish. You can save an incomplete draft.</p>
-        <h3>Photographs *</h3>
-        <p className="portal-muted">Upload 1–10 JPG, PNG or WebP images, maximum 5 MB each.</p>
-        <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={upload} disabled={busy || value.images.length >= 10} />
-        {photoIndex !== null && <PhotoViewer images={value.images} index={photoIndex} onIndex={setPhotoIndex} onClose={() => setPhotoIndex(null)} />}
-        <div className="portal-photo-list">
-          {value.images.map((image, index) => <div className="portal-photo" key={image.image_url}>
-            <button type="button" className="photo-open" aria-label={'Enlarge photo ' + (index + 1)} onClick={() => setPhotoIndex(index)}><img src={mediaUrl(image.image_url)} alt={'Uploaded photo ' + (index + 1)} /></button>
-            <div className="portal-photo-actions">
-              <label><input type="radio" name="cover" checked={value.cover_index === index} onChange={() => update({ cover_index: index })} /> Cover</label>
-              <button type="button" onClick={() => reorder(index, -1)} disabled={index === 0}>↑</button>
-              <button type="button" onClick={() => reorder(index, 1)} disabled={index === value.images.length - 1}>↓</button>
-              <button type="button" onClick={() => { const images = value.images.filter((_, i) => i !== index); update({ images, cover_index: Math.max(0, Math.min(value.cover_index, images.length - 1)) }) }}>×</button>
-            </div>
-            <input placeholder="Optional caption" value={image.caption || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, caption: event.target.value } : a) })} />
-            <input placeholder="Optional photo source" value={image.source_name || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_name: event.target.value } : a) })} />
-            <input placeholder="Optional source URL (HTTPS)" type="url" value={image.source_url || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_url: event.target.value } : a) })} />
-          </div>)}
-        </div>
-        <h3>Craft identity</h3>
-        <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
-        <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
-          {types.map((type) => <option value={type.id} key={type.id}>{type.name}</option>)}
-        </select></label>
-        <h3>Location</h3>
-        <label>Photographed At *<input maxLength={200} value={value.photographed_at || ''}
-          onChange={(event) => update({ photographed_at: event.target.value, photo_latitude: null, photo_longitude: null })} /></label>
-        <button type="button" className="portal-outline" disabled={searching || !value.photographed_at?.trim()}
-          onClick={(event) => lookUpPlace(event, 'photo')}>Find photographed location on map</button>
-        {value.photo_latitude != null && <p className="portal-muted">Photographed location pinned</p>}
-        {lookupTarget === 'photo' && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button type="button" key={place.place_id}
-          onClick={() => { update({ photographed_at: place.display_name, photo_latitude: Number(place.lat), photo_longitude: Number(place.lon) }); setPlaceResults([]) }}>{place.display_name}</button>)}</div>}
-        <h3>Cultural Origin *</h3>
-        <label className="portal-check"><input type="checkbox" checked={originUnknown}
-          onChange={(event) => update({ location: { place_name: event.target.checked ? unknownOrigin : '',
-            latitude: '', longitude: '' } })} /> Origin is unverified</label>
-        <div className="portal-inline"><input aria-label="Find location" placeholder="Search a town, region, or country" value={query}
-          onChange={(event) => setQuery(event.target.value)} /><button type="button" disabled={searching || originUnknown} onClick={lookUpPlace}>{searching ? 'Searching...' : 'Find location'}</button></div>
-        {lookupTarget === 'origin' && !originUnknown && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button key={place.place_id} type="button"
-          onClick={() => { update({ location: { place_name: place.display_name, latitude: Number(place.lat), longitude: Number(place.lon) } }); setPlaceResults([]) }}>
-          {place.display_name}</button>)}</div>}
-        <p className="portal-muted">Selected: {value.location.place_name || 'No location selected'}</p>
-        <CraftMap title="Photographed location" latitude={value.photo_latitude} longitude={value.photo_longitude} />
-        {hasPoint && <CraftMap title="Cultural origin" latitude={lat} longitude={lon} />}
+      <section className="portal-panel portal-form craft-editor-section craft-identity-panel" aria-labelledby="craft-identity-heading">
+        <header className="craft-editor-heading">
+          <h2 id="craft-identity-heading">1. Identity and location</h2>
+          <p className="portal-muted">Required for publishing. You can save your progress as a draft.</p>
+        </header>
+        <section className="craft-identity-group" aria-labelledby="craft-photos">
+          <h3 id="craft-photos">Photos *</h3>
+          <p className="portal-muted">Upload 1–10 JPG, PNG or WebP images, maximum 5 MB each.</p>
+          <input aria-label="Upload craft photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={upload} disabled={busy || value.images.length >= 10} />
+          {photoIndex !== null && <PhotoViewer images={value.images} index={photoIndex} onIndex={setPhotoIndex} onClose={() => setPhotoIndex(null)} />}
+          <div className="portal-photo-list">
+            {value.images.map((image, index) => <div className="portal-photo" key={image.image_url}>
+              <button type="button" className="photo-open" aria-label={'Enlarge photo ' + (index + 1)} onClick={() => setPhotoIndex(index)}><img src={mediaUrl(image.image_url)} alt={'Uploaded photo ' + (index + 1)} /></button>
+              <div className="portal-photo-actions">
+                <label><input type="radio" name="cover" checked={value.cover_index === index} onChange={() => update({ cover_index: index })} /> Cover</label>
+                <button type="button" onClick={() => reorder(index, -1)} disabled={index === 0}>↑</button>
+                <button type="button" onClick={() => reorder(index, 1)} disabled={index === value.images.length - 1}>↓</button>
+                <button type="button" onClick={() => { const images = value.images.filter((_, i) => i !== index); update({ images, cover_index: Math.max(0, Math.min(value.cover_index, images.length - 1)) }) }}>×</button>
+              </div>
+              <input placeholder="Optional caption" value={image.caption || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, caption: event.target.value } : a) })} />
+              <input placeholder="Optional photo source" value={image.source_name || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_name: event.target.value } : a) })} />
+              <input placeholder="Optional source URL (HTTPS)" type="url" value={image.source_url || ''} onChange={(event) => update({ images: value.images.map((a, i) => i === index ? { ...a, source_url: event.target.value } : a) })} />
+            </div>)}
+          </div>
+        </section>
+        <section className="craft-identity-group" aria-labelledby="craft-name-type">
+          <h3 id="craft-name-type">Name and product type</h3>
+          <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
+          <label>Product Type<select disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
+            {types.map((type) => <option value={type.id} key={type.id}>{type.name}</option>)}
+          </select></label>
+        </section>
+        <section className="craft-identity-group" aria-labelledby="craft-location">
+          <h3 id="craft-location">Locations</h3>
+          <label>Photographed At *<input maxLength={200} value={value.photographed_at || ''}
+            onChange={(event) => update({ photographed_at: event.target.value, photo_latitude: null, photo_longitude: null })} /></label>
+          <button type="button" className="portal-outline" disabled={searching || !value.photographed_at?.trim()}
+            onClick={(event) => lookUpPlace(event, 'photo')}>Find photographed location on map</button>
+          {value.photo_latitude != null && <p className="portal-muted">Photographed location pinned</p>}
+          {lookupTarget === 'photo' && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button type="button" key={place.place_id}
+            onClick={() => { update({ photographed_at: place.display_name, photo_latitude: Number(place.lat), photo_longitude: Number(place.lon) }); setPlaceResults([]) }}>{place.display_name}</button>)}</div>}
+          <h4>Cultural Origin *</h4>
+          <label className="portal-check"><input type="checkbox" checked={originUnknown}
+            onChange={(event) => update({ location: { place_name: event.target.checked ? unknownOrigin : '',
+              latitude: '', longitude: '' } })} /> Origin is unverified</label>
+          <div className="portal-inline"><input aria-label="Find location" placeholder="Search a town, region, or country" value={query}
+            onChange={(event) => setQuery(event.target.value)} /><button type="button" disabled={searching || originUnknown} onClick={lookUpPlace}>{searching ? 'Searching...' : 'Find location'}</button></div>
+          {lookupTarget === 'origin' && !originUnknown && placeResults.length > 0 && <div className="portal-places">{placeResults.map((place) => <button key={place.place_id} type="button"
+            onClick={() => { update({ location: { place_name: place.display_name, latitude: Number(place.lat), longitude: Number(place.lon) } }); setPlaceResults([]) }}>
+            {place.display_name}</button>)}</div>}
+          <p className="portal-muted">Selected: {value.location.place_name || 'No location selected'}</p>
+          <CraftMap title="Photographed location" latitude={value.photo_latitude} longitude={value.photo_longitude} />
+          {hasPoint && <CraftMap title="Cultural origin" latitude={lat} longitude={lon} />}
+        </section>
       </section>
       <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-description-heading">
         <h2 id="craft-description-heading">2. Describe the craft</h2>
