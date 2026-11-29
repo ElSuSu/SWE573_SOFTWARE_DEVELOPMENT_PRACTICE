@@ -124,6 +124,8 @@ class CraftInput(Selections):
         if self.status == 'published':
             if not (self.name and self.images and self.location.place_name):
                 raise ValueError('Publishing requires a name, photograph and origin')
+            if self.description_mode and not self.photographed_at.strip():
+                raise ValueError('Publishing requires the photographed location')
             if self.description_mode == 'parts' and not self.parts:
                 raise ValueError('Add at least one part before publishing')
             if self.description_mode != 'parts' and not self.cultural_story:

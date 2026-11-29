@@ -1,4 +1,5 @@
 import { DescriptionDetails } from './CraftDescription'
+import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
@@ -15,19 +16,6 @@ function CraftCard({ craft, onClick }) {
     {craft.images?.[0] ? <img loading="lazy" src={mediaUrl(craft.images[0].image_url)} alt={craft.name} /> : <div className="portal-no-photo">No photograph</div>}
     <div className="portal-card-info"><strong>{craft.name}</strong><small>{craft.product_type} · {craft.location?.place_name}</small></div>
   </button>
-}
-
-function CraftMap({ title, latitude, longitude }) {
-  if (latitude == null || longitude == null) return null
-  const bbox = [longitude - 0.06, latitude - 0.04, longitude + 0.06, latitude + 0.04].join(',')
-  const params = new URLSearchParams({ bbox, layer: 'mapnik', marker: [latitude, longitude].join(',') })
-  return <details className="craft-section">
-    <summary>{title} map</summary>
-    <div className="craft-section-fields">
-      <iframe title={title + ' map'} loading="lazy" className="portal-map"
-        src={'https://www.openstreetmap.org/export/embed.html?' + params} />
-    </div>
-  </details>
 }
 
 function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport }) {
@@ -70,8 +58,8 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
             {part.attributes.map(({ attribute, value }) => <p key={attribute + ':' + value}><strong>{attribute}:</strong> {value}</p>)}
           </div>)}
         </section>}
-        <CraftMap title="Photographed location" latitude={craft.photo_latitude} longitude={craft.photo_longitude} />
-        <CraftMap title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
+        <CraftMap initiallyOpen title="Photographed location" latitude={craft.photo_latitude} longitude={craft.photo_longitude} />
+        <CraftMap initiallyOpen title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
       </section>
     </div>
     {related.length > 0 && <section className="portal-related"><h2>Related Crafts</h2><div className="portal-gallery">{related.map((item) => <CraftCard key={item.id} craft={item} onClick={() => onOpen(item)} />)}</div></section>}
