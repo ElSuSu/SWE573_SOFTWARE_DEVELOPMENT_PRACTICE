@@ -36,7 +36,7 @@ def prepare_photo(data: bytes) -> tuple[bytes, str]:
         pixels = decoded.width * decoded.height
         if pixels > MAX_PIXELS:
             raise HTTPException(422, 'Photo exceeds 50 megapixels. Choose a smaller copy.')
-        if decoded.format != 'HEIF' and len(data) <= MAX_SIZE and pixels <= 20_000_000:
+        if decoded.format in ('JPEG', 'PNG', 'WEBP') and len(data) <= MAX_SIZE and pixels <= 20_000_000:
             decoded.load()
             return data, IMAGE_FORMATS[decoded.format]
 
