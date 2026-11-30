@@ -101,6 +101,8 @@ These defaults may be revised after initial implementation/testing.
 
 ## Change log
 
+- **30 November 2026 — FR-28 to FR-30:** Recording appearance at component level preserves material and technique differences. Contributors can describe the parts once and separately locate the photograph and the cultural origin. See the [milestone evidence](../reports/m2_susam.md).
+
 - **28 November 2026:** Added FR-26 for component-level craft descriptions and FR-27 for photographed location. Updated core-field validation and the unverified-origin path.
 
 - **17 November 2026 — FR-10 revised:** user-added options are immediately reusable under the **same Product Type and attribute**; no administrator pre-approval. Report-based moderation and admin removal replace approval gating. This supersedes earlier product-only storage/approval notes.

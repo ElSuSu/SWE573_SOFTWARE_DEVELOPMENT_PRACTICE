@@ -41,6 +41,8 @@ jobs:
         run: npm run build
 
   browser-smoke:
+    env:
+      INDIGENOUSCRAFT_DB_PATH: /tmp/indigenouscraft-browser-ci.sqlite
     name: Chromium customer journey
     runs-on: ubuntu-latest
     timeout-minutes: 15

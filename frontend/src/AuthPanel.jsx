@@ -45,7 +45,7 @@ export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' })
         <h2>{heading}</h2>
         <p>{mode.startsWith('reset') ? 'Use your account email or a reset link sent to you.' : 'Save cultural crafts and contribute your own stories.'}</p>
         <form onSubmit={submit} className="portal-form">
-          {mode === 'register' && <label>Username<input required minLength={3} maxLength={30} value={username} onChange={(event) => setUsername(event.target.value)} /></label>}
+          {mode === 'register' && <label>Username<input required minLength={3} maxLength={30} pattern="[\p{L}\p{N}_]+" title="Use 3–30 letters, numbers or underscores. Turkish letters are welcome." value={username} onChange={(event) => setUsername(event.target.value)} /><small>3–30 letters, numbers or underscores. Turkish letters are welcome.</small></label>}
           {mode !== 'reset-confirm' && <label>Email<input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
           {mode !== 'reset-request' && <label>{mode === 'reset-confirm' ? 'New password' : 'Password'}<input type="password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
           {error && <p role="alert" className="portal-error">{error}</p>}

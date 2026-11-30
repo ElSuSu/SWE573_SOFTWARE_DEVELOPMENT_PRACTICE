@@ -7,16 +7,23 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from .db import get_db, Database, INTEGRITY_ERRORS
 
 router = APIRouter(prefix='/api/v1/auth', tags=['Authentication'])
 bearer = HTTPBearer(auto_error=False)
 
 class Registration(BaseModel):
-    username: str = Field(min_length=3, max_length=30, pattern=r'^[a-zA-Z0-9_]+$')
+    username: str = Field(min_length=3, max_length=30)
     email: EmailStr
     password: str = Field(min_length=8, max_length=256)
+
+    @field_validator('username')
+    @classmethod
+    def valid_username(cls, value: str) -> str:
+        if not all(char.isalnum() or char == '_' for char in value):
+            raise ValueError('Use letters, numbers or underscores in your username.')
+        return value
 
 class Credentials(BaseModel):
     email: EmailStr

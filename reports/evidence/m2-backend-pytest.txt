@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- /tmp/m2venv/bin/python
+cachedir: .pytest_cache
+rootdir: /tmp/m2-repository
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+backend/tests/test_auth_products.py::test_registration_login_logout_and_privacy PASSED [  2%]
+backend/tests/test_auth_products.py::test_draft_publish_edit_soft_delete PASSED [  5%]
+backend/tests/test_auth_products.py::test_required_fields_and_product_type_scoping PASSED [  7%]
+backend/tests/test_auth_products.py::test_bookmarks_private_and_published_only PASSED [ 10%]
+backend/tests/test_auth_products.py::test_advanced_search_and_related PASSED [ 13%]
+backend/tests/test_auth_products.py::test_public_profile_hides_drafts_and_email PASSED [ 15%]
+backend/tests/test_auth_products.py::test_public_product_author_has_no_email PASSED [ 18%]
+backend/tests/test_auth_products.py::test_seeded_explore_is_stable_and_no_duplicates_across_pages PASSED [ 21%]
+backend/tests/test_auth_products.py::test_type_specific_process_can_be_used_after_add_new PASSED [ 23%]
+backend/tests/test_auth_products.py::test_soft_delete_preserves_bookmark_record_but_hides_it PASSED [ 26%]
+backend/tests/test_auth_products.py::test_updating_product_replaces_children_and_preserves_authorization PASSED [ 28%]
+backend/tests/test_auth_products.py::test_chess_set_keeps_part_selections_and_photo_location PASSED [ 31%]
+backend/tests/test_auth_products.py::test_partial_draft_reopens_and_requires_completion_to_publish PASSED [ 34%]
+backend/tests/test_auth_products.py::test_description_saved_on_craft_and_part PASSED [ 36%]
+backend/tests/test_auth_products.py::test_part_mode_publishes_without_a_duplicate_whole_description PASSED [ 39%]
+backend/tests/test_auth_products.py::test_editor_requires_photographed_location_to_publish_but_not_to_save_draft PASSED [ 42%]
+backend/tests/test_catalog.py::test_product_types_are_initialized PASSED [ 44%]
+backend/tests/test_catalog.py::test_draft_and_deleted_records_are_not_public PASSED [ 47%]
+backend/tests/test_catalog.py::test_filter_and_pagination PASSED         [ 50%]
+backend/tests/test_catalog.py::test_attribute_options_unique_per_definition PASSED [ 52%]
+backend/tests/test_catalog.py::test_turkish_search_finds_names_categories_and_subtypes PASSED [ 55%]
+backend/tests/test_catalog.py::test_color_year_and_family_filters_combine PASSED [ 57%]
+backend/tests/test_customer_scenario.py::test_two_users_shared_attribute_and_full_product_lifecycle PASSED [ 60%]
+backend/tests/test_customer_scenario.py::test_create_transaction_rolls_back_all_rows_on_child_failure PASSED [ 63%]
+backend/tests/test_media.py::test_upload_requires_login_and_checks_type_and_size PASSED [ 65%]
+backend/tests/test_media.py::test_mobile_photo_is_resized_and_served_as_jpeg[HEIF-IMG_001.heic-application/octet-stream] PASSED [ 68%]
+backend/tests/test_media.py::test_mobile_photo_is_resized_and_served_as_jpeg[JPEG-IMG_002.jpg-image/jpeg] PASSED [ 71%]
+backend/tests/test_moderation.py::test_reported_attribute_option_is_hidden_not_deleted PASSED [ 73%]
+backend/tests/test_moderation.py::test_reported_product_is_soft_hidden_and_ownership_enforced PASSED [ 76%]
+backend/tests/test_moderation.py::test_admin_privilege_is_not_claimable_and_draft_cannot_be_reported PASSED [ 78%]
+backend/tests/test_options.py::test_type_scoped_shared_attribute PASSED  [ 81%]
+backend/tests/test_options.py::test_choices_scoped_and_no_blank PASSED   [ 84%]
+backend/tests/test_options.py::test_bath_mitt_has_crochet_choices_and_parts PASSED [ 86%]
+backend/tests/test_options.py::test_chess_board_construction_is_a_board_attribute PASSED [ 89%]
+backend/tests/test_options.py::test_all_catalog_types_have_questions_and_part_suggestions PASSED [ 92%]
+backend/tests/test_password_reset.py::test_reset_requires_config_and_invalid_token PASSED [ 94%]
+backend/tests/test_password_reset.py::test_reset_mail_and_single_use PASSED [ 97%]
+backend/tests/test_postgres_migration.py::test_postgres_import_and_restart SKIPPED [100%]
+
+=============================== warnings summary ===============================
+../m2venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /tmp/m2venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================== 37 passed, 1 skipped, 1 warning in 8.24s ===================

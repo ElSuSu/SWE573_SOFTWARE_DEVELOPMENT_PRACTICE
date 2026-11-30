@@ -4,6 +4,33 @@ import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 
+async function prepareCameraJpeg(file) {
+  if (file.size > 25 * 1024 * 1024 || !(/image\/jpe?g/i.test(file.type) || /\.jpe?g$/i.test(file.name))) return file
+  const url = URL.createObjectURL(file)
+  const image = new Image()
+  try {
+    image.src = url
+    await image.decode()
+    const longest = Math.max(image.naturalWidth, image.naturalHeight)
+    if (longest <= 2560) return file
+    const scale = 2560 / longest
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    try {
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))
+      return blob ? new File([blob], file.name, { type: 'image/jpeg' }) : file
+    } finally {
+      canvas.width = canvas.height = 0
+    }
+  } catch {
+    return file
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy, required = false }) {
   const [custom, setCustom] = useState('')
   const [adding, setAdding] = useState(false)
@@ -201,7 +228,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
       for (const file of files) {
         try {
           const form = new FormData()
-          form.append('file', file)
+          form.append('file', await prepareCameraJpeg(file))
           const response = await api('/api/v1/images', { method: 'POST', token, body: form })
           const photo = { image_url: response.image_url, caption: '', source_name: '', source_url: '' }
           setValue((previous) => ({ ...previous, images: [...previous.images, photo] }))
