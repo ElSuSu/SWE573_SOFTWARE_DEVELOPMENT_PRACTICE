@@ -167,13 +167,14 @@ def test_customer_facing_craft_journey():
                 expect(page.get_by_role('button',name='Admin',exact=True)).to_have_count(0)
                 page.get_by_role('button',name='Log out').click()
                 with sqlite3.connect('/tmp/indigenouscraft-browser-ci.sqlite') as db:
+                    expected_users = db.execute('SELECT COUNT(*) FROM users').fetchone()[0]
                     db.execute('UPDATE users SET is_admin=1 WHERE username=?', ('alice'+suffix,))
                 page.get_by_role('button',name='Log in',exact=True).click()
                 page.get_by_label('Email').fill('alice'+suffix+'@example.com')
                 page.get_by_label('Password').fill('test-password-123')
                 page.get_by_role('dialog').get_by_role('button',name='Log in',exact=True).click()
                 page.get_by_role('button',name='Admin',exact=True).click()
-                expect(page.get_by_text('2 users',exact=False)).to_be_visible()
+                expect(page.get_by_role('status').filter(has_text=f'{expected_users} users ·')).to_be_visible()
                 entry = page.get_by_role('article').filter(has_text=reason)
                 expect(entry.get_by_role('link',name='Open reported craft')).to_be_visible()
                 entry.get_by_role('button',name='Dismiss').click()
