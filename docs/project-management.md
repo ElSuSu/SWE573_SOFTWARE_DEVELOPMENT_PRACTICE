@@ -10,7 +10,7 @@ Deliver a usable cultural-crafts information management MVP with a **Python (Fas
 
 [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
-The catalog supports five product types, drafts, direct publishing, owner edits and soft deletion, search, bookmarks, profiles and report-based moderation. [FR-26 and FR-27](requirements.md) add component details and a separate photographed location. See [catalog changes](craft-design.md#catalog-changes) for deciding when a new example needs a requirement.
+The catalog supports families, product types and subtypes, drafts, direct publishing, owner edits and soft deletion, search, bookmarks, profiles and report-based moderation. [FR-26 and FR-27](requirements.md) add component details and a separate photographed location. See [catalog changes](craft-design.md#catalog-changes) for deciding when a new example needs a requirement.
 
 ## Proposed milestone structure
 The following are **planned phases**, NOT claims that actual GitHub milestones have been created or their official names verified.
@@ -41,6 +41,17 @@ GitHub Projects board itself needs setup/synchronization if available. Closing i
 - #44 Product Detail gallery/zoom prototype — commit 03a5489.
 - Requirements v1 and draft ERD were committed, but related issues remain open until updated for new decisions.
 
+## Decision log
+
+| Recorded date | Decision | Impact | Status |
+| --- | --- | --- | --- |
+| 14 Nov 2026 | Classify by object type | Material and technique describe the object separately | Adopted, expanded with families and subtypes |
+| 17 Nov 2026 | Reuse new choices immediately within their type and attribute | Contributors can select shared values; reports handle moderation | Implemented, FR-10 and FR-31 |
+| 28 Nov 2026 | Save incomplete drafts and enforce core fields at publication | Owners can resume drafting; visitors see published records | Implemented, FR-13–FR-17 |
+| 28 Nov 2026 | Describe by parts and record photo location separately | Captures component attributes and distinguishes the photographed site from origin | Implemented, FR-26–FR-30; live acceptance in #34 and #47 |
+| 29 Nov 2026 | Use Python at runtime on Render | React is built at build time; Neon stores records and images | Deployed; course policy confirmation remains in #17 |
+| 29 Nov 2026 | Exclude comments, comparison and purchasing from MVP | Delivery focuses on documentation and discovery | Out of scope |
+
 ## Critical dependency order
 1. #17 instructor architecture restrictions; #16 document correction; #14 MVP scope.
 2. #24 data model sign-off and #23 API contract.
@@ -48,16 +59,17 @@ GitHub Projects board itself needs setup/synchronization if available. Closing i
 4. #29 product form, #34 locations, #35 search, #36 profiles/bookmarks, #37 dynamic detail.
 5. #38–#39 tests; #26 instructions; #27 demo and #28 final gate.
 
-## Risk register — initial
-| Risk | Level | Mitigation |
-| --- | --- | --- |
-| Instructor restrictions misunderstood | High | #17 capture exact statement and approved deployment path |
-| Live user journeys need browser evidence | High | #39 and #47 |
-| Operational recovery and SMTP delivery need verification | Medium | #30 and #31 |
-| Catalog changes drift from requirements | Medium | Maintain traceability in #19 |
-| Final deadline not established | High | #18 confirm date immediately |
-| Maps/geocoding usage restrictions | Medium | #34 explicit search, attribution and usage limits |
-| Image rights/provenance missing | Medium | #40 record and replace as needed |
+## Risk register
+
+| Risk | Likelihood | Impact | Owner | Mitigation and evidence |
+| --- | --- | --- | --- | --- |
+| Course runtime or hosting rule misunderstood | Medium | High | Project maintainer | Record the instructor's exact rule in #17. The architecture shows a Python runtime. |
+| Unauthorized access or moderation | Medium | High | Backend maintainer | API role checks and the [two-account Chromium test](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46281556883). Verify production role assignment in #46. |
+| Data or photo loss during deployment | Low | High | Deployment operator | Use PostgreSQL and check migration in [CI](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46281556862). Before a production migration, confirm a restorable backup and retain the previous app revision. |
+| SMTP or map provider unavailable | Medium | Medium | Deployment operator | Test reset delivery in #31 and map selection in #34. Record unverified origin when the origin cannot be established. |
+| Photo rights or attribution incomplete | Medium | Medium | Catalog contributor | Record provenance and permissions in #40. Use contributor-owned or permission-cleared media. |
+| Mobile upload or multipart interaction fails | Medium | High | QA maintainer | Browser CI is available. Verify actual devices and the owner-session flow in #29, #39 and #47. |
+| Course delivery delayed | Medium | High | Project maintainer | Track release gates and record the official deadline in #18 and submission in #28. |
 
 ## Weekly tracking checklist
 - [ ] Triage new bugs/requests and assign issue owner, priority, dependencies and acceptance criteria.

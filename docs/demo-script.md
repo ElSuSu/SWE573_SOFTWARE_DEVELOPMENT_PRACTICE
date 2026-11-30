@@ -51,7 +51,7 @@ It demonstrates the **domain model**, not only appearance: object type -> dynami
 | Account and owner CRUD | End-to-end demo | Working only after acceptance test passes |
 | Dynamic attributes | Cross-type, two-user test | Demonstrate both reuse and isolation |
 | Location | Nominatim lookup + OSM preview | Foundation works; full Leaflet click picker is not yet complete |
-| Moderation | Draft API/UI and CI results | Report/admin hide foundation added, but browser and release review still pending |
+| Moderation | API and Chromium CI results | Report submission, standard-user isolation and admin dismissal verified in CI |
 | Localization | Optional model extension | Not implemented; potential Wikidata/QID path |
 | Hosted demo | [Open the Render site](https://indigenouscraft-swe573.onrender.com/) | FastAPI and React run on Render with Neon PostgreSQL |
 
@@ -75,6 +75,10 @@ It demonstrates the **domain model**, not only appearance: object type -> dynami
 - Known limitations and precise changes requested during feedback.
 
 See [Progress and Feedback Log](milestone-demo-report.md) and [Test Plan](test-plan.md).
+
+## Public multipart example
+
+Open the [published Bath Mitt](https://indigenouscraft-swe573.onrender.com/?product=8) as a visitor to show the existing Body and fingers, Ribbon, Flower decoration and Cuff sections. The signed-out production API returns all four. [Chromium CI](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46281556883) covers registration, upload, draft, publish, search, bookmarks and reporting through admin dismissal. Use local or CI test accounts for the demo's write operations.
 
 ## Chess Set walkthrough
 
