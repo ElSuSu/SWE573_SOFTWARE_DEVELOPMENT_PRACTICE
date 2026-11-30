@@ -99,15 +99,17 @@ These defaults may be revised after initial implementation/testing.
 - **28 November 2026:** Added FR-26 for component-level craft descriptions and FR-27 for photographed location. Updated core-field validation and the unverified-origin path.
 
 - **17 November 2026 — FR-10 revised:** user-added options are immediately reusable under the **same Product Type and attribute**; no administrator pre-approval. Report-based moderation and admin removal replace approval gating. This supersedes earlier product-only storage/approval notes.
-- **28 November 2026 — Documentation reconciliation:** clarified scope and recorded the approved behavior. Implementation is still pending.
+- **28 November 2026 — Documentation reconciliation:** clarified scope and recorded the approved behavior. See the [requirement-by-requirement implementation and test record](../reports/m2_susam.md).
 
-## Open design/implementation questions
+## MVP decisions and outstanding checks
 
-- Storage provider and validation of uploaded image files.
+- **30 November 2026 — FR-28 to FR-30:** Structured appearance, mutually exclusive whole-object and part-based entry, and separate origin and photo maps let a contributor describe a multipart object once and preserve where each observation applies.
+- PostgreSQL 16 on the deployed service stores records and processed uploads. The application validates uploaded images and the API enforces owner-only operations. See [deployment](postgresql-deployment.md) and [data integrity](data-integrity.md).
+
+- Recheck upload reliability with the original phone photos after image-processing changes.
 - Specific initial selectable values for each Product Type and field.
 - Detailed ordering and presentation of structured attributes.
 - Whether and how to index Cultural Story text in standard search (arbitrary text search across structured fields is confirmed).
-- Database choice and backend validation/security strategy.
 - How to handle location precision for historical or broad cultural origins.
 
 ## Related work
