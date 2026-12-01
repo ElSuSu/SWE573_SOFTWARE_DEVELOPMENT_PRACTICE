@@ -88,8 +88,11 @@ def report_content(data:NewReport,user:Annotated[dict,Depends(current_user)],
     enforce_report_limit(db, user['id'])
     row = db.execute("""
         INSERT INTO moderation_reports(reporter_id,subject_type,subject_id,reason)
-        VALUES(?,?,?,?) RETURNING id
+        VALUES(?,?,?,?)
+        ON CONFLICT(reporter_id,subject_type,subject_id) DO NOTHING RETURNING id
     """, (user['id'], data.subject_type, data.subject_id, reason)).fetchone()
+    if row is None:
+        raise HTTPException(409, 'You have already reported this item')
     db.commit()
     return {'id': row['id'], 'status': 'pending'}
 
