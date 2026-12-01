@@ -74,8 +74,12 @@ def moderation_summary(admin: Annotated[dict, Depends(require_admin)],
 def list_reports(admin:Annotated[dict,Depends(require_admin)],
                  db:Annotated[Database,Depends(get_db)],
                  status:Literal['pending','dismissed','actioned']='pending'):
-    return [dict(r) for r in db.execute('''SELECT id,subject_type,subject_id,reason,status,created_at
-       FROM moderation_reports WHERE status=? ORDER BY created_at,id''',(status,))]
+    return [dict(r) for r in db.execute('''SELECT r.id,r.subject_type,r.subject_id,r.reason,r.status,r.created_at,
+              c.product_id AS contribution_product_id,c.kind AS contribution_kind,
+              c.body AS contribution_body
+       FROM moderation_reports r LEFT JOIN craft_contributions c
+            ON r.subject_type='contribution' AND r.subject_id=c.id
+       WHERE r.status=? ORDER BY r.created_at,r.id''',(status,))]
 
 @router.post('/reports/{report_id}/resolve')
 def resolve_report(report_id:int,data:Decision,admin:Annotated[dict,Depends(require_admin)],
