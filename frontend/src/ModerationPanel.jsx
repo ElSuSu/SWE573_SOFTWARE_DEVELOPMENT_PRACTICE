@@ -52,6 +52,11 @@ export default function ModerationPanel({ token, onBack }) {
       {reports.map((report)=><article className="portal-list-item" key={report.id}>
         <div><strong>#{report.id} · {report.subject_type} #{report.subject_id}</strong>
           <p>{report.reason}</p><small>{report.created_at}</small>
+          {report.contribution_kind && <>
+            <p><strong>Reported {report.contribution_kind}</strong></p>
+            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{report.contribution_body}</p>
+            <p><a href={'/?product=' + report.contribution_product_id} target="_blank" rel="noreferrer">Open associated craft</a></p>
+          </>}
           {report.subject_type === 'product' && status !== 'actioned' && <p>
             <a href={'/?product=' + report.subject_id} target="_blank" rel="noreferrer">Open reported craft</a>
           </p>}</div>
