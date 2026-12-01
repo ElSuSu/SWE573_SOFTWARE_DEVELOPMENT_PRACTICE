@@ -8,5 +8,6 @@
 | OpenAI Codex: implement community comments and personal stories for issue #51 | Substantial implementation assistance | Drafted API, web UI, schema upgrades and integration tests for ownership and moderation. Deployment verification is tracked in the pull request. |
 | OpenAI Codex: implement report limits and atomic administration decisions for #67 | Substantial implementation assistance | Drafted SQL and API changes plus SQLite and PostgreSQL integration coverage for concurrent submissions and decisions. |
 | OpenAI Codex: review peer demo feedback for #50 and extend the browser photo-state check | Drafting and implementation assistance | Compared the notes with the current code and added a Chromium assertion. The test models a mixed upload batch with a synthetic unreadable HEIC. |
+| OpenAI Codex: implement ordered production steps for #70 | Substantial implementation assistance | Drafted the API model, editor, public display and tests covering draft, publish, display and ownership. |
 
 This retrospective covers uses identifiable from the project conversation and repository. The contributor should reconcile it with her Milestone 1 log and any work completed outside this conversation before submission. Credits and licences for external images and data require separate source records.
