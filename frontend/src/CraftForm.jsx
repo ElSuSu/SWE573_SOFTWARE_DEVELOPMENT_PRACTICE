@@ -432,18 +432,28 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           <details className="craft-section" open>
             <summary>Parts ({value.parts.length})</summary>
             <div className="craft-section-fields">
-              {value.parts.length < 20 && <div className="portal-inline">
+              {value.parts.length < 20 && <>
+                <p className="portal-muted">Choose a suggested part or name your own. Each part can have its own materials, tools and measurements.</p>
+                <div className="portal-inline">
                 <select aria-label="Part to add" value={partName} onChange={(event) => setPartName(event.target.value)}>
                   <option value="">Select a part</option>
                   {(options.part_suggestions || []).filter((name) => !value.parts.some((part) => part.name === name))
                     .map((name) => <option key={name} value={name}>{name}</option>)}
-                  <option value="custom">Other / Add New</option>
+                  <option value="custom">Add a custom part…</option>
                 </select>
-                {partName === 'custom' && <input aria-label="Part name" maxLength={80} value={customPart}
-                  onChange={(event) => setCustomPart(event.target.value)} />}
+                {partName === 'custom' && <label>Custom part name
+                  <input aria-label="Part name" placeholder="e.g. Ring pull" maxLength={80} value={customPart}
+                    onChange={(event) => setCustomPart(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                      event.preventDefault()
+                      if (!busy) addPart()
+                    }} />
+                </label>}
                 <button type="button" disabled={busy || !partName || (partName === 'custom' && !customPart.trim())}
                   onClick={addPart}>Add Part</button>
-              </div>}
+                </div>
+              </>}
               {value.parts.map((part, index) => {
                 const namedAttributes = options.part_attributes?.[part.name]
                 const attributes = namedAttributes
