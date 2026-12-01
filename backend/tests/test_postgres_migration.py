@@ -63,6 +63,8 @@ def test_postgres_import_and_restart(tmp_path, monkeypatch):
         assert original['parts'][0]['materials'] == ['Wool']
         assert client.get('/api/v1/products', params={'q': 'Fringe'}).json() == [original]
         assert client.get('/api/v1/products', params={'q': 'Tashkent'}).json() == [original]
+        assert client.get('/api/v1/products', params={'photographed_at': 'tashkent', 'photo_pin': 'without_pin'}).json() == [original]
+        assert client.get('/api/v1/products', params={'photo_pin': 'with_pin'}).json() == []
         assert client.put(f'/api/v1/users/me/products/{product_id}', headers=headers,
                           json={**data, 'parts': [{'name': 'Fringe', 'material_ids': [999999]}]}).status_code == 422
         assert len(client.get('/api/v1/users/me/bookmarks', headers=headers).json()) == 1
