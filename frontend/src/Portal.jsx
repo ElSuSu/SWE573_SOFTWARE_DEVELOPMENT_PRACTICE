@@ -88,6 +88,15 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
         <CraftMap initiallyOpen title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
       </section>
     </div>
+    {craft.description?.production_steps?.length > 0 && <section className="portal-related" aria-labelledby="production-steps-heading">
+      <h2 id="production-steps-heading">Production steps</h2>
+      <ol>
+        {craft.description.production_steps.map((step, index) => <li key={index} style={{ overflowWrap: 'anywhere' }}>
+          <h3>{step.title}</h3>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{step.explanation}</p>
+        </li>)}
+      </ol>
+    </section>}
     <CraftContributions key={craft.id} craftId={craft.id} token={token} user={user} onLogin={onLogin} />
     {related.length > 0 && <section className="portal-related"><h2>Related Crafts</h2><div className="portal-gallery">{related.map((item) => <CraftCard key={item.id} craft={item} onClick={() => onOpen(item)} />)}</div></section>}
     {lightbox && picture && <PhotoViewer images={images} index={active} onIndex={setActive} onClose={() => setLightbox(false)} />}

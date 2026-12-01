@@ -74,3 +74,9 @@ Adding a component changes the contents of a craft. Its state changes when the c
 Start with the photographed chess set. Record Board and Pieces under one Chess Set entry. Use Photographed At for the Khazrati Imam Complex and mark the origin unverified unless a source establishes it.
 
 [Requirements](requirements.md) · [Data model](data-model.md) · [FR-26 issue](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47)
+
+## Ordered production steps
+
+The craft editor accepts an optional ordered sequence of up to 20 production steps in both description modes. Each step has a title of up to 100 characters and an explanation of up to 1,000 characters. Drafts can store unfinished steps. Publishing requires both fields for each added step. Public detail shows the sequence as a numbered list.
+
+Create and replace requests use `description.production_steps`. Order follows the JSON array. The API stores the sequence in the existing craft-level description record and returns it on owner and public reads. Older descriptions without this field continue to render without a steps section. Process selections remain searchable and can still be assigned at craft or part level.

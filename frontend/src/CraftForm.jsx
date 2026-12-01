@@ -88,6 +88,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const [tagInput, setTagInput] = useState('')
   const [tagNotice, setTagNotice] = useState('')
   const tags = value.description?.tags || []
+  const productionSteps = value.description?.production_steps || []
   const [family, setFamily] = useState('')
   const [homeGroup, setHomeGroup] = useState('')
   const currentType = types.find((type) => type.id === value.product_type_id)
@@ -325,6 +326,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
       if (!value.photographed_at?.trim()) missing.push('Photographed At')
       if (!value.images.length) missing.push('Photographs')
       if (!value.name.trim()) missing.push('Product Name')
+      if (productionSteps.some((step) => !step.title.trim() || !step.explanation.trim())) {
+        missing.push('Title and explanation for each production step')
+      }
       if (!value.location.place_name || (!originUnknown && !hasPoint)) missing.push('Cultural Origin')
       if (descriptionMode === 'whole' && !value.cultural_story.trim()) missing.push('Cultural story')
       if (descriptionMode === 'parts' && !activeParts.length) missing.push('At least one part')
@@ -602,6 +606,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             </div>
           </details>
         </>}
+        <ProductionStepsEditor steps={productionSteps} disabled={busy}
+          onChange={(steps) => update({ description: { ...value.description, production_steps: steps } })} />
         {error && <p role="alert" className="portal-error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <div className="portal-save-actions">
@@ -611,6 +617,48 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
       </section>
     </main>
   )
+}
+
+function ProductionStepsEditor({ steps, disabled, onChange }) {
+  function edit(index, field, value) {
+    onChange(steps.map((step, position) => position === index ? { ...step, [field]: value } : step))
+  }
+
+  function move(index, offset) {
+    const reordered = [...steps]
+    const destination = index + offset
+    reordered[index] = steps[destination]
+    reordered[destination] = steps[index]
+    onChange(reordered)
+  }
+
+  return <details className="craft-section">
+    <summary>Production steps{steps.length > 0 && ' (' + steps.length + ')'}</summary>
+    <div className="craft-section-fields">
+      <p className="portal-muted">Optional. Describe how the craft was made in the order the work was done.</p>
+      {steps.map((step, index) => <fieldset key={index} className="portal-fieldset" disabled={disabled}>
+        <legend>Step {index + 1}</legend>
+        <label>Step {index + 1} title
+          <input value={step.title} maxLength={100} onChange={(event) => edit(index, 'title', event.target.value)} />
+        </label>
+        <label>Step {index + 1} explanation
+          <textarea rows={3} value={step.explanation} maxLength={1000}
+            onChange={(event) => edit(index, 'explanation', event.target.value)} />
+        </label>
+        <div className="portal-actions">
+          <button type="button" className="portal-outline" aria-label={'Move step ' + (index + 1) + ' up'}
+            disabled={index === 0} onClick={() => move(index, -1)}>Move up</button>
+          <button type="button" className="portal-outline" aria-label={'Move step ' + (index + 1) + ' down'}
+            disabled={index === steps.length - 1} onClick={() => move(index, 1)}>Move down</button>
+          <button type="button" className="portal-text-button" aria-label={'Remove step ' + (index + 1)}
+            onClick={() => onChange(steps.filter((_, position) => position !== index))}>Remove</button>
+        </div>
+      </fieldset>)}
+      <button type="button" className="portal-outline" disabled={disabled || steps.length >= 20}
+        onClick={() => onChange([...steps, { title: '', explanation: '' }])}>Add step</button>
+      {steps.length >= 20 && <p className="portal-muted">Maximum 20 steps.</p>}
+    </div>
+  </details>
 }
 
 const attributeHelp = new Map([

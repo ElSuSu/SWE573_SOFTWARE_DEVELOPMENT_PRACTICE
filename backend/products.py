@@ -106,6 +106,20 @@ class Description(BaseModel):
         return values
 
 
+class ProductionStep(BaseModel):
+    title: str = Field(max_length=100)
+    explanation: str = Field(max_length=1000)
+
+    @field_validator('title', 'explanation')
+    @classmethod
+    def strip_whitespace(cls, value):
+        return value.strip()
+
+
+class CraftDescription(Description):
+    production_steps: list[ProductionStep] = Field(default_factory=list, max_length=20)
+
+
 class Selections(BaseModel):
     description: Description | None = None
     material_ids: list[int] = Field(default_factory=list, max_length=50)
@@ -132,6 +146,7 @@ class CraftPart(Selections):
 
 
 class CraftInput(Selections):
+    description: CraftDescription | None = None
     name: str = Field(default='',max_length=100)
     product_type_id: int = Field(ge=1)
     cultural_story: str = Field(default='',max_length=5000)
@@ -167,6 +182,10 @@ class CraftInput(Selections):
         if self.description_mode == 'whole' and self.parts:
             raise ValueError('Whole craft descriptions cannot include parts')
         if self.status == 'published':
+            if self.description and any(
+                not (step.title and step.explanation) for step in self.description.production_steps
+            ):
+                raise ValueError('Each production step needs a title and an explanation')
             if not (self.name and self.images and self.location.place_name):
                 raise ValueError('Publishing requires a name, photograph and origin')
             if self.description_mode and not self.photographed_at.strip():
