@@ -143,7 +143,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   }
 
   function addTag() {
-    const tag = tagInput.trim().replace(/\s+/g, ' ').toLowerCase()
+    const tag = tagInput.trim().replace(/\s+/g, ' ').toLowerCase().replace(/i\u0307/g, 'i')
     if (!tag || tags.length >= 12) return
     if (tags.includes(tag)) {
       setTagNotice('This tag is already added.')
