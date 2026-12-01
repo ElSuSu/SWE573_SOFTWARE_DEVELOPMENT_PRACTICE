@@ -49,6 +49,16 @@ def test_chess_set_draft_and_public_parts():
             part = owner.locator(".craft-part").filter(has=owner.locator("summary", has_text=part_name))
             for label in selections:
                 part.get_by_label(label, exact=True).check()
+            if part_name == "Board":
+                expect(part.get_by_text("Describe the arrangement of squares", exact=False)).to_be_visible()
+                tools_help = part.get_by_text("Tool definitions", exact=True)
+                chisel_help = part.get_by_text("A cutting tool with a sharpened edge", exact=False)
+                expect(chisel_help).to_be_hidden()
+                tools_help.focus()
+                tools_help.press("Space")
+                expect(chisel_help).to_be_visible()
+                tools_help.click()
+                expect(chisel_help).to_be_hidden()
 
         owner.get_by_role("button", name="Save as Draft", exact=True).click()
         owner.get_by_role("button", name="Drafts", exact=True).click()
