@@ -325,3 +325,45 @@ def test_tags_round_trip_and_filter_only_published_crafts(client):
     data['description']['tags'] = ['family keepsake']
     assert client.put(path, headers=headers, json=data).status_code == 200
     assert client.get('/api/v1/products', params={'tag': 'çini'}).json() == []
+
+
+def test_catalog_matches_custom_part_material_and_separate_locations(client):
+    headers = auth(client)
+    material = client.post('/api/v1/product-types/1/choices', headers=headers,
+                           json={'kind': 'material', 'name': 'Horse Hair'})
+    assert material.status_code == 201, material.text
+    body = craft(client, status='published')
+    body.update(photographed_at='Taşkent, Uzbekistan', photo_latitude=41.3, photo_longitude=69.2,
+                production_year=1923, production_year_end=1933)
+    body['parts'] = [{'name': 'Ring pull tassel', 'material_ids': [material.json()['id']]}]
+    created = client.post('/api/v1/products', headers=headers, json=body)
+    assert created.status_code == 201, created.text
+    product_id = created.json()['id']
+
+    unpinned = craft(client, status='published')
+    unpinned['photographed_at'] = 'Uzbekistan'
+    added = client.post('/api/v1/products', headers=headers, json=unpinned)
+    assert added.status_code == 201, added.text
+    unpinned_id = added.json()['id']
+
+    unknown = client.post('/api/v1/products', headers=headers, json={
+        **unpinned, 'photographed_at': 'Unknown / Unverified',
+    })
+    assert unknown.status_code == 201, unknown.text
+
+    def matches(**params):
+        result = client.get('/api/v1/products', params=params)
+        assert result.status_code == 200, result.text
+        return {item['id'] for item in result.json()}
+
+    assert matches(material='horse hair') == {product_id}
+    assert matches(photographed_at='taskent', location='Anatolia', material='Horse Hair') == {product_id}
+    assert matches(location='Uzbekistan') == set()
+    assert matches(photo_pin='with_pin') == {product_id}
+    assert matches(photographed_at='Uzbekistan', photo_pin='without_pin') == {unpinned_id}
+    assert matches(photo_pin='without_pin') == {unpinned_id}
+    assert unpinned_id in matches()
+    assert matches(year_from=1933, year_to=1940) == {product_id}
+    assert matches(year_from=1934) == set()
+    assert matches(year_to=1922) == set()
+    assert client.get('/api/v1/products', params={'year_from': 2000, 'year_to': 1900}).status_code == 422
