@@ -155,6 +155,17 @@ def test_customer_facing_craft_journey():
             expect(page.get_by_text('150%',exact=True)).to_be_visible()
             page.keyboard.press('Escape')
             expect(page.get_by_role('dialog',name='Photo viewer')).not_to_be_visible()
+            contributions = page.get_by_role('region', name='Community contributions')
+            contributions.get_by_role('button', name='Add comment').click()
+            contributions.get_by_label('Comment', exact=True).fill('I recognize the border pattern.')
+            contributions.get_by_role('button', name='Post', exact=True).click()
+            expect(contributions.get_by_text('I recognize the border pattern.', exact=True)).to_be_visible()
+            contributions.get_by_role('button', name='Share a story').click()
+            contributions.get_by_label('Your story or connection to this craft').fill(
+                'My aunt kept a similar kilim by her front door.'
+            )
+            contributions.get_by_role('button', name='Post', exact=True).click()
+            expect(contributions.get_by_text('My aunt kept a similar kilim by her front door.', exact=True)).to_be_visible()
             page.get_by_role('button',name='♡ Save Craft').click()
             page.get_by_role('button',name='Saved Crafts').click()
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()

@@ -155,6 +155,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   }
 
   function setType(id) {
+    if (Number(id) === value.product_type_id) return true
     if (value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return false
     setOptions({ choices: [], attributes: [] })
     setPartName('')

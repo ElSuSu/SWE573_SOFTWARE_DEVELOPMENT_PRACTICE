@@ -83,10 +83,20 @@ CREATE TABLE IF NOT EXISTS product_choices (
  PRIMARY KEY(product_id,option_id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_global_choice ON choice_options(kind,label) WHERE product_type_id IS NULL;
+CREATE TABLE IF NOT EXISTS craft_contributions (
+ id INTEGER PRIMARY KEY,
+ product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+ author_id INTEGER NOT NULL REFERENCES users(id),
+ kind TEXT NOT NULL CHECK(kind IN ('comment','story')),
+ body TEXT NOT NULL CHECK(length(trim(body)) BETWEEN 1 AND CASE kind WHEN 'comment' THEN 1000 ELSE 5000 END),
+ is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0,1)),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_contributions_product ON craft_contributions(product_id,is_deleted,id);
 CREATE TABLE IF NOT EXISTS moderation_reports (
  id INTEGER PRIMARY KEY,
  reporter_id INTEGER NOT NULL REFERENCES users(id),
- subject_type TEXT NOT NULL CHECK(subject_type IN ('product','attribute_option','choice_option')),
+ subject_type TEXT NOT NULL CHECK(subject_type IN ('product','attribute_option','choice_option','contribution')),
  subject_id INTEGER NOT NULL,
  reason TEXT NOT NULL CHECK(length(trim(reason)) BETWEEN 5 AND 1000),
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','dismissed','actioned')),
@@ -221,6 +231,27 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
         if option_cols and 'is_active' not in option_cols:
             db.execute('ALTER TABLE ' + table + ' ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1))')
     db.executescript(SCHEMA)
+    report_schema = db.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='moderation_reports'"
+    ).fetchone()['sql']
+    if "'contribution'" not in report_schema:
+        # Recheck after acquiring the write lock in case another connection upgraded it.
+        db.execute('BEGIN IMMEDIATE')
+        try:
+            report_schema = db.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='moderation_reports'"
+            ).fetchone()['sql']
+            if "'contribution'" not in report_schema:
+                db.execute('ALTER TABLE moderation_reports RENAME TO legacy_moderation_reports')
+                create_table = SCHEMA.split('CREATE TABLE IF NOT EXISTS moderation_reports', 1)[1].split(';', 1)[0]
+                db.execute('CREATE TABLE moderation_reports' + create_table)
+                db.execute('INSERT INTO moderation_reports SELECT * FROM legacy_moderation_reports')
+                db.execute('DROP TABLE legacy_moderation_reports')
+                db.execute('CREATE INDEX idx_reports_pending ON moderation_reports(status,created_at)')
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
     context_columns = {row['name'] for row in db.execute('PRAGMA table_info(product_context)')}
     for column in ('photo_latitude', 'photo_longitude'):
         if column not in context_columns:

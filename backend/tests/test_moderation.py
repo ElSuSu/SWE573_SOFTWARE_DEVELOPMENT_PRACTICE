@@ -130,3 +130,65 @@ def test_admin_privilege_is_not_claimable_and_draft_cannot_be_reported(client):
         'subject_type':'product','subject_id':product_id,'reason':'I should not see this draft'
     })
     assert report.status_code==404
+
+
+def test_craft_comments_and_stories_are_independently_moderated(client):
+    alice = login(client, 'alice', 'alice@example.com')
+    bob = login(client, 'bob', 'bob@example.com')
+    admin = login(client, 'admin', 'admin@example.com')
+    db = open_db()
+    db.execute("UPDATE users SET is_admin=1 WHERE username='admin'")
+    material = db.execute("SELECT id FROM choice_options WHERE product_type_id=1 AND kind='material' LIMIT 1").fetchone()[0]
+    technique = db.execute("SELECT id FROM choice_options WHERE product_type_id=1 AND kind='technique' LIMIT 1").fetchone()[0]
+    process = db.execute("SELECT id FROM choice_options WHERE kind='process' LIMIT 1").fetchone()[0]
+    db.commit()
+    db.close()
+    craft = {
+        'name': 'Family kilim', 'product_type_id': 1, 'cultural_story': 'Kept in our family home.',
+        'location': {'place_name': 'Anatolia', 'latitude': 39, 'longitude': 32},
+        'images': [{'image_url': '/crafts/kilim.jpg'}],
+        'material_ids': [material], 'technique_ids': [technique],
+        'production_process_ids': [process], 'status': 'published',
+    }
+    created = client.post('/api/v1/products', json=craft, headers=alice)
+    assert created.status_code == 201, created.text
+    product_url = f"/api/v1/products/{created.json()['id']}"
+    url = product_url + '/contributions'
+    comment = {'kind': 'comment', 'body': '  I recognize this pattern.  '}
+    story = {'kind': 'story', 'body': 'My aunt kept hers by the front door.'}
+    assert client.post(url, json=comment).status_code == 401
+    assert client.post(url, json={'kind': 'comment', 'body': 'x' * 1001}, headers=bob).status_code == 422
+    posted_comment = client.post(url, json=comment, headers=bob)
+    assert posted_comment.status_code == 201, posted_comment.text
+    posted_story = client.post(url, json=story, headers=bob)
+    assert posted_story.status_code == 201, posted_story.text
+    entries = client.get(url).json()['items']
+    assert [entry['kind'] for entry in entries] == ['story', 'comment']
+    assert entries[1]['body'] == comment['body'].strip()
+    assert entries[0]['username'] == 'bob'
+    assert 'email' not in entries[0]
+    story_url = f"{url}/{posted_story.json()['id']}"
+    story['body'] += ' She picked the colors herself.'
+    assert client.put(story_url, json=story, headers=alice).status_code == 404
+    assert client.put(story_url, json=story, headers=bob).status_code == 200
+    assert client.get(url).json()['items'][0]['body'] == story['body']
+    assert client.delete(story_url, headers=alice).status_code == 404
+    assert client.delete(story_url, headers=bob).status_code == 200
+
+    report_data = {'subject_type': 'contribution', 'subject_id': posted_comment.json()['id'],
+                   'reason': 'Please review this comment.'}
+    reports = '/api/v1/moderation/reports'
+    assert client.post(reports, json=report_data, headers=bob).status_code == 422
+    report = client.post(reports, json=report_data, headers=alice)
+    assert report.status_code == 201, report.text
+    decision = client.post(f"{reports}/{report.json()['id']}/resolve", json={'action': 'hide'}, headers=admin)
+    assert decision.status_code == 200, decision.text
+    assert client.get(url).json()['items'] == []
+    assert client.get(product_url).json()['cultural_story'] == craft['cultural_story']
+
+    craft['status'] = 'draft'
+    draft = client.post('/api/v1/products', json=craft, headers=alice)
+    assert draft.status_code == 201, draft.text
+    draft_url = f"/api/v1/products/{draft.json()['id']}/contributions"
+    assert client.get(draft_url).status_code == 404
+    assert client.post(draft_url, json=comment, headers=bob).status_code == 404

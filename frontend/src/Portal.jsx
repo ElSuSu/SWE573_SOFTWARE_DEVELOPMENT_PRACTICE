@@ -3,6 +3,7 @@ import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
+import CraftContributions from './CraftContributions'
 import AuthPanel from './AuthPanel'
 import CraftForm from './CraftForm'
 import ModerationPanel from './ModerationPanel'
@@ -28,7 +29,7 @@ const storyRelationshipLabels = {
   personal: 'Personal', family: 'Family', community: 'Community', observed: 'Observed',
 }
 
-function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport }) {
+function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport, token, user, onLogin }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const images = craft.images || []
@@ -87,6 +88,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
         <CraftMap initiallyOpen title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
       </section>
     </div>
+    <CraftContributions key={craft.id} craftId={craft.id} token={token} user={user} onLogin={onLogin} />
     {related.length > 0 && <section className="portal-related"><h2>Related Crafts</h2><div className="portal-gallery">{related.map((item) => <CraftCard key={item.id} craft={item} onClick={() => onOpen(item)} />)}</div></section>}
     {lightbox && picture && <PhotoViewer images={images} index={active} onIndex={setActive} onClose={() => setLightbox(false)} />}
   </main>
@@ -303,7 +305,7 @@ export default function Portal() {
         {loading && results.length === 0 ? <p>Loading crafts…</p> : results.length ? <div className="portal-gallery">{results.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : !error && <div className="portal-empty"><h3>No crafts match these filters</h3><p>Clear a filter or browse all categories.</p><button className="portal-primary" onClick={() => requireLogin(() => { setEditing(null); navigate('add') })}>Add Craft</button></div>}
         {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
       </section></main>}
-    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} onReport={reportProduct} />}
+    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} onReport={reportProduct} token={token} user={user} onLogin={() => { setAuthMode('login'); setShowAuth(true) }} />}
     {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onSave={(status) => { setMyTab(status); setRevision((i) => i + 1); navigate('my', true); setMessage('Craft saved successfully') }} onCancel={() => navigate('my', true)} />}
     {screen === 'my' && <main className="portal-page"><div className="portal-section-head"><h1>My Products</h1><button className="portal-primary" onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></div><div className="portal-tabs">{['published', 'draft'].map((name) => <button key={name} className={name === myTab ? 'active' : ''} onClick={() => setMyTab(name)}>{name === 'draft' ? 'Drafts' : 'Published'}</button>)}</div>
       <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name || 'Untitled draft'}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
