@@ -367,3 +367,22 @@ def test_catalog_matches_custom_part_material_and_separate_locations(client):
     assert matches(year_from=1934) == set()
     assert matches(year_to=1922) == set()
     assert client.get('/api/v1/products', params={'year_from': 2000, 'year_to': 1900}).status_code == 422
+
+
+def test_story_context_is_optional_and_survives_publication(client):
+    headers = auth(client)
+    data = craft(client)
+    created = client.post('/api/v1/products', headers=headers, json=data)
+    assert created.status_code == 201, created.text
+    product_id = created.json()['id']
+    owner_path = f'/api/v1/users/me/products/{product_id}'
+    assert client.get(owner_path, headers=headers).json()['cultural_story'] == data['cultural_story']
+
+    data['description'] = {'story_relationship': 'family', 'story_basis': 'fictional', 'tags': ['heirloom']}
+    assert client.put(owner_path, headers=headers, json=data).status_code == 200
+    assert client.get(owner_path, headers=headers).json()['description'] == data['description']
+    data['status'] = 'published'
+    assert client.put(owner_path, headers=headers, json=data).status_code == 200
+    public = client.get(f'/api/v1/products/{product_id}').json()
+    assert public['cultural_story'] == data['cultural_story']
+    assert public['description'] == data['description']
