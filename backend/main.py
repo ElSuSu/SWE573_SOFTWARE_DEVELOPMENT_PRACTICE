@@ -18,6 +18,7 @@ from .options import router as options_router
 from .bookmarks import router as bookmarks_router
 from .media import router as media_router
 from .profile import router as profile_router
+from .contributions import router as contributions_router
 from .moderation import router as moderation_router
 
 @asynccontextmanager
@@ -60,6 +61,7 @@ app.include_router(bookmarks_router)
 app.include_router(media_router)
 app.include_router(profile_router)
 app.include_router(moderation_router)
+app.include_router(contributions_router)
 
 if not frontend_dir:
     @app.get("/")
