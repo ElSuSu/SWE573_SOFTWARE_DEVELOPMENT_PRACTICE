@@ -252,6 +252,7 @@ def open_sqlite(path: str | Path | None = None, *, seed: bool = True) -> sqlite3
         except Exception:
             db.rollback()
             raise
+    db.execute('CREATE INDEX IF NOT EXISTS idx_reports_reporter_created ON moderation_reports(reporter_id,created_at DESC,id DESC)')
     context_columns = {row['name'] for row in db.execute('PRAGMA table_info(product_context)')}
     for column in ('photo_latitude', 'photo_longitude'):
         if column not in context_columns:
