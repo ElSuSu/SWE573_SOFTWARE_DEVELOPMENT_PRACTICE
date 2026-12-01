@@ -386,3 +386,35 @@ def test_story_context_is_optional_and_survives_publication(client):
     public = client.get(f'/api/v1/products/{product_id}').json()
     assert public['cultural_story'] == data['cultural_story']
     assert public['description'] == data['description']
+
+
+def test_ordered_production_steps_survive_draft_and_publish(client):
+    owner = auth(client)
+    visitor = auth(client, 'step_visitor', 'steps@example.com')
+    data = craft(client, status='draft')
+    steps = [
+        {'title': 'Prepare the wool', 'explanation': 'Sort and twist the fibres.'},
+        {'title': 'Weave the field', 'explanation': ''},
+    ]
+    data['description'] = {'production_steps': steps}
+    created = client.post('/api/v1/products', json=data, headers=owner)
+    assert created.status_code == 201, created.text
+    product_id = created.json()['id']
+    path = f'/api/v1/users/me/products/{product_id}'
+    public = f'/api/v1/products/{product_id}'
+    assert client.get(path, headers=owner).json()['description']['production_steps'] == steps
+    assert client.get(public).status_code == 404
+    data['status'] = 'published'
+    assert client.put(path, json=data, headers=owner).status_code == 422
+
+    steps[1]['explanation'] = 'Weave the dyed weft across the warp.'
+    data['description']['production_steps'] = steps[::-1]
+    assert client.put(path, json=data, headers=visitor).status_code == 404
+    published = client.put(path, json=data, headers=owner)
+    assert published.status_code == 200, published.text
+    detail = client.get(public).json()
+    assert detail['description']['production_steps'] == steps[::-1]
+    assert detail['production_process']
+    data['description']['production_steps'] = []
+    assert client.put(path, json=data, headers=owner).status_code == 200
+    assert not client.get(public).json()['description'].get('production_steps')
