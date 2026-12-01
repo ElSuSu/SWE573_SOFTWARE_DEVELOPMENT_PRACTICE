@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 const dimensions = ['Length', 'Width', 'Height', 'Depth', 'Thickness', 'Diameter']
 
 export function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
@@ -60,6 +62,47 @@ export function DescriptionFields({ value, choices = {}, onChange, disabled, sho
   </fieldset>
 }
 
+export function CustomMeasurements({ value, onChange, disabled }) {
+  const entries = value?.custom_measurements || []
+  const [name, setName] = useState('')
+  const [amount, setAmount] = useState('')
+  const [unit, setUnit] = useState('')
+  const [error, setError] = useState('')
+  const label = name.trim().replace(/\s+/g, ' ')
+
+  function add() {
+    if (!label || !amount.trim() || !Number.isFinite(Number(amount)) || !unit.trim()) return
+    if (entries.some((item) => item.name.toLowerCase() === label.toLowerCase())) {
+      setError('Use a distinct measurement name.')
+      return
+    }
+    onChange({ ...value, custom_measurements: [...entries, { name: label, value: Number(amount), unit: unit.trim() }] })
+    setName('')
+    setAmount('')
+    setUnit('')
+    setError('')
+  }
+
+  return <fieldset className="portal-fieldset" disabled={disabled}>
+    <legend>Additional measurements</legend>
+    {entries.length > 0 && <ul>
+      {entries.map((item) => <li key={item.name}>{item.name}: {item.value} {item.unit}{' '}
+        <button type="button" className="portal-text-button" aria-label={'Remove measurement ' + item.name}
+          onClick={() => onChange({ ...value, custom_measurements: entries.filter((entry) => entry.name !== item.name) })}>
+          Remove
+        </button>
+      </li>)}
+    </ul>}
+    {entries.length < 20 && <div className="portal-inline">
+      <label>Name<input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="e.g. Wall angle" /></label>
+      <label>Value<input type="number" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+      <label>Unit<input value={unit} maxLength={24} onChange={(event) => setUnit(event.target.value)} placeholder="e.g. °" /></label>
+      <button type="button" disabled={!label || !amount.trim() || !unit.trim()} onClick={add}>Add measurement</button>
+    </div>}
+    {error && <p role="alert">{error}</p>}
+  </fieldset>
+}
+
 export function MakingTools({ value, choices, onChange, disabled }) {
   return <CatalogChoices label="Tools" choices={choices} selected={value?.tools} disabled={disabled}
     onChange={(tools) => onChange({ ...value, tools })} />
@@ -76,6 +119,11 @@ export function DescriptionDetails({ value }) {
     {measured.length > 0 && <dl>
       {measured.map((label) => <div key={label}>
         <dt>{label}</dt><dd>{value.measurements[label.toLowerCase()]} {value.measurements.unit || 'cm'}</dd>
+      </div>)}
+    </dl>}
+    {value.custom_measurements?.length > 0 && <dl>
+      {value.custom_measurements.map((item) => <div key={item.name}>
+        <dt>{item.name}</dt><dd>{item.value} {item.unit}</dd>
       </div>)}
     </dl>}
     {value.appearance && <p><strong>Appearance:</strong> {value.appearance}</p>}
