@@ -23,6 +23,10 @@ def normalized(value: str) -> str:
     return value.translate(str.maketrans(TURKISH_CHARS, SEARCH_CHARS)).lower()
 
 
+def normalize_tag(value: str) -> str:
+    return ' '.join(value.split()).casefold().replace('i\u0307', 'i')
+
+
 def search_sql(expression: str) -> str:
     for source, target in zip(TURKISH_CHARS, SEARCH_CHARS, strict=True):
         expression = f"REPLACE({expression}, '{source}', '{target}')"
@@ -127,6 +131,7 @@ def list_products(
     technique: str | None = Query(default=None,max_length=100),
     category: str | None = Query(default=None, max_length=100),
     color: str | None = Query(default=None, max_length=60),
+    tag: str | None = Query(default=None, max_length=40),
     year_from: int | None = Query(default=None, ge=-10000, le=3000),
     year_to: int | None = Query(default=None, ge=-10000, le=3000),
     sort: Literal['relevance','newest','oldest','explore'] = 'relevance',
@@ -194,6 +199,14 @@ def list_products(
         filters.append(f"""EXISTS(SELECT 1 FROM product_descriptions d, {values}
             WHERE d.product_id=p.id AND LOWER(entry.value)=LOWER(?))""")
         params.append(color.strip())
+    if tag and tag.strip():
+        if isinstance(db, PostgresConnection):
+            tag_values = "jsonb_array_elements_text(CAST(d.details AS jsonb)->'tags') AS entry(value)"
+        else:
+            tag_values = "json_each(d.details, '$.tags') AS entry"
+        filters.append(f"""EXISTS(SELECT 1 FROM product_descriptions d, {tag_values}
+            WHERE d.product_id=p.id AND d.position=-1 AND entry.value=?)""")
+        params.append(normalize_tag(tag))
     if year_from is not None and year_to is not None and year_from > year_to:
         raise HTTPException(422, 'From year must be before or equal to To year')
     if year_from is not None:
