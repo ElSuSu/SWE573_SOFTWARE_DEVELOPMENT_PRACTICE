@@ -81,6 +81,8 @@ class Description(BaseModel):
     custom_measurements: list[CustomMeasurement] = Field(default_factory=list, max_length=20)
     appearance: str = Field(default='', max_length=2000)
     process_observation: str = Field(default='', max_length=2000)
+    story_relationship: Literal['personal', 'family', 'community', 'observed'] | None = None
+    story_basis: Literal['firsthand', 'attributed', 'fictional'] | None = None
 
     @field_validator('tags', mode='before')
     @classmethod

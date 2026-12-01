@@ -402,7 +402,30 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
         <section className="craft-identity-group" aria-labelledby="craft-name-type">
           <h3 id="craft-name-type">Name and product type</h3>
           <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
-                onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
+                onChange={(event) => update({ cultural_story: event.target.value })}
+                placeholder="Tell a story about this object. Who is connected to it, and why does it matter to them?" /></label>
+          <p className="portal-muted">If someone told you the story or you found it in a source, credit them here. Label imagined stories as fictional.</p>
+          <div className="portal-inline">
+            <label>Your relationship to the story
+              <select value={value.description?.story_relationship || ''}
+                onChange={(event) => update({ description: { ...value.description, story_relationship: event.target.value || null } })}>
+                <option value="">Unspecified</option>
+                <option value="personal">Personal</option>
+                <option value="family">Family</option>
+                <option value="community">Community</option>
+                <option value="observed">Observed</option>
+              </select>
+            </label>
+            <label>How do you know this story?
+              <select value={value.description?.story_basis || ''}
+                onChange={(event) => update({ description: { ...value.description, story_basis: event.target.value || null } })}>
+                <option value="">Unspecified</option>
+                <option value="firsthand">Firsthand recollection or observation</option>
+                <option value="attributed">Told by someone or attributed to a source</option>
+                <option value="fictional">Fictional or imagined</option>
+              </select>
+            </label>
+          </div>
           <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
           <div>
             <div className="portal-inline">
