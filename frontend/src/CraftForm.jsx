@@ -1,4 +1,4 @@
-import { CatalogChoices, DescriptionFields, MakingTools } from './CraftDescription'
+import { CatalogChoices, CustomMeasurements, DescriptionFields, MakingTools } from './CraftDescription'
 import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
@@ -489,6 +489,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                     <button type="button" className="portal-text-button" disabled={busy}
                       onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
                     <DescriptionFields choices={options.physical_options} value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
+                    <CustomMeasurements value={part.description} disabled={busy}
+                      onChange={(description) => updatePart(index, { description })} />
                     {[['Materials', 'material'], ['Techniques', 'technique'], ['Production Process', 'process']].map(([title, kind]) =>
                       <ChoiceGroup key={kind} title={title} kind={kind} choices={options.choices}
                         selected={part[selectionKeys[kind]]} busy={busy}
