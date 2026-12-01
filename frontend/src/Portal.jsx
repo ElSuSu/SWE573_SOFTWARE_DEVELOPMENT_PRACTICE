@@ -9,7 +9,7 @@ import ModerationPanel from './ModerationPanel'
 import './App.css'
 import './Portal.css'
 
-const emptyFilters = { q: '', product_type: '', location: '', material: '', technique: '', category: '', tag: '', color: '', year_from: '', year_to: '', sort: 'relevance' }
+const emptyFilters = { q: '', product_type: '', location: '', photographed_at: '', photo_pin: '', material: '', technique: '', category: '', tag: '', color: '', year_from: '', year_to: '', sort: 'relevance' }
 
 function CraftCard({ craft, onClick }) {
   return <button type="button" className="portal-card" onClick={onClick}>
@@ -265,7 +265,14 @@ export default function Portal() {
         </nav>
         {advanced && <div className="advanced-panel">
           <label>Tag<input maxLength={40} value={filters.tag} onChange={(e) => setFilter('tag', e.target.value)} placeholder="e.g. family keepsake" /></label>
-          <label>Origin<input value={filters.location} onChange={(e) => setFilter('location', e.target.value)} placeholder="Region or country" /></label>
+          <label>Cultural origin<input value={filters.location} onChange={(e) => setFilter('location', e.target.value)} placeholder="Region or country" /></label>
+          <label>Photographed at<input value={filters.photographed_at} maxLength={200}
+            onChange={(e) => setFilter('photographed_at', e.target.value)} placeholder="City, region or country" /></label>
+          <label>Photo map pin<select value={filters.photo_pin} onChange={(e) => setFilter('photo_pin', e.target.value)}>
+            <option value="">Any</option>
+            <option value="with_pin">With a saved pin</option>
+            <option value="without_pin">Named place without a pin</option>
+          </select></label>
           <label>Material<input value={filters.material} onChange={(e) => setFilter('material', e.target.value)} placeholder="e.g. Wool" /></label>
           <label>Technique<input value={filters.technique} onChange={(e) => setFilter('technique', e.target.value)} placeholder="e.g. Weaving" /></label>
           <label>Color<select value={filters.color} onChange={(e) => setFilter('color', e.target.value)}>
