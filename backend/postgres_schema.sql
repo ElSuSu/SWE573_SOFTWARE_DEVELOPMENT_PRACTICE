@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS moderation_reports (
  resolved_at TEXT,
  UNIQUE(reporter_id,subject_type,subject_id)
 );
-DO $
+DO $$
 BEGIN
     IF EXISTS (
         SELECT 1 FROM pg_constraint
@@ -102,8 +102,8 @@ BEGIN
         ALTER TABLE moderation_reports ADD CONSTRAINT moderation_reports_subject_type_check
             CHECK(subject_type IN ('product','attribute_option','choice_option','contribution'));
     END IF;
-END
-$;
+END;
+$$;
 CREATE INDEX IF NOT EXISTS idx_reports_pending ON moderation_reports(status,created_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
