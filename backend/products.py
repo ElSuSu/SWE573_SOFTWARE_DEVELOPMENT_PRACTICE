@@ -77,9 +77,17 @@ class Description(BaseModel):
     textures: list[str] = Field(default_factory=list, max_length=10)
     tools: list[str] = Field(default_factory=list, max_length=20)
     measurements: Measurements | None = None
+    tags: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=12)
     custom_measurements: list[CustomMeasurement] = Field(default_factory=list, max_length=20)
     appearance: str = Field(default='', max_length=2000)
     process_observation: str = Field(default='', max_length=2000)
+
+    @field_validator('tags', mode='before')
+    @classmethod
+    def normalize_tags(cls, values):
+        if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
+            return values
+        return list(dict.fromkeys(' '.join(value.split()).casefold() for value in values))
 
     @field_validator('custom_measurements')
     @classmethod
