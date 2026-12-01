@@ -9,7 +9,7 @@ import ModerationPanel from './ModerationPanel'
 import './App.css'
 import './Portal.css'
 
-const emptyFilters = { q: '', product_type: '', location: '', material: '', technique: '', category: '', color: '', year_from: '', year_to: '', sort: 'relevance' }
+const emptyFilters = { q: '', product_type: '', location: '', material: '', technique: '', category: '', tag: '', color: '', year_from: '', year_to: '', sort: 'relevance' }
 
 function CraftCard({ craft, onClick }) {
   return <button type="button" className="portal-card" onClick={onClick}>
@@ -47,6 +47,10 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
           {(craft.attributes || []).some((item) => item.attribute !== 'Subtype') && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.filter((item) => item.attribute !== 'Subtype').map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
           <DescriptionDetails value={craft.description} />
         </>}
+        {craft.description?.tags?.length > 0 && <div className="portal-attribute">
+          <h3>Tags</h3>
+          <div className="portal-tags">{craft.description.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+        </div>}
         {craft.cultural_story && <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>}
         {craft.photographed_at && <p><strong>Photographed At:</strong> {craft.photographed_at}</p>}
         {craft.parts?.length > 0 && <section>
@@ -260,6 +264,7 @@ export default function Portal() {
               onClick={() => { setFilters((previous) => ({ ...previous, category, product_type: '' })); setOffset(0) }}>{category || 'All categories'}</button>)}
         </nav>
         {advanced && <div className="advanced-panel">
+          <label>Tag<input maxLength={40} value={filters.tag} onChange={(e) => setFilter('tag', e.target.value)} placeholder="e.g. family keepsake" /></label>
           <label>Origin<input value={filters.location} onChange={(e) => setFilter('location', e.target.value)} placeholder="Region or country" /></label>
           <label>Material<input value={filters.material} onChange={(e) => setFilter('material', e.target.value)} placeholder="e.g. Wool" /></label>
           <label>Technique<input value={filters.technique} onChange={(e) => setFilter('technique', e.target.value)} placeholder="e.g. Weaving" /></label>
