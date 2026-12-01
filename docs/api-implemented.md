@@ -48,12 +48,15 @@ GET /api/v1/products?product_type=Kilim&location=Anatolia
 GET /api/v1/products?material=Wool&technique=Weaving&sort=newest&limit=20&offset=0
 ```
 
-- Query parameters: `q`, `product_type`, `location` (cultural origin), `material`, `technique`, `category`, `color`, `year_from`, `year_to`, `sort`, `seed`, `limit`, `offset`.
+- Query parameters: `q`, `product_type`, `location` (cultural origin), `photographed_at` (photo place name), `photo_pin` (`with_pin` or `without_pin`), `tag`, `material`, `technique`, `category`, `color`, `year_from`, `year_to`, `sort`, `seed`, `limit`, `offset`.
 - Advanced filters combine with AND; text search matches multiple craft fields and selected options.
 - `sort`: relevance, newest, oldest, explore; `limit`: 1–100.
 - Draft and soft-deleted records must not leak through public lists, details, related or profile results.
 - User ownership verified server-side using the login bearer token, never a client-supplied owner ID.
 - Option reuse stays inside matching Product Type/attribute; public GET exposes accepted options immediately.
+
+- Cultural origin and photographed location are separate, case-insensitive name filters that combine with other filters. Photo pin filtering considers only records with a known photo place name. A saved pin may represent an approximate location.
+- Year bounds match records whose known production range overlaps the query, including shared boundary years. A record with a start year and no end year is treated as a single year. Unknown production dates remain visible without a year filter and are excluded when either bound is supplied.
 
 ## Operational limits
 
