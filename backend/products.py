@@ -107,8 +107,8 @@ class Description(BaseModel):
 
 
 class ProductionStep(BaseModel):
-    title: str = Field(default='', max_length=100)
-    explanation: str = Field(default='', max_length=1000)
+    title: str = Field(max_length=100)
+    explanation: str = Field(max_length=1000)
 
     @field_validator('title', 'explanation')
     @classmethod
