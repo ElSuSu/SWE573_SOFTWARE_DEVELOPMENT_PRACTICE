@@ -9,6 +9,7 @@ from backend.db import DATABASE_URL_ENV
 from backend.main import app
 from backend.migrate_sqlite import migrate
 from backend.tests.test_auth_products import auth, craft
+from backend.tests.test_moderation import verify_report_limit_and_concurrent_decisions
 
 
 def test_postgres_import_and_restart(tmp_path, monkeypatch):
@@ -81,3 +82,4 @@ def test_postgres_import_and_restart(tmp_path, monkeypatch):
     with TestClient(app) as client:
         assert client.get(new_url).content == image
         assert client.get('/api/v1/products').json() == [original]
+        verify_report_limit_and_concurrent_decisions(client)
