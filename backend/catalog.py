@@ -127,6 +127,8 @@ def list_products(
     q: str | None = Query(default=None, max_length=100),
     product_type: str | None = None,
     location: str | None = Query(default=None,max_length=100),
+    photographed_at: str | None = Query(default=None, max_length=200),
+    photo_pin: Literal['with_pin', 'without_pin'] | None = None,
     material: str | None = Query(default=None,max_length=100),
     technique: str | None = Query(default=None,max_length=100),
     category: str | None = Query(default=None, max_length=100),
@@ -184,6 +186,17 @@ def list_products(
     if location:
         filters.append(f"{search_sql('p.origin_name')} LIKE ? ESCAPE '!'")
         params.append(contains(location))
+    if photographed_at and photographed_at.strip():
+        filters.append(f"""EXISTS(SELECT 1 FROM product_context ctx
+            WHERE ctx.product_id=p.id AND {search_sql('ctx.photographed_at')} LIKE ? ESCAPE '!')""")
+        params.append(contains(photographed_at.strip()))
+    if photo_pin:
+        coordinates = ('ctx.photo_latitude IS NOT NULL AND ctx.photo_longitude IS NOT NULL'
+                       if photo_pin == 'with_pin'
+                       else '(ctx.photo_latitude IS NULL OR ctx.photo_longitude IS NULL)')
+        filters.append(f"""EXISTS(SELECT 1 FROM product_context ctx
+            WHERE ctx.product_id=p.id AND TRIM(ctx.photographed_at) <> ''
+            AND {search_sql('ctx.photographed_at')} <> 'unknown / unverified' AND {coordinates})""")
     for kind,value in [('material',material),('technique',technique)]:
         if value:
             filters.append('''(EXISTS(SELECT 1 FROM product_choices pc JOIN choice_options c
