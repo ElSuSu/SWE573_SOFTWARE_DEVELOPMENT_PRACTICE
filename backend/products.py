@@ -60,14 +60,33 @@ class Measurements(BaseModel):
         return self
 
 
+class CustomMeasurement(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    value: float = Field(allow_inf_nan=False)
+    unit: str = Field(min_length=1, max_length=24)
+
+    @field_validator('name', 'unit', mode='before')
+    @classmethod
+    def normalize_text(cls, value):
+        return ' '.join(value.split()) if isinstance(value, str) else value
+
+
 class Description(BaseModel):
     form: Literal['2D', '3D'] | None = None
     colors: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(default_factory=list, max_length=20)
     textures: list[str] = Field(default_factory=list, max_length=10)
     tools: list[str] = Field(default_factory=list, max_length=20)
     measurements: Measurements | None = None
+    custom_measurements: list[CustomMeasurement] = Field(default_factory=list, max_length=20)
     appearance: str = Field(default='', max_length=2000)
     process_observation: str = Field(default='', max_length=2000)
+
+    @field_validator('custom_measurements')
+    @classmethod
+    def distinct_custom_measurements(cls, measurements):
+        if len({item.name.casefold() for item in measurements}) != len(measurements):
+            raise ValueError('Custom measurement names must be unique')
+        return measurements
 
     @field_validator('textures', 'tools')
     @classmethod
