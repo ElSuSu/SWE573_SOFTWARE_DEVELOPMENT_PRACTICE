@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .db import get_db, Database, Row
 from .auth import current_user
-from .catalog import serialize_product
+from .catalog import normalize_tag, serialize_product
 from .type_fields import PHYSICAL_OPTIONS
 
 router = APIRouter(prefix='/api/v1', tags=['Product Management'])
@@ -87,7 +87,7 @@ class Description(BaseModel):
     def normalize_tags(cls, values):
         if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
             return values
-        return list(dict.fromkeys(' '.join(value.split()).casefold() for value in values))
+        return list(dict.fromkeys(normalize_tag(value) for value in values))
 
     @field_validator('custom_measurements')
     @classmethod
