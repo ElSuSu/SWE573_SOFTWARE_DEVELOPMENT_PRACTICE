@@ -318,7 +318,7 @@ def test_tags_round_trip_and_filter_only_published_crafts(client):
     data['status'] = 'published'
     assert client.put(path, headers=headers, json=data).status_code == 200
     assert client.get(f'/api/v1/products/{product_id}').json()['description']['tags'] == ['family keepsake', 'çini']
-    results = client.get('/api/v1/products', params={'tag': ' Çini ', 'location': data['location']['place_name']}).json()
+    results = client.get('/api/v1/products', params={'tag': ' ÇİNİ ', 'location': data['location']['place_name']}).json()
     assert [entry['id'] for entry in results] == [product_id]
     assert client.get('/api/v1/products', params={'tag': 'çini', 'material': 'nonexistent material'}).json() == []
 
