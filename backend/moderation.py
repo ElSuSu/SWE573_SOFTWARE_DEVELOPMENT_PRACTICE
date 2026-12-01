@@ -9,7 +9,7 @@ from .db import get_db, Database, INTEGRITY_ERRORS
 router=APIRouter(prefix='/api/v1/moderation',tags=['Moderation'])
 
 class NewReport(BaseModel):
-    subject_type: Literal['product','attribute_option','choice_option']
+    subject_type: Literal['product','attribute_option','choice_option','contribution']
     subject_id: int = Field(ge=1)
     reason: str = Field(min_length=5,max_length=1000)
 
@@ -24,6 +24,11 @@ def require_admin(user:Annotated[dict,Depends(current_user)]) -> dict:
 def valid_subject(db:Database,subject_type:str,subject_id:int)->bool:
     if subject_type=='product':
         return db.execute("SELECT 1 FROM products WHERE id=? AND status='published' AND is_deleted=0",(subject_id,)).fetchone() is not None
+    if subject_type == 'contribution':
+        return db.execute("""
+            SELECT 1 FROM craft_contributions c JOIN products p ON p.id=c.product_id
+            WHERE c.id=? AND c.is_deleted=0 AND p.status='published' AND p.is_deleted=0
+        """, (subject_id,)).fetchone() is not None
     table = {'choice_option':'choice_options','attribute_option':'attribute_options'}[subject_type]
     return db.execute(f'SELECT 1 FROM {table} WHERE id=? AND is_active=1',(subject_id,)).fetchone() is not None
 
@@ -40,6 +45,11 @@ def report_content(data:NewReport,user:Annotated[dict,Depends(current_user)],
                          (data.subject_id,user['id'])).fetchone()
         if owned:
             raise HTTPException(422,'Users cannot report their own product')
+    if data.subject_type == 'contribution':
+        owned = db.execute('SELECT 1 FROM craft_contributions WHERE id=? AND author_id=?',
+                           (data.subject_id, user['id'])).fetchone()
+        if owned:
+            raise HTTPException(422, 'Users cannot report their own contribution')
     try:
         row=db.execute('''INSERT INTO moderation_reports(reporter_id,subject_type,subject_id,reason)
                           VALUES(?,?,?,?) RETURNING id''',(user['id'],data.subject_type,data.subject_id,reason))
@@ -78,6 +88,8 @@ def resolve_report(report_id:int,data:Decision,admin:Annotated[dict,Depends(requ
     if data.action=='hide':
         if row['subject_type']=='product':
             db.execute('UPDATE products SET is_deleted=1 WHERE id=?',(row['subject_id'],))
+        elif row['subject_type'] == 'contribution':
+            db.execute('UPDATE craft_contributions SET is_deleted=1 WHERE id=?', (row['subject_id'],))
         else:
             table={'choice_option':'choice_options','attribute_option':'attribute_options'}[row['subject_type']]
             db.execute(f'UPDATE {table} SET is_active=0 WHERE id=?',(row['subject_id'],))
