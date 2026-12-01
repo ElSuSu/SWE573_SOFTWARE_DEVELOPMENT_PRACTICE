@@ -302,3 +302,26 @@ def test_editor_requires_photographed_location_to_publish_but_not_to_save_draft(
     assert 'photographed location' in rejected.text
     data['photographed_at'] = 'Istanbul'
     assert client.post('/api/v1/products', headers=headers, json=data).status_code == 201
+
+
+def test_tags_round_trip_and_filter_only_published_crafts(client):
+    headers = auth(client)
+    data = craft(client)
+    data['description'] = {'tags': [' Family   Keepsake ', 'family keepsake', 'Çini']}
+    created = client.post('/api/v1/products', headers=headers, json=data)
+    assert created.status_code == 201, created.text
+    product_id = created.json()['id']
+    path = f'/api/v1/users/me/products/{product_id}'
+    assert client.get(path, headers=headers).json()['description']['tags'] == ['family keepsake', 'çini']
+    assert client.get('/api/v1/products', params={'tag': 'çini'}).json() == []
+
+    data['status'] = 'published'
+    assert client.put(path, headers=headers, json=data).status_code == 200
+    assert client.get(f'/api/v1/products/{product_id}').json()['description']['tags'] == ['family keepsake', 'çini']
+    results = client.get('/api/v1/products', params={'tag': ' Çini ', 'location': data['location']['place_name']}).json()
+    assert [entry['id'] for entry in results] == [product_id]
+    assert client.get('/api/v1/products', params={'tag': 'çini', 'material': 'nonexistent material'}).json() == []
+
+    data['description']['tags'] = ['family keepsake']
+    assert client.put(path, headers=headers, json=data).status_code == 200
+    assert client.get('/api/v1/products', params={'tag': 'çini'}).json() == []
