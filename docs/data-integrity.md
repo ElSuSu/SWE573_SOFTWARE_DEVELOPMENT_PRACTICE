@@ -51,7 +51,9 @@ Users can report published Products and active choices/attribute options. Report
 - **Admin hides Option:** option gets `is_active=0`; references are **not cascaded or hard-deleted**. New selection lists and public attribute output hide the option. An attempt to re-create the hidden value is rejected, rather than bypassing moderation.
 - **Authorization:** admin role is stored in DB; registration never grants this role. Explicit out-of-band promotion is required. An ordinary user cannot access the admin queue or resolve reports.
 
-Known limitations: no role hierarchy beyond admin, no appeal/restore workflow, no moderation notification emails or reporting rate limit; concurrent resolution/administration needs further hardening. If all options on a previously published product are removed, that product may display an incomplete characteristic and must be repaired by the owner or admin. Do not claim perfect real-world governance.
+Each account can submit up to 10 reports per rolling hour across all eligible subject types. Duplicates still return HTTP 409, and requests above the limit return HTTP 429 with a Retry-After value in seconds. One conditional database update resolves a pending report. A competing decision returns HTTP 409, and any associated hide commits with the resolution.
+
+Known limitations: no role hierarchy beyond admin, no appeal or restore workflow, and no moderation notification emails. The limit applies per account. If all options on a previously published product are removed, that product may display an incomplete characteristic and must be repaired by the owner or admin. Do not claim perfect real-world governance.
 
 Tests: `backend/tests/test_moderation.py`.
 
@@ -80,7 +82,7 @@ Production uses PostgreSQL. SQLite remains an option for local development. The 
 - [ ] Browser tests prove cross-user editing restrictions and report flow.
 - [ ] Confirm migrations and rollback behavior with a persisted earlier-schema database.
 - [ ] Define account-deletion and retention policy.
-- [ ] Review moderation abuse controls and concurrency.
+- [x] Limit reports per account and handle concurrent decisions atomically.
 - [ ] Obtain instructor approval for release/deployment architecture.
 
 Related: [Requirements](requirements.md), [Data Model](data-model.md), [Demo Script](demo-script.md), [Issue #46](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/46).
