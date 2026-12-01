@@ -246,6 +246,7 @@ def test_description_saved_on_craft_and_part(client):
     data['description'] = {'colors': ['Blue', 'White'], 'form': '3D', 'textures': ['Woven']}
     data['parts'] = [{'name': 'Border', 'description': {
         'measurements': {'width': 20, 'unit': 'mm'},
+        'custom_measurements': [{'name': 'Wall angle', 'value': 22.5, 'unit': '°'}],
         'process_observation': 'The artisan tapped a tool against the wood.',
         'tools': ['Chisel', 'Mallet'],
     }}]
@@ -256,12 +257,16 @@ def test_description_saved_on_craft_and_part(client):
     draft = client.get(owner_path, headers=headers).json()
     assert draft['description']['colors'] == ['Blue', 'White']
     assert draft['parts'][0]['description']['measurements'] == {'width': 20, 'unit': 'mm'}
+    assert draft['parts'][0]['description']['custom_measurements'] == [
+        {'name': 'Wall angle', 'value': 22.5, 'unit': '°'}
+    ]
     data['status'] = 'published'
     assert client.put(owner_path, headers=headers, json=data).status_code == 200
     public = client.get(f'/api/v1/products/{product_id}').json()
     assert public['description']['form'] == '3D'
     assert public['description']['textures'] == ['Woven']
     assert public['parts'][0]['description']['tools'] == ['Chisel', 'Mallet']
+    assert public['parts'][0]['description']['custom_measurements'] == draft['parts'][0]['description']['custom_measurements']
     assert public['parts'][0]['description']['process_observation'] == data['parts'][0]['description']['process_observation']
 
 
