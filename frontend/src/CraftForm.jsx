@@ -113,7 +113,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const [searching, setSearching] = useState(false)
   const lastLookup = useRef(0)
   const [newAttribute, setNewAttribute] = useState('')
-  const [addingAttribute, setAddingAttribute] = useState(false)
+  const [attributeTarget, setAttributeTarget] = useState(undefined)
 
   useEffect(() => {
     let active = true
@@ -183,15 +183,37 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     if (!newAttribute.trim()) return
     setBusy(true); setError('')
     try {
-      const attribute = await api('/api/v1/product-types/' + value.product_type_id + '/attributes', {
+      await api('/api/v1/product-types/' + value.product_type_id + '/attributes', {
         method: 'POST', token, body: { name: newAttribute.trim() },
       })
       const fresh = await api('/api/v1/product-types/' + value.product_type_id + '/options')
       setOptions(fresh)
       setNewAttribute('')
-      setAddingAttribute(false)
+      setAttributeTarget(undefined)
     } catch (failure) { setError(failure.message) }
     finally { setBusy(false) }
+  }
+
+  function attributeCreator(target) {
+    if (curated) return null
+
+    function choose(nextTarget) {
+      setNewAttribute('')
+      setAttributeTarget(nextTarget)
+    }
+
+    if (attributeTarget !== target) {
+      return <button type="button" className="portal-text-button" disabled={busy}
+        onClick={() => choose(target)}>+ Add New Attribute</button>
+    }
+
+    return <div className="portal-inline">
+      <input aria-label="Attribute name" maxLength={80} placeholder="Attribute name, e.g. Pattern"
+        value={newAttribute} disabled={busy} onChange={(event) => setNewAttribute(event.target.value)} />
+      <button type="button" disabled={busy || !newAttribute.trim()} onClick={addAttribute}>Add</button>
+      <button type="button" disabled={busy} onClick={() => choose(undefined)}>Cancel</button>
+      <small>This attribute can be reused on other crafts of this product type.</small>
+    </div>
   }
 
   async function addAttributeOption(attributeId, entered, partIndex = null) {
@@ -478,6 +500,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                       selected={part.attribute_option_ids} busy={busy}
                       onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
                       onAdd={curated ? undefined : (entered) => addAttributeOption(attribute.id, entered, index)} />)}
+                    {attributeCreator(part.name)}
                   </div>
                 </details>
               })}
@@ -493,13 +516,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                 selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
                   value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
                 onAdd={curated ? undefined : (entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
-              {!curated && (!addingAttribute ? <button type="button" className="portal-text-button" onClick={() => setAddingAttribute(true)}>+ Add New Attribute</button> : (
-                <div className="portal-inline"><input maxLength={80} placeholder="Attribute name, e.g. Pattern" value={newAttribute}
-                  onChange={(event) => setNewAttribute(event.target.value)} />
-                  <button type="button" disabled={busy} onClick={addAttribute}>Add</button>
-                  <button type="button" onClick={() => setAddingAttribute(false)}>Cancel</button>
-                </div>
-              ))}
+              {attributeCreator(null)}
             </div>
           </details>
           <details className="craft-section">
