@@ -24,6 +24,12 @@
 | 8:30–9:15 | Edit/delete and bookmarks | Owners manage the record; other users' bookmarks follow public visibility | Owner controls and Saved Crafts |
 | 9:15–10:00 | Transparent status | Summarize what works, current limitations and next milestone | Short status table |
 
+### Story examples
+
+- For a firsthand observation, use the contributor's photo of the Paxtakor platform mosaic. Explain what the photograph shows and credit the station reference for the historical context.
+- For a family story, use a family object such as the miniature carriage. Identify which memories came from the contributor and which were shared by a relative.
+- Label imagined examples, such as a fictional chess-set recollection, as fictional in the story basis. Keep any documented details and sources identifiable.
+
 ### Demo preparation checklist
 
 - [ ] Run full Python tests on final PR head; link GitHub Actions run.
