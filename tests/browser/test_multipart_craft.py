@@ -68,7 +68,7 @@ def test_chess_set_draft_and_public_parts():
         expect(owner.get_by_label("Describe by parts")).to_be_checked()
         for part_name, selection in [("Board", "Wood"), ("Pieces", "Painting")]:
             part = owner.locator(".craft-part").filter(has=owner.locator("summary", has_text=part_name))
-            part.locator("summary").click()
+            part.locator(":scope > summary").click()
             expect(part.get_by_label(selection, exact=True)).to_be_checked()
         owner.get_by_role("button", name="Publish", exact=True).click()
         expect(owner.get_by_role("alert")).to_have_count(0)
@@ -84,7 +84,7 @@ def test_chess_set_draft_and_public_parts():
         expect(visitor.get_by_text("Khazrati Imam Complex", exact=False)).to_be_visible()
         for part_name, selection in [("Board", "Wood"), ("Pieces", "Painting")]:
             part = visitor.locator(".craft-part").filter(has=visitor.locator("summary", has_text=part_name))
-            part.locator("summary").click()
+            part.locator(":scope > summary").click()
             expect(part).to_have_attribute("open", "")
             expect(part.locator(".craft-section-fields")).to_contain_text(selection)
         browser.close()
