@@ -18,6 +18,16 @@ function CraftCard({ craft, onClick }) {
   </button>
 }
 
+const storyBasisLabels = {
+  firsthand: 'Firsthand recollection or observation',
+  attributed: 'Attributed account',
+  fictional: 'Fictional or imagined story',
+}
+
+const storyRelationshipLabels = {
+  personal: 'Personal', family: 'Family', community: 'Community', observed: 'Observed',
+}
+
 function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
@@ -51,7 +61,14 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
           <h3>Tags</h3>
           <div className="portal-tags">{craft.description.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
         </div>}
-        {craft.cultural_story && <div className="portal-attribute"><h3>Cultural Story</h3><p>{craft.cultural_story}</p></div>}
+        {craft.cultural_story && <div className="portal-attribute">
+          <h3>Cultural Story</h3>
+          {storyBasisLabels[craft.description?.story_basis] &&
+            <p><strong>{storyBasisLabels[craft.description.story_basis]}</strong></p>}
+          {storyRelationshipLabels[craft.description?.story_relationship] &&
+            <p className="portal-muted">Contributor connection: {storyRelationshipLabels[craft.description.story_relationship]}</p>}
+          <p>{craft.cultural_story}</p>
+        </div>}
         {craft.photographed_at && <p><strong>Photographed At:</strong> {craft.photographed_at}</p>}
         {craft.parts?.length > 0 && <section>
           <h3>Craft description by part</h3>
