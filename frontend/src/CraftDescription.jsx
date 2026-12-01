@@ -1,5 +1,18 @@
 import { useState } from 'react'
 
+const toolDefinitions = {
+  Chisel: 'A cutting tool with a sharpened edge, used to remove or shape material.',
+  Mallet: 'A striking tool with a broad head, often used to drive a chisel.',
+  Hammer: 'A striking tool used to shape material or drive another tool.',
+  'Carving knife': 'A knife used to cut and shape a surface by hand.',
+  Brush: 'A tool with bristles used to apply pigment, glaze or finish.',
+  Needle: 'A pointed tool used to pass thread through material.',
+  Loom: 'A frame or machine that holds threads under tension while they are woven.',
+  'Crochet hook': 'A hooked tool that pulls loops of yarn through one another.',
+  "Potter's wheel": 'A rotating platform used to shape a clay vessel.',
+  Mold: 'A form that shapes material as it is pressed or cast.',
+}
+
 const dimensions = ['Length', 'Width', 'Height', 'Depth', 'Thickness', 'Diameter']
 
 export function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
@@ -104,8 +117,17 @@ export function CustomMeasurements({ value, onChange, disabled }) {
 }
 
 export function MakingTools({ value, choices, onChange, disabled }) {
-  return <CatalogChoices label="Tools" choices={choices} selected={value?.tools} disabled={disabled}
-    onChange={(tools) => onChange({ ...value, tools })} />
+  const definedTools = (choices || []).filter((tool) => Object.hasOwn(toolDefinitions, tool))
+  return <div>
+    <CatalogChoices label="Tools" choices={choices} selected={value?.tools} disabled={disabled}
+      onChange={(tools) => onChange({ ...value, tools })} />
+    {definedTools.length > 0 && <details className="portal-muted">
+      <summary>Tool definitions</summary>
+      <dl>{definedTools.map((tool) => <div key={tool}>
+        <dt>{tool}</dt><dd>{toolDefinitions[tool]}</dd>
+      </div>)}</dl>
+    </details>}
+  </div>
 }
 
 export function DescriptionDetails({ value }) {
