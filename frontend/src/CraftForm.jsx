@@ -550,6 +550,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
                 return <details className="craft-part" key={part.name} open={part.name === expandedPart}>
                   <summary>{part.name}</summary>
                   <div className="craft-section-fields">
+                    {part.name.trim().toLowerCase() === 'binding' && <p className="portal-muted">
+                      Binding is a strip or wrapping that finishes an edge or holds parts together.
+                    </p>}
                     <button type="button" className="portal-text-button" disabled={busy}
                       onClick={() => update({ parts: value.parts.filter((_, i) => i !== index) })}>Remove {part.name}</button>
                     <DescriptionFields choices={options.physical_options} value={part.description} disabled={busy} onChange={(description) => updatePart(index, { description })} />
@@ -609,10 +612,18 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   )
 }
 
+const attributeHelp = new Map([
+  ['Surface finish', 'Describe the treatment or appearance of the outer surface.'],
+  ['Board Pattern', 'Describe the arrangement of squares and any border motifs on the board.'],
+  ['Quilt structure', 'Describe how the quilt top is constructed, for example from joined pieces or a continuous cloth.'],
+  ['Weave structure', 'Describe how the strands interlace or join to form the object.'],
+])
+
 function AttributeRow({ attribute, selected, onToggle, onAdd, busy }) {
   const [custom, setCustom] = useState('')
   const [adding, setAdding] = useState(false)
   return <fieldset className="portal-fieldset"><legend>{attribute.name}</legend>
+    {attributeHelp.has(attribute.name) && <p className="portal-muted">{attributeHelp.get(attribute.name)}</p>}
     <div className="portal-checks">
       {attribute.options.map((option) => <label key={option.id} className="portal-check">
         <input type="checkbox" checked={selected.includes(option.id)} onChange={() => onToggle(option.id)} />{option.value}
