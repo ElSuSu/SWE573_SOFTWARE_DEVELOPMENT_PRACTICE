@@ -1,4 +1,7 @@
 """Integration tests: report decisions must not break stored craft references."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from fastapi.testclient import TestClient
 from backend.db import open_db
@@ -192,3 +195,75 @@ def test_craft_comments_and_stories_are_independently_moderated(client):
     draft_url = f"/api/v1/products/{draft.json()['id']}/contributions"
     assert client.get(draft_url).status_code == 404
     assert client.post(draft_url, json=comment, headers=bob).status_code == 404
+
+
+def verify_report_limit_and_concurrent_decisions(client):
+    reporter = login(client, 'reporter_limit', 'reporter_limit@example.com')
+    other = login(client, 'other_reporter', 'other_reporter@example.com')
+    arbiter = login(client, 'arbiter_one', 'arbiter_one@example.com')
+    reviewer = login(client, 'arbiter_two', 'arbiter_two@example.com')
+    db = open_db()
+    try:
+        db.execute("UPDATE users SET is_admin=1 WHERE username IN ('arbiter_one','arbiter_two')")
+        options = [
+            db.execute("""
+                INSERT INTO choice_options(product_type_id,kind,label)
+                VALUES(1,'material',?) RETURNING id
+            """, (f'Rate-limit fixture {index}',)).fetchone()['id']
+            for index in range(12)
+        ]
+        db.commit()
+    finally:
+        db.close()
+
+    url = '/api/v1/moderation/reports'
+
+    def report(option_id, headers):
+        return client.post(url, headers=headers, json={
+            'subject_type': 'choice_option', 'subject_id': option_id, 'reason': 'Review this material.',
+        })
+
+    initial = [report(option_id, reporter) for option_id in options[:9]]
+    assert [result.status_code for result in initial] == [201] * 9
+    start = Barrier(2)
+
+    def submit(option_id):
+        start.wait(timeout=5)
+        return report(option_id, reporter)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(submit, options[9:11]))
+    assert sorted(response.status_code for response in outcomes) == [201, 429]
+    blocked = next(response for response in outcomes if response.status_code == 429)
+    assert 1 <= int(blocked.headers['Retry-After']) <= 3600
+    assert report(options[0], reporter).status_code == 409
+    assert report(options[11], other).status_code == 201
+
+    report_id = initial[0].json()['id']
+    start = Barrier(2)
+
+    def decide(decision):
+        action, headers = decision
+        start.wait(timeout=5)
+        return client.post(f'{url}/{report_id}/resolve', headers=headers, json={'action': action})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        decisions = list(pool.map(decide, [('hide', arbiter), ('dismiss', reviewer)]))
+    assert sorted(response.status_code for response in decisions) == [200, 409]
+    winner = next(response.json()['status'] for response in decisions if response.status_code == 200)
+
+    db = open_db()
+    try:
+        stored = db.execute('SELECT status FROM moderation_reports WHERE id=?', (report_id,)).fetchone()
+        assert stored['status'] == winner
+        option = db.execute('SELECT is_active FROM choice_options WHERE id=?', (options[0],)).fetchone()
+        assert option['is_active'] == (0 if winner == 'actioned' else 1)
+        db.execute('UPDATE moderation_reports SET created_at=? WHERE id=?', ('2000-01-01 00:00:00', report_id))
+        db.commit()
+    finally:
+        db.close()
+    assert report(options[11], reporter).status_code == 201
+
+
+def test_sqlite_report_limit_and_concurrent_decisions(client):
+    verify_report_limit_and_concurrent_decisions(client)
