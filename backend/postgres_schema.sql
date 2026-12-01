@@ -105,6 +105,7 @@ BEGIN
 END;
 $$;
 CREATE INDEX IF NOT EXISTS idx_reports_pending ON moderation_reports(status,created_at);
+CREATE INDEX IF NOT EXISTS idx_reports_reporter_created ON moderation_reports(reporter_id,created_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_products_owner ON products(owner_id);
 CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,is_deleted,created_at);
