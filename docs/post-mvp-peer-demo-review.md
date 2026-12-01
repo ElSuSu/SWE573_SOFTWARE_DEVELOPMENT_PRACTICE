@@ -1,0 +1,22 @@
+# Post-MVP peer demo review
+
+This review records decisions from issue [#50](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/50). It uses the current catalog workflow, the peer demo notes, and the checks below.
+
+| Idea | Current behavior | Decision and rationale |
+| --- | --- | --- |
+| Admin account actions | The admin queue handles reports and can hide reported content. The admin role is assigned outside the portal. [Admin panel](../frontend/src/ModerationPanel.jsx) · [Moderation API](../backend/moderation.py) | Defer account blocking and in-app role grants. Account-level actions need their own authorization rules, audit history, and session revocation policy. |
+| Ordered production steps | Authors select production process terms for a craft or part. Public detail displays the selected terms. [Craft form](../frontend/src/CraftForm.jsx) · [Craft serialization](../backend/catalog.py) | Prioritize an optional ordered list with a title and explanation for each step. Keep the current terms as searchable attributes and preserve them on existing records. |
+| Transmission of know-how and current practice | Cultural Story and community stories can describe lived experience. Neither adds a structured transmission field or a practice-status claim. [Contributions API](../backend/contributions.py) | Consider optional transmission details and a separate practice status with an explicit unknown value, location and source. A craft can be practiced in one place and discontinued in another. Review moderation and evidence requirements before exposing it as a filter. |
+| Video | The craft media workflow handles photos. [Craft form](../frontend/src/CraftForm.jsx) | Defer video uploads. Storage, captions and playback introduce new requirements. A source link could be scoped separately if contributors need it. |
+| Comparison | Product detail shows attributes and related crafts. [Public detail](../frontend/src/Portal.jsx) | Keep the earlier deferral. A comparison view first needs a stable comparison model for units, custom attributes and part-level differences. |
+| Follow and personal feed | Public profiles and private bookmarks already support discovery and saving. [Portal](../frontend/src/Portal.jsx) | Defer following and a personalized feed. Revisit if users need to track contributors across multiple visits. |
+| Notifications | Reports and contributions have workflows in the portal. The current interfaces provide feedback in those screens. [Moderation panel](../frontend/src/ModerationPanel.jsx) · [Community contributions](../frontend/src/CraftContributions.jsx) | Defer general notifications. If needed, begin with a narrowly defined event such as a report decision and decide who should receive it. |
+| Wikidata suggestions | The form uses product-type options and location lookup. [Craft form](../frontend/src/CraftForm.jsx) · [Craft options API](../backend/options.py) | Defer external entity suggestions. A future experiment should retain the contributor's selected label, store the identifier separately, and support manual entry when the remote lookup is unavailable. |
+
+## Existing behavior checked
+
+- **Photo and form state.** The Chromium [customer journey](../tests/browser/test_mvp_browser.py) enters a craft name before photo selection, submits a batch with an unreadable HEIC and a readable image, and checks that the valid photo and the field both remain. It then saves and reopens the draft and checks that both persist. This covers the peer symptom in this browser workflow. The HEIC fixture is intentionally unreadable and does not establish behavior for an actual iPhone photo.
+- **Image descriptions.** On public detail, the main image uses the supplied caption as alternative text and falls back to the craft name. Thumbnails use numbered labels. [Public detail](../frontend/src/Portal.jsx) A generic fallback can leave details unexplained, so a future accessibility task can add author guidance and review image and thumbnail names.
+- **Profile links.** Product detail links the author to the public profile and the signed-in navigation exposes My Profile. Community contribution headers currently display their author names as text. [Portal](../frontend/src/Portal.jsx) · [Community contributions](../frontend/src/CraftContributions.jsx) Linking community author names can reuse the existing public-profile route.
+
+The first candidate for implementation is ordered production steps. The other items need stronger user evidence or a separately agreed scope.
