@@ -85,6 +85,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     product_type_id: initial.product_type_id || types.find((t) => t.name === initial.product_type)?.id || 1,
     cover_index: Math.max(0, initial.images?.findIndex((image) => image.is_cover) ?? 0),
   }) : blank())
+  const [tagInput, setTagInput] = useState('')
+  const [tagNotice, setTagNotice] = useState('')
+  const tags = value.description?.tags || []
   const [family, setFamily] = useState('')
   const [homeGroup, setHomeGroup] = useState('')
   const currentType = types.find((type) => type.id === value.product_type_id)
@@ -133,6 +136,22 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   function update(patch) {
     setValue((previous) => ({ ...previous, ...patch }))
     setDirty(true)
+  }
+
+  function updateTags(nextTags) {
+    update({ description: { ...value.description, tags: nextTags } })
+  }
+
+  function addTag() {
+    const tag = tagInput.trim().replace(/\s+/g, ' ').toLowerCase()
+    if (!tag || tags.length >= 12) return
+    if (tags.includes(tag)) {
+      setTagNotice('This tag is already added.')
+      return
+    }
+    updateTags([...tags, tag])
+    setTagInput('')
+    setTagNotice('')
   }
 
   function setType(id) {
@@ -385,6 +404,28 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
                 onChange={(event) => update({ cultural_story: event.target.value })} placeholder="Describe the craft's cultural context and significance." /></label>
           <label>Product Name<input maxLength={100} value={value.name} onChange={(event) => update({ name: event.target.value })} /></label>
+          <div>
+            <div className="portal-inline">
+              <label>Tags
+                <input value={tagInput} maxLength={40} placeholder="e.g. family keepsake"
+                  disabled={busy || tags.length >= 12}
+                  onChange={(event) => { setTagInput(event.target.value); setTagNotice('') }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                    event.preventDefault()
+                    addTag()
+                  }} />
+              </label>
+              <button type="button" disabled={busy || !tagInput.trim() || tags.length >= 12} onClick={addTag}>Add tag</button>
+            </div>
+            {tagNotice && <p role="status">{tagNotice}</p>}
+            {tags.length > 0 && <div className="portal-tags">
+              {tags.map((tag) => <span key={tag}>{tag}{' '}
+                <button type="button" disabled={busy} aria-label={'Remove tag ' + tag}
+                  onClick={() => { updateTags(tags.filter((item) => item !== tag)); setTagNotice('') }}>×</button>
+              </span>)}
+            </div>}
+          </div>
           <CatalogChoices label="Craft colors" choices={options.physical_options?.colors} selected={value.description?.colors}
             disabled={busy} onChange={(colors) => update({ description: { ...value.description, colors } })} />
           <label>Category<select aria-label="Category" value={activeFamily} disabled={busy} onChange={(event) => {
