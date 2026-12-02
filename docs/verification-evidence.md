@@ -115,4 +115,4 @@ For application unit/integration tests:
 python -m pytest backend/tests -q
 ```
 
-The live deployment uses `feature/postgresql-migration`.
+Render deploys `main`. Earlier run links above identify the revisions tested at the time.
