@@ -5,3 +5,10 @@
 .craft-viewer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem; }
 .craft-viewer-actions button { color: white; background: #29382e; border: 1px solid #9cac9f; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
 .craft-viewer-actions button:disabled { opacity: 0.5; }
+
+.craft-photo-credit { overflow-wrap: anywhere; font-size: .875rem; }
+.craft-photo-credit p { margin: .3rem 0; white-space: pre-wrap; }
+.craft-photo-credit a { color: inherit; text-decoration: underline; }
+.craft-viewer .craft-photo-credit { flex: 0 1 auto; max-height: 22vh; overflow: auto; padding: .5rem 1rem; }
+.craft-detail-gallery .photo-open { touch-action: pan-y pinch-zoom; }
+.portal-avatar-fallback { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: #e3ece4; color: #315b46; font-size: 1.65rem; font-weight: 700; }
