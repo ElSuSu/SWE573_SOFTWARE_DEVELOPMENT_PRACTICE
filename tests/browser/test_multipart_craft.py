@@ -80,8 +80,10 @@ def test_chess_set_draft_and_public_parts():
         visitor.goto("http://127.0.0.1:5173/")
         visitor.get_by_placeholder("Search crafts, materials, locations...").fill(name)
         visitor.locator(".portal-card").filter(has_text=name).click()
-        expect(visitor.get_by_text("Craft description by part", exact=True)).to_be_visible()
+        visitor.get_by_text("Locations", exact=True).click()
         expect(visitor.get_by_text("Khazrati Imam Complex", exact=False)).to_be_visible()
+        visitor.get_by_text("Parts (2)", exact=True).click()
+        assert visitor.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         for part_name, selection in [("Board", "Wood"), ("Pieces", "Painting")]:
             part = visitor.locator(".craft-part").filter(has=visitor.locator("summary", has_text=part_name))
             part.locator(":scope > summary").click()

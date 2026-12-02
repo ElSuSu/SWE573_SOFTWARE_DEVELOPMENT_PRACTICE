@@ -160,6 +160,7 @@ def test_customer_facing_craft_journey():
             page.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix).first.click()
             expect(page.get_by_text('Blue, White',exact=False)).to_be_visible()
             expect(page.get_by_text('Loom',exact=False)).to_be_visible()
+            page.get_by_text('Locations',exact=True).click()
             expect(page.get_by_text('Cultural origin map',exact=True)).to_be_visible()
             photo_trigger = page.get_by_role('button', name='Enlarge photo', exact=True)
             photo_trigger.press('Enter')
