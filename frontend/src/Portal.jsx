@@ -1,6 +1,6 @@
 import { DescriptionDetails, OtherDetails } from './CraftDescription'
 import CraftMap from './CraftMap'
-import PhotoViewer from './PhotoViewer'
+import PhotoViewer, { PhotoCredit, usePhotoSwipe } from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 import CraftContributions from './CraftContributions'
@@ -37,6 +37,7 @@ function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack,
   const image = images[active]
   const picture = image ? mediaUrl(image.image_url) : ''
   function change(delta) { setActive((i) => (i + delta + images.length) % images.length) }
+  const swipe = usePhotoSwipe(change, images.length > 1)
   const story = craft.cultural_story || ''
   const storyCut = story.lastIndexOf(' ', 320)
   const storyCanExpand = story.length > 360
@@ -46,11 +47,10 @@ function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack,
     <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.description?.custom_category || craft.product_type}</span></div>
     <div className="portal-detail-grid">
       <section className="craft-detail-gallery" aria-label="Craft photographs">
-        {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={image.caption || craft.name} /></button> : <p>No image provided</p>}
+        {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" {...swipe} onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={image.caption || craft.name} /></button> : <p>No image provided</p>}
         <div className="portal-thumbnails">{images.map((item, i) => <button type="button" className={active === i ? 'active' : ''} aria-pressed={active === i} key={item.image_url} onClick={() => setActive(i)}><img src={mediaUrl(item.image_url)} alt={'Photo ' + (i + 1)} /></button>)}</div>
         {images.length > 1 && <div className="portal-actions"><button type="button" className="portal-outline" onClick={() => change(-1)}>← Previous</button><span>{active + 1} / {images.length}</span><button type="button" className="portal-outline" onClick={() => change(1)}>Next →</button></div>}
-        {image?.caption && <p className="portal-muted">{image.caption}</p>}
-        {image?.source_name && <p className="portal-muted">Photo credit: {image.source_name}</p>}
+        <PhotoCredit photo={image} />
       </section>
       <section className="craft-detail-intro">
         <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
@@ -356,7 +356,8 @@ export default function Portal() {
     {screen === 'admin' && user?.is_admin && <ModerationPanel token={token} onBack={backToExplore} />}
     {screen === 'profile' && publicProfile && <main className="portal-page">
       <div className="portal-section-head"><div><p className="portal-eyebrow">CRAFT CONTRIBUTOR</p><h1>@{publicProfile.username}</h1></div><button className="portal-outline" onClick={backToExplore}>Explore</button></div>
-      {publicProfile.avatar_url && <img className="portal-avatar" src={mediaUrl(publicProfile.avatar_url)} alt={publicProfile.username} />}
+      {publicProfile.avatar_url ? <img className="portal-avatar" src={mediaUrl(publicProfile.avatar_url)} alt={publicProfile.username} />
+        : <span className="portal-avatar-fallback" aria-hidden="true">{publicProfile.username.slice(0, 1).toUpperCase()}</span>}
       {publicProfile.bio && <p>{publicProfile.bio}</p>}
       {user?.id === publicProfile.id && <section className="portal-panel portal-form"><h2>Edit My Profile</h2>
         <label>Bio<textarea rows={3} maxLength={300} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} /></label>
