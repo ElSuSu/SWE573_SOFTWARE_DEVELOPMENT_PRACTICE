@@ -18,6 +18,11 @@ export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' })
     return () => element.close()
   }, [])
 
+  function dismiss() {
+    dialog.current.close()
+    onClose()
+  }
+
   async function submit(event) {
     event.preventDefault()
     setError(''); setNotice(''); setBusy(true)
@@ -47,10 +52,10 @@ export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' })
   const heading = mode === 'register' ? 'Create your account' : mode.startsWith('reset') ? 'Reset your password' : 'Welcome back'
   return (
     <dialog ref={dialog} className="portal-modal-overlay" aria-label="Account access"
-      onCancel={(event) => { event.preventDefault(); onClose() }}
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      onCancel={(event) => { event.preventDefault(); dismiss() }}
+      onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss() }}>
       <section className="portal-modal">
-        <button type="button" className="portal-close" onClick={onClose} aria-label="Close">×</button>
+        <button type="button" className="portal-close" onClick={dismiss} aria-label="Close">×</button>
         <h2>{heading}</h2>
         <p>{mode.startsWith('reset') ? 'Use your account email or a reset link sent to you.' : 'Save cultural crafts and contribute your own stories.'}</p>
         <form onSubmit={submit} className="portal-form">
