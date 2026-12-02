@@ -306,12 +306,13 @@ def get_product(product_id: int, db: Annotated[Database, Depends(get_db)]):
     return serialize_product(row,db)
 
 @router.get('/products/{product_id}/related')
-def related_products(product_id:int,db:Annotated[Database,Depends(get_db)]):
+def related_products(product_id: int, db: Annotated[Database, Depends(get_db)],
+                     limit: int = Query(default=6, ge=1, le=7)):
     selected=db.execute("SELECT product_type_id FROM products WHERE id=? AND status='published' AND is_deleted=0",(product_id,)).fetchone()
     if selected is None:
         raise HTTPException(404,'Product not found')
     rows=db.execute('''SELECT p.*,pt.name AS product_type FROM products p
                        JOIN product_types pt ON pt.id=p.product_type_id
                        WHERE p.product_type_id=? AND p.id!=? AND p.status='published' AND p.is_deleted=0
-                       ORDER BY p.created_at DESC,p.id DESC LIMIT 6''',(selected['product_type_id'],product_id)).fetchall()
+                       ORDER BY p.created_at DESC,p.id DESC LIMIT ?''',(selected['product_type_id'],product_id,limit)).fetchall()
     return [serialize_product(row,db) for row in rows]
