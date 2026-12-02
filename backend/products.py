@@ -210,11 +210,13 @@ class CraftInput(Selections):
         return self
 
 def check_type_and_selections(db:Database, craft:CraftInput):
-    product_type = db.execute('SELECT name FROM product_types WHERE id=?', (craft.product_type_id,)).fetchone()
+    product_type = db.execute("""SELECT pt.name,c.category FROM product_types pt
+                              LEFT JOIN custom_product_types c ON c.type_id=pt.id WHERE pt.id=?""",
+                              (craft.product_type_id,)).fetchone()
     if product_type is None:
         raise HTTPException(422, 'Unknown Product Type')
     if craft.description and craft.description.custom_category:
-        if TYPE_NAV.get(product_type['name'], (None,))[0] != 'Other':
+        if (product_type['category'] or TYPE_NAV.get(product_type['name'], (None,))[0]) != 'Other':
             raise HTTPException(422, 'Custom category names require the Other category')
     for selections in (craft, *craft.parts):
         check_selections(db, craft.product_type_id, selections)
