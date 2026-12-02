@@ -418,3 +418,18 @@ def test_ordered_production_steps_survive_draft_and_publish(client):
     data['description']['production_steps'] = []
     assert client.put(path, json=data, headers=owner).status_code == 200
     assert not client.get(public).json()['description'].get('production_steps')
+
+
+def test_other_category_custom_name_round_trip(client):
+    owner = auth(client)
+    types = client.get('/api/v1/product-types').json()
+    other = next(item['id'] for item in types if item['name'] == 'Other Craft')
+    draft = {'product_type_id': other, 'status': 'draft',
+             'description': {'custom_category': '  Paper folding  '}}
+    saved = client.post('/api/v1/products', json=draft, headers=owner)
+    assert saved.status_code == 201, saved.text
+    path = f"/api/v1/users/me/products/{saved.json()['id']}"
+    assert client.get(path, headers=owner).json()['description']['custom_category'] == 'Paper folding'
+    assert client.put(path, json={**draft, 'product_type_id': 1}, headers=owner).status_code == 422
+    assert client.put(path, json={**draft, 'description': {'custom_category': ' '}}, headers=owner).status_code == 200
+    assert not client.get(path, headers=owner).json()['description'].get('custom_category')
