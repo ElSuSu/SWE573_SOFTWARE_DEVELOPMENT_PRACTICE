@@ -28,8 +28,8 @@ IndigenousCraft is a product-centered information management system that links c
 
 ## Release checks
 
-- [ ] Reopen the chess-set draft and check the board and pieces on the signed-out detail page after publication ([#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47)).
-- [ ] Verify SMTP delivery, photo provenance, accessibility and instructor submission requirements.
+- [x] Verified the published chess set and its separately recorded parts on Render ([live detail](https://indigenouscraft-swe573.onrender.com/?product=18), [verification #47](../../issues/47)).
+- [ ] Verify production password-reset email delivery, physical-phone uploads, live map lookup, photo permissions and instructor submission requirements ([release checklist](../../issues/28)).
 
 [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
