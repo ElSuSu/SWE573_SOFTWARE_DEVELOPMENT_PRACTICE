@@ -32,29 +32,53 @@ const storyRelationshipLabels = {
 function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProfile, onReport, token, user, onLogin }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
+  const [storyExpanded, setStoryExpanded] = useState(false)
   const images = craft.images || []
   const image = images[active]
   const picture = image ? mediaUrl(image.image_url) : ''
   function change(delta) { setActive((i) => (i + delta + images.length) % images.length) }
-  useEffect(() => { setActive(0); setLightbox(false) }, [craft.id])
+  const story = craft.cultural_story || ''
+  const storyCut = story.lastIndexOf(' ', 320)
+  const storyCanExpand = story.length > 360
+  const storyPreview = story.slice(0, storyCut > 200 ? storyCut : 320)
+  useEffect(() => { setActive(0); setLightbox(false); setStoryExpanded(false) }, [craft.id])
   return <main className="portal-page portal-detail">
     <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.product_type}</span></div>
     <div className="portal-detail-grid">
-      <section>
+      <section className="craft-detail-gallery" aria-label="Craft photographs">
         {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={image.caption || craft.name} /></button> : <p>No image provided</p>}
-        <div className="portal-thumbnails">{images.map((item, i) => <button type="button" className={active === i ? 'active' : ''} key={item.image_url} onClick={() => setActive(i)}><img src={mediaUrl(item.image_url)} alt={'Photo ' + (i + 1)} /></button>)}</div>
+        <div className="portal-thumbnails">{images.map((item, i) => <button type="button" className={active === i ? 'active' : ''} aria-pressed={active === i} key={item.image_url} onClick={() => setActive(i)}><img src={mediaUrl(item.image_url)} alt={'Photo ' + (i + 1)} /></button>)}</div>
         {images.length > 1 && <div className="portal-actions"><button type="button" className="portal-outline" onClick={() => change(-1)}>← Previous</button><span>{active + 1} / {images.length}</span><button type="button" className="portal-outline" onClick={() => change(1)}>Next →</button></div>}
         {image?.caption && <p className="portal-muted">{image.caption}</p>}
         {image?.source_name && <p className="portal-muted">Photo credit: {image.source_name}</p>}
       </section>
-      <section>
+      <section className="craft-detail-intro">
         <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
         {craft.author && <button className="portal-text-button" onClick={() => onProfile(craft.author.id)}>By @{craft.author.username} · View profile</button>}
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button></div>
+        {story && <section className="craft-detail-story" aria-labelledby="craft-story-heading">
+          <h2 id="craft-story-heading">Cultural Story</h2>
+          {storyBasisLabels[craft.description?.story_basis] &&
+            <p><strong>{storyBasisLabels[craft.description.story_basis]}</strong></p>}
+          {storyRelationshipLabels[craft.description?.story_relationship] &&
+            <p className="portal-muted">Contributor connection: {storyRelationshipLabels[craft.description.story_relationship]}</p>}
+          <p id="craft-story-text">{storyCanExpand && !storyExpanded ? storyPreview + '…' : story}</p>
+          {storyCanExpand && <button type="button" className="portal-text-button" aria-expanded={storyExpanded}
+            aria-controls="craft-story-text" onClick={() => setStoryExpanded(!storyExpanded)}>
+            {storyExpanded ? 'Read less' : 'Read full story'}
+          </button>}
+        </section>}
+      </section>
+    </div>
+    <section className="craft-detail-record" aria-labelledby="craft-record-heading">
+      <h2 id="craft-record-heading">Craft details</h2>
+      <details className="craft-detail-group" open>
+        <summary>Overview</summary>
+        <div className="craft-detail-group-body">
         {craft.description_mode === 'parts' && craft.description?.colors?.length > 0 &&
           <p><strong>Colors:</strong> {craft.description.colors.join(', ')}</p>}
         {craft.description_mode !== 'parts' && <>
-          {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
+          {[['Materials', craft.materials], ['Techniques', craft.techniques], ['Production Process', craft.production_process]].filter(([, values]) => values?.length).map(([title, values]) => <div className="portal-attribute" key={title}><h3>{title}</h3><div className="portal-tags">{(values || []).map((v) => <span key={v}>{v}</span>)}</div></div>)}
           {(craft.attributes || []).some((item) => item.attribute !== 'Subtype') && <div className="portal-attribute"><h3>Other Attributes</h3><div className="portal-tags">{craft.attributes.filter((item) => item.attribute !== 'Subtype').map((item, i) => <span key={i}>{item.attribute}: {item.value}</span>)}</div></div>}
           <DescriptionDetails value={craft.description} />
         </>}
@@ -62,17 +86,12 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
           <h3>Tags</h3>
           <div className="portal-tags">{craft.description.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
         </div>}
-        {craft.cultural_story && <div className="portal-attribute">
-          <h3>Cultural Story</h3>
-          {storyBasisLabels[craft.description?.story_basis] &&
-            <p><strong>{storyBasisLabels[craft.description.story_basis]}</strong></p>}
-          {storyRelationshipLabels[craft.description?.story_relationship] &&
-            <p className="portal-muted">Contributor connection: {storyRelationshipLabels[craft.description.story_relationship]}</p>}
-          <p>{craft.cultural_story}</p>
-        </div>}
-        {craft.photographed_at && <p><strong>Photographed At:</strong> {craft.photographed_at}</p>}
-        {craft.parts?.length > 0 && <section>
-          <h3>Craft description by part</h3>
+        </div>
+      </details>
+
+        {craft.parts?.length > 0 && <details className="craft-detail-group">
+          <summary>Parts ({craft.parts.length})</summary>
+          <div className="craft-detail-group-body">
           {craft.parts.map((part) => <details className="craft-part" key={part.name}>
             <summary>{part.name}</summary>
             <div className="craft-section-fields">
@@ -83,11 +102,18 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
             {part.attributes.map(({ attribute, value }) => <p key={attribute + ':' + value}><strong>{attribute}:</strong> {value}</p>)}
             </div>
           </details>)}
-        </section>}
-        <CraftMap initiallyOpen title="Photographed location" latitude={craft.photo_latitude} longitude={craft.photo_longitude} />
-        <CraftMap initiallyOpen title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
-      </section>
-    </div>
+          </div>
+        </details>}
+      {(craft.photographed_at || craft.photo_latitude != null || craft.location?.latitude != null) && <details className="craft-detail-group">
+        <summary>Locations</summary>
+        <div className="craft-detail-group-body">
+          {craft.photographed_at && <p><strong>Photographed at:</strong> {craft.photographed_at}</p>}
+          {craft.location?.place_name && <p><strong>Cultural origin:</strong> {craft.location.place_name}</p>}
+        <CraftMap title="Photographed location" latitude={craft.photo_latitude} longitude={craft.photo_longitude} />
+        <CraftMap title="Cultural origin" latitude={craft.location?.latitude} longitude={craft.location?.longitude} />
+        </div>
+      </details>}
+    </section>
     {craft.description?.production_steps?.length > 0 && <section className="portal-related" aria-labelledby="production-steps-heading">
       <h2 id="production-steps-heading">Production steps</h2>
       <ol>
