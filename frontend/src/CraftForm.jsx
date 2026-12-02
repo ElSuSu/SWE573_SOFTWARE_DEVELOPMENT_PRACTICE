@@ -79,7 +79,7 @@ const blank = () => ({
   attribute_option_ids: [], parts: [], photographed_at: '', status: 'draft', cover_index: 0,
 })
 
-export default function CraftForm({ token, types, initial, onSave, onCancel }) {
+export default function CraftForm({ token, types, initial, onSave, onCancel, onTypeAdded }) {
   const [value, setValue] = useState(() => initial ? ({
     ...blank(), ...initial,
     product_type_id: initial.product_type_id || types.find((t) => t.name === initial.product_type)?.id || 1,
@@ -90,6 +90,8 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
   const tags = value.description?.tags || []
   const productionSteps = value.description?.production_steps || []
   const [family, setFamily] = useState('')
+  const [addingType, setAddingType] = useState(false)
+  const [newTypeName, setNewTypeName] = useState('')
   const [homeGroup, setHomeGroup] = useState('')
   const currentType = types.find((type) => type.id === value.product_type_id)
   const activeFamily = family || (currentType?.home_group ? 'Home and Living' : currentType?.category || '')
@@ -155,15 +157,37 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     setTagNotice('')
   }
 
-  function setType(id) {
+  function setType(id, confirmed = false) {
     if (Number(id) === value.product_type_id) return true
-    if (value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return false
+    if (!confirmed && value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return false
     setOptions({ choices: [], attributes: [] })
     setPartName('')
     setCustomPart('')
     update({ product_type_id: Number(id), material_ids: [], technique_ids: [],
       production_process_ids: [], attribute_option_ids: [], parts: [] })
     return true
+  }
+
+  async function addProductType() {
+    const name = newTypeName.trim()
+    if (!name || !activeFamily) return
+    if (value.parts.length && !window.confirm('Changing the product type clears the current parts and selections. Continue?')) return
+    setBusy(true)
+    setError('')
+    try {
+      const type = await api('/api/v1/product-types', {
+        method: 'POST', token,
+        body: { name, category: activeFamily, home_group: activeFamily === 'Home and Living' ? activeGroup : null },
+      })
+      onTypeAdded(type)
+      setType(type.id, true)
+      setNewTypeName('')
+      setAddingType(false)
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   function updatePart(index, patch) {
@@ -320,6 +344,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
 
   async function save(status) {
     setError(''); setNotice('')
+    if (addingType) { setError('Add or cancel the new product type before saving.'); return }
     const activeParts = descriptionMode === 'parts' ? value.parts : []
     if (status === 'published') {
       const missing = []
@@ -478,9 +503,23 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
             }}>
             {homeGroups.map((group) => <option key={group}>{group}</option>)}
           </select></label>}
-          <label>Product Type<select aria-label="Product Type" disabled={busy} value={value.product_type_id} onChange={(event) => setType(event.target.value)}>
+          <label>Product Type<select aria-label="Product Type" disabled={busy} value={addingType ? 'custom' : value.product_type_id} onChange={(event) => {
+            if (event.target.value === 'custom') setAddingType(true)
+            else if (setType(event.target.value)) setAddingType(false)
+          }}>
             {typeChoices.map((type) => <option value={type.id} key={type.id}>{type.label || type.name}</option>)}
+            {activeFamily && <option value="custom">Other / Add new type</option>}
           </select></label>
+          {addingType && <div>
+            <label>New product type
+              <input value={newTypeName} maxLength={80} disabled={busy}
+                onChange={(event) => setNewTypeName(event.target.value)} />
+            </label>
+            <button type="button" className="portal-outline" onClick={addProductType}
+              disabled={busy || !newTypeName.trim()}>Add product type</button>
+            <button type="button" className="portal-text-button" onClick={() => setAddingType(false)}
+              disabled={busy}>Cancel</button>
+          </div>}
         </section>
         <section className="craft-identity-group" aria-labelledby="craft-location">
           <h3 id="craft-location">Locations</h3>
