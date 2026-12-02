@@ -4,7 +4,7 @@
 
 IndigenousCraft is a product-centered information management system that links craft objects to materials, techniques, production processes, stories and cultural-origin locations.
 
-> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The current deployment comes from `feature/postgresql-migration`.
+> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). Render automatically deploys `main`.
 
 ## Technology and architecture
 - **Backend:** FastAPI on Render with Neon PostgreSQL. SQLite remains available for local development.
@@ -18,7 +18,7 @@ IndigenousCraft is a product-centered information management system that links c
 - Public published-only Explore gallery, search, combined category, Product Type, origin, material, technique, color and year filters and sorting.
 - Product Detail with images, zoom, thumbnails, attribute data, Cultural Story and related published crafts.
 - Email/password registration, login and logout. Passwords are salted and hashed with scrypt, sessions are expiring bearer tokens.
-- Password reset token flow and SMTP delivery integration (email sending requires server SMTP environment configuration).
+- Password reset uses one-time links. Configure HTTPS delivery on Render or SMTP on a host that permits it.
 - Create, save as draft, publish, edit and soft-delete crafts. A craft can contain optional named components with their own selections.
 - Product-type-specific selectable values and Other/Add New, immediately reusable within that Product Type without admin pre-approval.
 - Photo uploads, chosen cover, reordering and optional caption/source.
@@ -28,8 +28,8 @@ IndigenousCraft is a product-centered information management system that links c
 
 ## Release checks
 
-- [x] Verified the published chess set and its separately recorded parts on Render ([live detail](https://indigenouscraft-swe573.onrender.com/?product=18), [verification #47](../../issues/47)).
-- [ ] Verify production password-reset email delivery, physical-phone uploads, live map lookup, photo permissions and instructor submission requirements ([release checklist](../../issues/28)).
+- [x] Verified the published chess set and its separately recorded parts on Render ([live detail](https://indigenouscraft-swe573.onrender.com/?product=18), [verification #47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47)).
+- [ ] Verify production password-reset email delivery, physical-phone uploads, live map lookup, photo permissions and instructor submission requirements ([release checklist](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/28)).
 
 [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
 
