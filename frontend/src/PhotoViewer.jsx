@@ -11,12 +11,20 @@ export default function PhotoViewer({ images, index, onIndex, onClose }) {
     return () => element.close()
   }, [])
 
+  function closeViewer() {
+    dialog.current.close()
+    onClose()
+  }
+
   function change(offset) {
     setZoom(1)
     onIndex((index + offset + images.length) % images.length)
   }
 
-  return <dialog ref={dialog} className="craft-viewer" aria-label="Photo viewer" onCancel={onClose}
+  return <dialog ref={dialog} className="craft-viewer" aria-label="Photo viewer" onCancel={(event) => {
+      event.preventDefault()
+      closeViewer()
+    }}
     onKeyDown={(event) => {
       if (images.length > 1 && zoom === 1 && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
         event.preventDefault()
@@ -34,7 +42,7 @@ export default function PhotoViewer({ images, index, onIndex, onClose }) {
       <button type="button" onClick={() => setZoom(1)}>Reset</button>
       {images.length > 1 && <><button type="button" onClick={() => change(-1)}>Previous</button>
         <span>{index + 1} / {images.length}</span><button type="button" onClick={() => change(1)}>Next</button></>}
-      <button type="button" onClick={onClose}>Close</button>
+      <button type="button" onClick={closeViewer}>Close</button>
     </div>
   </dialog>
 }
