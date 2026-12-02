@@ -150,6 +150,27 @@ def test_customer_facing_craft_journey():
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
             page.get_by_role('button',name='Log out').click()
 
+            # Public sharing, profile and the guest bookmark prompt.
+            guest = browser.new_page()
+            guest.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+            guest.goto('http://127.0.0.1:5173/')
+            guest.get_by_placeholder('Search crafts, materials, locations...').fill('CI Diamond Kilim '+suffix)
+            guest.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix).first.click()
+            guest.get_by_role('button', name='Copy Link', exact=True).click()
+            guest.wait_for_function("async () => (await navigator.clipboard.readText()).includes('/?product=')")
+            shared_url = guest.evaluate('navigator.clipboard.readText()')
+            assert shared_url.startswith('http://127.0.0.1:5173/?product=')
+            guest.goto(shared_url)
+            expect(guest.get_by_role('heading', name='CI Diamond Kilim '+suffix, exact=True)).to_be_visible()
+            guest.get_by_role('button', name='♡ Save Craft', exact=True).click()
+            expect(guest.get_by_role('dialog', name='Account access')).to_be_visible()
+            guest.get_by_role('dialog', name='Account access').get_by_role('button', name='Close').click()
+            guest.get_by_role('button', name='By @alice'+suffix+' · View profile').click()
+            expect(guest.get_by_role('heading', name='@alice'+suffix, exact=True)).to_be_visible()
+            expect(guest.get_by_role('heading', name='Published Crafts')).to_be_visible()
+            expect(guest.get_by_text('Incomplete copy '+suffix)).to_have_count(0)
+            guest.close()
+
             # A separate registered user sees the shared Kilim option and can bookmark.
             page.get_by_role('button',name='Log in',exact=True).click()
             page.get_by_role('button',name='New here? Create an account').click()
