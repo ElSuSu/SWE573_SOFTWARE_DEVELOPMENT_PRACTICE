@@ -15,23 +15,54 @@ const toolDefinitions = {
 
 const dimensions = ['Length', 'Width', 'Height', 'Depth', 'Thickness', 'Diameter']
 
-export function CatalogChoices({ label, choices = [], selected = [], onChange, disabled }) {
+export const isOtherOption = (label = '') => /^other\b/i.test(label)
+
+export function withOtherDetail(description, field, text) {
+  const details = { ...description?.other_details }
+  if (text) details[field] = text
+  else delete details[field]
+  return { ...description, other_details: details }
+}
+
+export function OtherDetailInput({ field, description, onChange, disabled }) {
+  return <label>Specify {field.toLowerCase()} (optional)
+    <input value={description?.other_details?.[field] || ''} maxLength={200} disabled={disabled}
+      onChange={(event) => onChange(withOtherDetail(description, field, event.target.value))} />
+  </label>
+}
+
+export function OtherDetails({ value }) {
+  const entries = Object.entries(value?.other_details || {})
+  if (!entries.length) return null
+  return <dl>
+    {entries.map(([field, text]) => <div key={field}><dt>{field}</dt><dd>{text}</dd></div>)}
+  </dl>
+}
+
+export function CatalogChoices({ label, choices = [], selected = [], onChange, disabled, description, onDescriptionChange, allowOther = false, otherField = label }) {
+  const options = allowOther && !choices.some(isOtherOption) ? [...choices, 'Other'] : choices
+  const hasOther = selected.some(isOtherOption)
+  function change(next) {
+    onChange(next, hasOther && !next.some(isOtherOption))
+  }
   return <div>
     <label>{label}
       <select aria-label={label} disabled={disabled || selected.length >= 20} value="" onChange={(e) => {
-        if (e.target.value) onChange([...selected, e.target.value])
+        if (e.target.value) change([...selected, e.target.value])
       }}>
         <option value="">Choose an option</option>
-        {choices.filter((choice) => !selected.includes(choice)).map((choice) =>
+        {options.filter((choice) => !selected.includes(choice)).map((choice) =>
           <option key={choice} value={choice}>{choice}</option>)}
       </select>
     </label>
     {selected.length > 0 && <div className="portal-tags">
       {selected.map((choice) => <span key={choice}>{choice}{' '}
         <button type="button" disabled={disabled} aria-label={'Remove ' + choice}
-          onClick={() => onChange(selected.filter((item) => item !== choice))}>×</button>
+          onClick={() => change(selected.filter((item) => item !== choice))}>×</button>
       </span>)}
     </div>}
+    {hasOther && onDescriptionChange && <OtherDetailInput field={otherField} description={description}
+      onChange={onDescriptionChange} disabled={disabled} />}
   </div>
 }
 
@@ -51,10 +82,12 @@ export function DescriptionFields({ value, choices = {}, onChange, disabled, sho
         <option value="3D">3D (physical object)</option>
       </select>
     </label>
-    {showColors && <CatalogChoices label="Colors" choices={choices.colors} selected={description.colors}
-      onChange={(colors) => update({ colors })} />}
+    {showColors && <CatalogChoices label="Colors" choices={choices.colors} selected={description.colors} allowOther
+      description={description} onDescriptionChange={onChange}
+      onChange={(colors, clear) => onChange({ ...(clear ? withOtherDetail(description, 'Colors', '') : description), colors })} />}
     <CatalogChoices label="Surface texture" choices={choices.textures} selected={description.textures}
-      onChange={(textures) => update({ textures })} />
+      description={description} onDescriptionChange={onChange}
+      onChange={(textures, clear) => onChange({ ...(clear ? withOtherDetail(description, 'Surface texture', '') : description), textures })} />
     <label>Measurement unit
       <select value={measurements.unit || 'cm'} onChange={(e) => update({ measurements: { ...measurements, unit: e.target.value } })}>
         <option value="mm">Millimetres (mm)</option>
@@ -120,7 +153,8 @@ export function MakingTools({ value, choices, onChange, disabled }) {
   const definedTools = (choices || []).filter((tool) => Object.hasOwn(toolDefinitions, tool))
   return <div>
     <CatalogChoices label="Tools" choices={choices} selected={value?.tools} disabled={disabled}
-      onChange={(tools) => onChange({ ...value, tools })} />
+      description={value} onDescriptionChange={onChange}
+      onChange={(tools, clear) => onChange({ ...(clear ? withOtherDetail(value, 'Tools', '') : value), tools })} />
     {definedTools.length > 0 && <details className="portal-muted">
       <summary>Tool definitions</summary>
       <dl>{definedTools.map((tool) => <div key={tool}>
@@ -148,6 +182,7 @@ export function DescriptionDetails({ value }) {
         <dt>{item.name}</dt><dd>{item.value} {item.unit}</dd>
       </div>)}
     </dl>}
+    <OtherDetails value={value} />
     {value.appearance && <p><strong>Appearance:</strong> {value.appearance}</p>}
     {value.process_observation && <p><strong>Observed making process:</strong> {value.process_observation}</p>}
   </div>
