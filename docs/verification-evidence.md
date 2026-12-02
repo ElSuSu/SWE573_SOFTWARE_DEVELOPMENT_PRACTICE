@@ -1,5 +1,30 @@
 # IndigenousCraft — Automated Verification Evidence
 
+## 2 December 2026 delivery verification
+
+Tested application commit [56e3008](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/commit/56e3008). The production React build passed. The local backend suite had **46 passes and one PostgreSQL integration skip**. The two Chromium scenarios passed against an isolated SQLite database, including the conditional admin queue and dismissal steps. Geocoder responses in the browser tests were mocked.
+
+| IndigenousCraft flow | Evidence |
+| --- | --- |
+| Account registration, sign-in and logout | Backend session tests and Chromium contributor journey |
+| Private draft, reopen, publish and edit | Both Chromium journeys, including a draft copy of incomplete edits to a published craft |
+| Published chess components and catalog filtering | Live read-only GETs returned 200 for the chess record with Board and Pieces and the Wood-filtered catalog |
+| Craft reporting and administrative decision | Chromium covered report submission and admin dismissal. Backend covered duplicate submissions, hiding and authorization. An unauthenticated live queue request returned 401. |
+| Password reset | Local tests with mocked mail checked a usable, single-use token and revocation of old sessions. The live reset request returned HTTP 503 with `Email service is not configured`. Delivery is pending in [#31](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/31). |
+
+### Comparison with peer test scenarios
+
+[Olcay Işık’s test plan, pp. 8–10](https://github.com/OlcayISIK/SWE573-SoftwareDevelopmentPratice/blob/main/docs/Indigenous_Crafts_Test_Plan_and_Results_v2.0.pdf) was used as a checklist. Its test scripts were designed for a different application. The table below records requirements-level comparisons and points to the IndigenousCraft evidence above.
+
+| Peer cases | Comparison |
+| --- | --- |
+| TC-22 | The overlapping behaviour passed a targeted local exercise. The first craft report returned 201 and a repeated report on the same craft returned 409. |
+| TC-04 | Token behaviour passed locally. Live email service is unavailable. |
+| TC-01–03, 05, 07–08, 10, 12–13, 15–20 | Partial overlap in catalog browsing, authentication, publication, classification, photos, location, description and filtering. Additional expectations such as map-first browsing, email verification, session refresh, free-form color schemes, exact error codes or extra media vary across cases. |
+| TC-23–25, 27, 29–32 | Partial overlap in moderation, bookmarks, profiles, mobile layout and community stories. Peer-specific merge, follow, notifications, public counts, layout and response expectations were outside this verification. |
+| TC-06, 09, 11, 14, 21, 26 | The full requested behaviours are outside the current workflow. These include verification-gated publishing, a shared custom category with icon, multiple cultural origin pins, RGB-to-hex color entry, area search on the map and follow notifications. |
+| TC-28, 33–35 | Full axe sweep, matching every documented API example, request logging details and query-count budgets were not verified in this run. |
+
 ## Current deployment
 
 [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
