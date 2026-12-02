@@ -342,7 +342,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
     finally { setSearching(false) }
   }
 
+  const isPublished = initial?.status === 'published'
+
   async function save(status) {
+    const createDraftCopy = status === 'draft' && isPublished
     setError(''); setNotice('')
     if (addingType) { setError('Add or cancel the new product type before saving.'); return }
     const activeParts = descriptionMode === 'parts' ? value.parts : []
@@ -368,7 +371,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
         return
       }
     }
-    if (descriptionMode === 'whole' && initial?.parts?.length &&
+    if (!createDraftCopy && descriptionMode === 'whole' && initial?.parts?.length &&
         !window.confirm('Saving as a whole craft will remove its saved parts. Continue?')) return
     setBusy(true)
     try {
@@ -382,8 +385,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
         ...value.location, latitude: hasPoint ? Number(value.location.latitude) : null,
         longitude: hasPoint ? Number(value.location.longitude) : null,
       }, images: value.images.map(({ image_url, caption, source_name, source_url }) => ({ image_url, caption, source_name, source_url })) }
-      const path = initial ? '/api/v1/users/me/products/' + initial.id : '/api/v1/products'
-      const result = await api(path, { method: initial ? 'PUT' : 'POST', token, body: payload })
+      const replaceExisting = Boolean(initial) && !createDraftCopy
+      const path = replaceExisting ? '/api/v1/users/me/products/' + initial.id : '/api/v1/products'
+      const result = await api(path, { method: replaceExisting ? 'PUT' : 'POST', token, body: payload })
       setDirty(false)
       onSave(result.status)
     } catch (failure) { setError(failure.message) }
@@ -657,8 +661,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
         {error && <p role="alert" className="portal-error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         <div className="portal-save-actions">
-          {(!initial || initial.status === 'draft') && <button type="button" disabled={busy} className="portal-outline" onClick={() => save('draft')}>Save as Draft</button>}
-          <button type="button" disabled={busy} className="portal-primary" onClick={() => save('published')}>{busy ? 'Saving…' : 'Publish'}</button>
+          <button type="button" disabled={busy} className="portal-outline" onClick={() => save('draft')}>
+            {isPublished ? 'Save Draft Copy' : 'Save as Draft'}
+          </button>
+          <button type="button" disabled={busy} className="portal-primary" onClick={() => save('published')}>{busy ? 'Saving…' : isPublished ? 'Update published craft' : 'Publish'}</button>
         </div>
       </section>
     </main>
