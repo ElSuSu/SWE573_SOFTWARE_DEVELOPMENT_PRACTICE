@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from .db import get_db, Database, Row
 from .auth import current_user
 from .catalog import normalize_tag, serialize_product
-from .type_fields import PHYSICAL_OPTIONS
+from .type_fields import PHYSICAL_OPTIONS, TYPE_NAV
 
 router = APIRouter(prefix='/api/v1', tags=['Product Management'])
 
@@ -117,7 +117,15 @@ class ProductionStep(BaseModel):
 
 
 class CraftDescription(Description):
+    custom_category: str = Field(default='', max_length=80)
+
     production_steps: list[ProductionStep] = Field(default_factory=list, max_length=20)
+
+
+    @field_validator('custom_category', mode='before')
+    @classmethod
+    def trim_custom_category(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 
 class Selections(BaseModel):
@@ -202,8 +210,12 @@ class CraftInput(Selections):
         return self
 
 def check_type_and_selections(db:Database, craft:CraftInput):
-    if not db.execute('SELECT 1 FROM product_types WHERE id=?',(craft.product_type_id,)).fetchone():
-        raise HTTPException(422,'Unknown Product Type')
+    product_type = db.execute('SELECT name FROM product_types WHERE id=?', (craft.product_type_id,)).fetchone()
+    if product_type is None:
+        raise HTTPException(422, 'Unknown Product Type')
+    if craft.description and craft.description.custom_category:
+        if TYPE_NAV.get(product_type['name'], (None,))[0] != 'Other':
+            raise HTTPException(422, 'Custom category names require the Other category')
     for selections in (craft, *craft.parts):
         check_selections(db, craft.product_type_id, selections)
 
