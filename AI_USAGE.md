@@ -17,5 +17,6 @@
 | OpenAI Codex: add explanations to Other options | Implementation assistance | Drafted craft and part fields and a persistence regression test. |
 | OpenAI Codex: compare peer scenarios and verify delivery flows | Test execution and documentation assistance | Compared Olcay Işık’s published plan to IndigenousCraft and ran the local suites and live smoke checks recorded in the verification evidence. |
 | OpenAI Codex: complete Related Crafts navigation and verify the Render email constraint | Implementation and documentation assistance | Added a catalog regression test and checked Render’s published SMTP policy. |
+| OpenAI Codex: document initial wireframes and extend share/profile acceptance | Test and documentation assistance | Compared the original wiki outlines with current flows and added Chromium checks for guest bookmarking, copying a link and visiting a public profile. |
 
 This retrospective covers uses identifiable from the project conversation and repository. The contributor should reconcile it with her Milestone 1 log and any work completed outside this conversation before submission. Credits and licences for external images and data require separate source records.
