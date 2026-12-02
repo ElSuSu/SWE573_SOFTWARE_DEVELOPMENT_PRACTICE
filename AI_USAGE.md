@@ -11,5 +11,6 @@
 | OpenAI Codex: implement ordered production steps for #70 | Substantial implementation assistance | Drafted the API model, editor, public display and tests covering draft, publish, display and ownership. |
 | OpenAI Codex: fix keyboard focus after closing the photo viewer for #39 | Implementation assistance | Added a Chromium regression assertion for pressing Escape and restoring focus to the photo button. |
 | OpenAI Codex: reorganize public craft detail | Implementation assistance | Reworked the gallery and detail hierarchy and updated the browser scenario for the Locations disclosure. |
+| OpenAI Codex: add a custom label for the Other category | Implementation assistance | Drafted form, API validation and a persistence regression test. |
 
 This retrospective covers uses identifiable from the project conversation and repository. The contributor should reconcile it with her Milestone 1 log and any work completed outside this conversation before submission. Credits and licences for external images and data require separate source records.

@@ -43,7 +43,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
   const storyPreview = story.slice(0, storyCut > 200 ? storyCut : 320)
   useEffect(() => { setActive(0); setLightbox(false); setStoryExpanded(false) }, [craft.id])
   return <main className="portal-page portal-detail">
-    <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.product_type}</span></div>
+    <div className="portal-section-head"><button type="button" className="portal-text-button" onClick={onBack}>← Back to Explore</button><span className="portal-eyebrow">{craft.description?.custom_category || craft.product_type}</span></div>
     <div className="portal-detail-grid">
       <section className="craft-detail-gallery" aria-label="Craft photographs">
         {picture ? <button className="photo-open" type="button" aria-label="Enlarge photo" onClick={() => setLightbox(true)}><img className="portal-detail-photo" src={picture} alt={image.caption || craft.name} /></button> : <p>No image provided</p>}

@@ -348,7 +348,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
     setBusy(true)
     try {
       const payload = { ...value, status, description_mode: descriptionMode,
-        description: value.description,
+        description: value.description && {
+          ...value.description,
+          custom_category: activeFamily === 'Other' ? value.description.custom_category?.trim() || '' : '',
+        },
         parts: activeParts,
         location: {
         ...value.location, latitude: hasPoint ? Number(value.location.latitude) : null,
@@ -463,6 +466,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel }) {
           }}>
             {families.map((category) => <option key={category}>{category}</option>)}
           </select></label>
+          {activeFamily === 'Other' && <label>Custom category name (optional)
+            <input value={value.description?.custom_category || ''} maxLength={80} disabled={busy}
+              onChange={(event) => update({ description: { ...value.description, custom_category: event.target.value } })} />
+          </label>}
           {activeFamily === 'Home and Living' && <label>Product group<select aria-label="Product group" value={activeGroup} disabled={busy}
             onChange={(event) => {
               const group = event.target.value
