@@ -2,6 +2,8 @@
 import json
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator
+from .auth import current_user
 from .db import get_db, Database, PostgresConnection, Row
 from .type_fields import HOME_LIVING_GROUPS, PHYSICAL_OPTIONS, TYPE_NAV
 
@@ -110,11 +112,60 @@ def serialize_product(row: Row, db: Database, *, include_part_ids: bool = False)
 
 @router.get('/product-types')
 def list_product_types(db: Annotated[Database, Depends(get_db)]):
-    return [
-        {**dict(row), 'category': category, 'home_group': HOME_LIVING_GROUPS.get(row['name']), 'label': f"{row['name']} ({turkish})" if turkish != row['name'] else row['name']}
-        for row in db.execute('SELECT id,name FROM product_types ORDER BY id')
-        for category, turkish, _ in [TYPE_NAV.get(row['name'], ('Other', row['name'], ()))]
-    ]
+    rows = db.execute("""
+        SELECT pt.id,pt.name,c.category,c.home_group FROM product_types pt
+        LEFT JOIN custom_product_types c ON c.type_id=pt.id ORDER BY pt.id
+    """)
+    return [product_type_entry(row) for row in rows]
+
+
+def product_type_entry(row):
+    name = row['name']
+    category, turkish, _ = TYPE_NAV.get(name, ('Other', name, ()))
+    return {'id': row['id'], 'name': name, 'category': row['category'] or category,
+            'home_group': row['home_group'] or HOME_LIVING_GROUPS.get(name),
+            'label': f'{name} ({turkish})' if turkish != name else name}
+
+
+class NewProductType(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    category: str = Field(max_length=80)
+    home_group: str | None = Field(default=None, max_length=80)
+
+    @field_validator('name', mode='before')
+    @classmethod
+    def trim_name(cls, value):
+        return ' '.join(value.split()) if isinstance(value, str) else value
+
+
+@router.post('/product-types', status_code=201)
+def create_product_type(data: NewProductType, db: Annotated[Database, Depends(get_db)],
+                        user: Annotated[dict, Depends(current_user)]):
+    if data.category not in {entry[0] for entry in TYPE_NAV.values()}:
+        raise HTTPException(422, 'Select an existing category')
+    if data.home_group is not None and data.home_group not in HOME_LIVING_GROUPS.values():
+        raise HTTPException(422, 'Select an existing product group')
+    if (data.category == 'Home and Living') != (data.home_group is not None):
+        raise HTTPException(422, 'Choose a product group for Home and Living')
+    row = db.execute("""
+        INSERT INTO product_types(name) VALUES(?) ON CONFLICT DO NOTHING RETURNING id,name
+    """, (data.name,)).fetchone()
+    if row is None:
+        existing = db.execute("""
+            SELECT pt.id,pt.name,c.category,c.home_group FROM product_types pt
+            LEFT JOIN custom_product_types c ON c.type_id=pt.id WHERE lower(pt.name)=lower(?)
+        """, (data.name,)).fetchone()
+        entry = product_type_entry(existing)
+        if entry['category'] != data.category or entry['home_group'] != data.home_group:
+            raise HTTPException(409, 'This product type name is already used in another category or group')
+        return entry
+    db.execute('INSERT INTO custom_product_types(type_id,category,home_group) VALUES(?,?,?)',
+               (row['id'], data.category, data.home_group))
+    db.executemany("INSERT INTO choice_options(product_type_id,kind,label) VALUES(?,?,'Unknown / Unverified')",
+                   [(row['id'], kind) for kind in ('material', 'technique', 'process')])
+    db.commit()
+    return product_type_entry({**dict(row), 'category': data.category, 'home_group': data.home_group})
+
 
 @router.get('/catalog-colors')
 def catalog_colors():
@@ -178,8 +229,10 @@ def list_products(
         if not category_types:
             return []
         placeholders = ','.join('?' for _ in category_types)
-        filters.append(f'pt.name IN ({placeholders})')
-        params.extend(category_types)
+        filters.append(f'''(pt.name IN ({placeholders}) OR EXISTS (
+            SELECT 1 FROM custom_product_types c WHERE c.type_id=pt.id AND lower(c.category)=lower(?)
+        ))''')
+        params.extend([*category_types, category])
     if product_type:
         filters.append('LOWER(pt.name)=LOWER(?)')
         params.append(product_type)
