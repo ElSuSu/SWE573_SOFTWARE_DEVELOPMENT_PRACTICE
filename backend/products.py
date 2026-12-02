@@ -79,10 +79,19 @@ class Description(BaseModel):
     measurements: Measurements | None = None
     tags: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=12)
     custom_measurements: list[CustomMeasurement] = Field(default_factory=list, max_length=20)
+    other_details: dict[
+        Annotated[str, Field(min_length=1, max_length=120)],
+        Annotated[str, Field(max_length=200)],
+    ] = Field(default_factory=dict, max_length=80)
     appearance: str = Field(default='', max_length=2000)
     process_observation: str = Field(default='', max_length=2000)
     story_relationship: Literal['personal', 'family', 'community', 'observed'] | None = None
     story_basis: Literal['firsthand', 'attributed', 'fictional'] | None = None
+
+    @field_validator('other_details')
+    @classmethod
+    def clean_other_details(cls, details):
+        return {key: text.strip() for key, text in details.items() if text.strip()}
 
     @field_validator('tags', mode='before')
     @classmethod
