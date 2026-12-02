@@ -5,11 +5,20 @@ geocoding is explicitly mocked to keep course CI reproducible.
 """
 from io import BytesIO
 import os
+from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
+
+
+def capture_release_view(page, name):
+    directory = os.environ.get("INDIGENOUSCRAFT_SCREENSHOTS")
+    if directory:
+        destination = Path(directory)
+        destination.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=destination / f"{name}.png", full_page=True)
 
 
 def test_customer_facing_craft_journey():
@@ -74,6 +83,7 @@ def test_customer_facing_craft_journey():
             page.get_by_label('Part to add').select_option('Border')
             page.get_by_role('button',name='Add Part',exact=True).click()
             expect(page.get_by_role('button',name='Remove Border')).to_be_visible()
+            capture_release_view(page, "multipart-form")
             page.get_by_role('button',name='Remove Border').click()
             page.get_by_label('Describe as a whole').check()
             page.get_by_text('Appearance and measurements',exact=True).click()
@@ -151,6 +161,7 @@ def test_customer_facing_craft_journey():
             page.get_by_role('button',name='Explore').click()
             page.get_by_placeholder('Search crafts, materials, locations...').fill('Diamond Motif')
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+            capture_release_view(page, "explore")
             page.get_by_role('button',name='Log out').click()
 
             # Public sharing, profile and the guest bookmark prompt.
@@ -200,6 +211,7 @@ def test_customer_facing_craft_journey():
             expect(page.get_by_text('Cultural origin map',exact=True)).to_be_visible()
             photo_trigger = page.get_by_role('button', name='Enlarge photo', exact=True)
             expect(page.get_by_text('Photo credit: Test archive', exact=True)).to_be_visible()
+            capture_release_view(page, "published-detail")
             photo_trigger.press('Enter')
             viewer = page.get_by_role('dialog', name='Photo viewer')
             expect(viewer).to_be_visible()
@@ -245,6 +257,7 @@ def test_customer_facing_craft_journey():
                 expect(page.get_by_role('status').filter(has_text=f'{expected_users} users ·')).to_be_visible()
                 entry = page.get_by_role('article').filter(has_text=reason)
                 expect(entry.get_by_role('link',name='Open reported craft')).to_be_visible()
+                capture_release_view(page, "admin-queue")
                 entry.get_by_role('button',name='Dismiss').click()
                 expect(page.get_by_text('Report dismissed.',exact=True)).to_be_visible()
                 page.get_by_role('button',name='Dismissed',exact=True).click()
