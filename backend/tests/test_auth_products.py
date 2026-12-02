@@ -433,3 +433,21 @@ def test_other_category_custom_name_round_trip(client):
     assert client.put(path, json={**draft, 'product_type_id': 1}, headers=owner).status_code == 422
     assert client.put(path, json={**draft, 'description': {'custom_category': ' '}}, headers=owner).status_code == 200
     assert not client.get(path, headers=owner).json()['description'].get('custom_category')
+
+
+def test_add_product_type_within_category(client):
+    owner = auth(client)
+    payload = {'name': '  Handmade soap  ', 'category': 'Personal care'}
+    assert client.post('/api/v1/product-types', json=payload).status_code == 401
+    result = client.post('/api/v1/product-types', json=payload, headers=owner)
+    assert result.status_code == 201, result.text
+    entry = result.json()
+    assert entry['name'] == 'Handmade soap'
+    assert entry['category'] == 'Personal care'
+    assert entry in client.get('/api/v1/product-types').json()
+    assert client.post('/api/v1/product-types', json={**payload, 'name': 'HANDMADE SOAP'}, headers=owner).json() == entry
+    assert client.post('/api/v1/product-types', json={**payload, 'category': 'Other'}, headers=owner).status_code == 409
+    record = craft(client, status='published', kind=entry['id'])
+    published = client.post('/api/v1/products', json=record, headers=owner)
+    assert published.status_code == 201, published.text
+    assert [item['id'] for item in client.get('/api/v1/products', params={'category': 'Personal care'}).json()] == [published.json()['id']]
