@@ -40,8 +40,6 @@ def test_chess_set_draft_and_public_parts():
         
         owner.get_by_label("Cultural Story").fill("Synthetic multipart test fixture.")
         owner.get_by_label("Describe by parts").check()
-        visitor.get_by_text("Parts (2)", exact=True).click()
-        assert visitor.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         for part_name, selections in [
             ("Board", ("Wood", "Finishing")),
             ("Pieces", ("Painting",)),
@@ -84,6 +82,8 @@ def test_chess_set_draft_and_public_parts():
         visitor.locator(".portal-card").filter(has_text=name).click()
         visitor.get_by_text("Locations", exact=True).click()
         expect(visitor.get_by_text("Khazrati Imam Complex", exact=False)).to_be_visible()
+        visitor.get_by_text("Parts (2)", exact=True).click()
+        assert visitor.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         for part_name, selection in [("Board", "Wood"), ("Pieces", "Painting")]:
             part = visitor.locator(".craft-part").filter(has=visitor.locator("summary", has_text=part_name))
             part.locator(":scope > summary").click()
