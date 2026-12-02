@@ -11,6 +11,8 @@ def test_chess_set_draft_and_public_parts():
     name = f"QA Chess Set {suffix}"
     photo = BytesIO()
     Image.new("RGB", (16, 16), (120, 78, 50)).save(photo, format="PNG")
+    second_photo = BytesIO()
+    Image.new("RGB", (16, 16), (35, 60, 25)).save(second_photo, format="PNG")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -24,10 +26,11 @@ def test_chess_set_draft_and_public_parts():
         owner.get_by_label("Password").fill("test-password-123")
         owner.get_by_role("button", name="Create account").click()
         owner.get_by_role("button", name="+ Add Craft").click()
-        owner.get_by_label("Upload craft photos").set_input_files({
-            "name": "chess.png", "mimeType": "image/png", "buffer": photo.getvalue(),
-        })
-        expect(owner.locator(".portal-photo")).to_have_count(1)
+        owner.get_by_label("Upload craft photos").set_input_files([
+            {"name": "chess.png", "mimeType": "image/png", "buffer": photo.getvalue()},
+            {"name": "chess-back.png", "mimeType": "image/png", "buffer": second_photo.getvalue()},
+        ])
+        expect(owner.locator(".portal-photo")).to_have_count(2)
         owner.get_by_label("Product Name").fill(name)
         owner.get_by_label("Category", exact=True).select_option(label="Games")
         types = owner.request.get("http://127.0.0.1:8000/api/v1/product-types").json()
@@ -80,6 +83,14 @@ def test_chess_set_draft_and_public_parts():
         visitor.goto("http://127.0.0.1:5173/")
         visitor.get_by_placeholder("Search crafts, materials, locations...").fill(name)
         visitor.locator(".portal-card").filter(has_text=name).click()
+        gallery = visitor.get_by_role("region", name="Craft photographs")
+        photo_button = gallery.get_by_role("button", name="Enlarge photo")
+        photo_button.evaluate("""target => {
+            const touch = (clientX) => new Touch({ identifier: 0, target, clientX, clientY: 100 });
+            target.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(180)], bubbles: true }));
+            target.dispatchEvent(new TouchEvent('touchend', { changedTouches: [touch(85)], bubbles: true }));
+        }""")
+        expect(gallery.get_by_role("button", name="Photo 2")).to_have_attribute("aria-pressed", "true")
         visitor.get_by_text("Locations", exact=True).click()
         expect(visitor.get_by_text("Khazrati Imam Complex", exact=False)).to_be_visible()
         visitor.get_by_text("Parts (2)", exact=True).click()
