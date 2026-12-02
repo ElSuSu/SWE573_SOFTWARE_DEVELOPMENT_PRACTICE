@@ -1,4 +1,4 @@
-import { DescriptionDetails } from './CraftDescription'
+import { DescriptionDetails, OtherDetails } from './CraftDescription'
 import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
@@ -75,6 +75,7 @@ function CraftDetail({ craft, related, saved, onBookmark, onBack, onOpen, onProf
       <details className="craft-detail-group" open>
         <summary>Overview</summary>
         <div className="craft-detail-group-body">
+        {craft.description_mode === 'parts' && <OtherDetails value={craft.description} />}
         {craft.description_mode === 'parts' && craft.description?.colors?.length > 0 &&
           <p><strong>Colors:</strong> {craft.description.colors.join(', ')}</p>}
         {craft.description_mode !== 'parts' && <>
