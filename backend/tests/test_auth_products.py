@@ -468,3 +468,30 @@ def test_other_descriptions_round_trip_on_craft_and_part(client):
         result = response.json()
         assert result['description']['other_details'] == {'Surface texture': 'Hammered finish'}
         assert result['parts'][0]['description']['other_details'] == {'Tools': 'Burnisher'}
+
+
+def test_related_lookup_can_detect_more_than_six_public_crafts(client):
+    owner = auth(client)
+    published = craft(client, status='published')
+    first = client.post('/api/v1/products', json=published, headers=owner)
+    assert first.status_code == 201, first.text
+    product_id = first.json()['id']
+
+    for index in range(7):
+        response = client.post('/api/v1/products', json={**published, 'name': f'Related {index}'}, headers=owner)
+        assert response.status_code == 201, response.text
+    draft = client.post('/api/v1/products', json={**published, 'status': 'draft'}, headers=owner)
+    assert draft.status_code == 201, draft.text
+    other_type = client.post('/api/v1/products', json=craft(client, status='published', kind=2), headers=owner)
+    assert other_type.status_code == 201, other_type.text
+
+    url = f'/api/v1/products/{product_id}/related'
+    first_six = client.get(url).json()
+    preview = client.get(url, params={'limit': 7}).json()
+    assert len(first_six) == 6
+    assert len(preview) == 7
+    assert preview[:6] == first_six
+    assert all(item['product_type'] == 'Kilim' for item in preview)
+    assert {product_id, draft.json()['id'], other_type.json()['id']}.isdisjoint(
+        item['id'] for item in preview
+    )
