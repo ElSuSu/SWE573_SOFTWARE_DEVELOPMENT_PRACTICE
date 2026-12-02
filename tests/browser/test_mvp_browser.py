@@ -133,6 +133,17 @@ def test_customer_facing_craft_journey():
             page.get_by_role('button',name='Published').click()
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
 
+            # Save incomplete edits to a published craft as a separate private draft.
+            page.get_by_role('button',name='Edit').click()
+            page.get_by_label('Product Name').fill('Incomplete copy '+suffix)
+            page.get_by_label('Describe by parts').check()
+            expect(page.get_by_text('Parts (0)', exact=True)).to_be_visible()
+            page.get_by_role('button',name='Save Draft Copy').click()
+            expect(page.get_by_text('Incomplete copy '+suffix)).to_be_visible()
+            page.get_by_role('button',name='Published').click()
+            expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
+            expect(page.get_by_text('Incomplete copy '+suffix)).to_have_count(0)
+
             # Public search must find the selected dynamic attribute.
             page.get_by_role('button',name='Explore').click()
             page.get_by_placeholder('Search crafts, materials, locations...').fill('Diamond Motif')
