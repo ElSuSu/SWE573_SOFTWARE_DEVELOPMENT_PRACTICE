@@ -1,4 +1,4 @@
-import { CatalogChoices, CustomMeasurements, DescriptionFields, MakingTools } from './CraftDescription'
+import { CatalogChoices, CustomMeasurements, DescriptionFields, MakingTools, isOtherOption, OtherDetailInput, withOtherDetail } from './CraftDescription'
 import CraftMap from './CraftMap'
 import PhotoViewer from './PhotoViewer'
 import { useEffect, useRef, useState } from 'react'
@@ -163,7 +163,10 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
     setOptions({ choices: [], attributes: [] })
     setPartName('')
     setCustomPart('')
-    update({ product_type_id: Number(id), material_ids: [], technique_ids: [],
+    const otherDetails = Object.fromEntries(Object.entries(value.description?.other_details || {})
+      .filter(([field]) => ['Colors', 'Surface texture', 'Tools'].includes(field)))
+    update({ description: value.description && { ...value.description, other_details: otherDetails },
+      product_type_id: Number(id), material_ids: [], technique_ids: [],
       production_process_ids: [], attribute_option_ids: [], parts: [] })
     return true
   }
@@ -396,6 +399,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
 
   const subtype = options.attributes.find((attribute) => attribute.name === 'Subtype')
   const subtypeIds = subtype?.options.map((option) => option.id) || []
+  const selectedSubtype = subtype?.options.find((option) => value.attribute_option_ids.includes(option.id))
   const lat = Number(value.location.latitude)
   const lon = Number(value.location.longitude)
   const originUnknown = value.location.place_name === unknownOrigin
@@ -487,7 +491,11 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
             </div>}
           </div>
           <CatalogChoices label="Craft colors" choices={options.physical_options?.colors} selected={value.description?.colors}
-            disabled={busy} onChange={(colors) => update({ description: { ...value.description, colors } })} />
+            disabled={busy} allowOther otherField="Colors" description={value.description}
+            onDescriptionChange={(description) => update({ description })}
+            onChange={(colors, clear) => update({ description: {
+              ...(clear ? withOtherDetail(value.description, 'Colors', '') : value.description), colors,
+            } })} />
           <label>Category<select aria-label="Category" value={activeFamily} disabled={busy} onChange={(event) => {
             const category = event.target.value
             const first = types.find((type) => category === 'Home and Living' ? type.home_group : type.category === category)
@@ -554,12 +562,21 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
       </section>
       <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-description-heading">
         <h2 id="craft-description-heading">2. Describe the craft</h2>
-        {subtype && <label>Subtype (Alt tür)<select value={value.attribute_option_ids.find((id) => subtypeIds.includes(id)) || ""}
-          onChange={(e) => update({ attribute_option_ids: [...value.attribute_option_ids.filter((id) => !subtypeIds.includes(id)),
-            ...[Number(e.target.value)].filter(Boolean)] })}>
+        {subtype && <><label>Subtype (Alt tür)<select value={selectedSubtype?.id || ''}
+          onChange={(event) => {
+            const id = Number(event.target.value)
+            const option = subtype.options.find((item) => item.id === id)
+            update({
+              attribute_option_ids: [...value.attribute_option_ids.filter((item) => !subtypeIds.includes(item)), ...[id].filter(Boolean)],
+              description: isOtherOption(option?.value) ? value.description : withOtherDetail(value.description, 'Subtype', ''),
+            })
+          }}>
           <option value="">Select a subtype</option>
           {subtype.options.map((option) => <option key={option.id} value={option.id}>{option.value}</option>)}
-        </select></label>}
+        </select></label>
+          {isOtherOption(selectedSubtype?.value) && <OtherDetailInput field="Subtype" description={value.description}
+            onChange={(description) => update({ description })} disabled={busy} />}
+        </>}
         <fieldset className="portal-fieldset">
           <legend>How would you describe this craft?</legend>
           <div className="portal-checks">
@@ -621,8 +638,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
                     <MakingTools choices={options.physical_options?.tools} value={part.description} disabled={busy}
                       onChange={(description) => updatePart(index, { description })} />
                     {attributes.filter((attribute) => attribute.name !== 'Subtype').map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
-                      selected={part.attribute_option_ids} busy={busy}
-                      onToggle={(id) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id) })}
+                      selected={part.attribute_option_ids} busy={busy} description={part.description}
+                      onDescriptionChange={(description) => updatePart(index, { description })}
+                      onToggle={(id, description) => updatePart(index, { attribute_option_ids: toggle(part.attribute_option_ids, id), description })}
                       onAdd={curated ? undefined : (entered) => addAttributeOption(attribute.id, entered, index)} />)}
                     {attributeCreator(part.name)}
                   </div>
@@ -637,8 +655,9 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
               <DescriptionFields showColors={false} choices={options.physical_options} value={value.description} disabled={busy} onChange={(description) => update({ description })} />
               <h3>Product Type Attributes</h3>
               {options.attributes.filter((attribute) => attribute.name !== 'Subtype').map((attribute) => <AttributeRow key={attribute.id} attribute={attribute}
-                selected={value.attribute_option_ids} onToggle={(id) => update({ attribute_option_ids: value.attribute_option_ids.includes(id) ?
-                  value.attribute_option_ids.filter((a) => a !== id) : [...value.attribute_option_ids, id] })}
+                selected={value.attribute_option_ids} description={value.description}
+                onDescriptionChange={(description) => update({ description })}
+                onToggle={(id, description) => update({ attribute_option_ids: toggle(value.attribute_option_ids, id), description })}
                 onAdd={curated ? undefined : (entered) => addAttributeOption(attribute.id, entered)} busy={busy} />)}
               {attributeCreator(null)}
             </div>
@@ -720,16 +739,22 @@ const attributeHelp = new Map([
   ['Weave structure', 'Describe how the strands interlace or join to form the object.'],
 ])
 
-function AttributeRow({ attribute, selected, onToggle, onAdd, busy }) {
+function AttributeRow({ attribute, selected, onToggle, onAdd, busy, description, onDescriptionChange }) {
   const [custom, setCustom] = useState('')
   const [adding, setAdding] = useState(false)
   return <fieldset className="portal-fieldset"><legend>{attribute.name}</legend>
     {attributeHelp.has(attribute.name) && <p className="portal-muted">{attributeHelp.get(attribute.name)}</p>}
     <div className="portal-checks">
       {attribute.options.map((option) => <label key={option.id} className="portal-check">
-        <input type="checkbox" checked={selected.includes(option.id)} onChange={() => onToggle(option.id)} />{option.value}
+        <input type="checkbox" checked={selected.includes(option.id)} onChange={() => {
+          const otherRemains = attribute.options.some((item) => isOtherOption(item.value) &&
+            (item.id === option.id ? !selected.includes(item.id) : selected.includes(item.id)))
+          onToggle(option.id, otherRemains ? description : withOtherDetail(description, attribute.name, ''))
+        }} />{option.value}
       </label>)}
     </div>
+    {attribute.options.some((option) => selected.includes(option.id) && isOtherOption(option.value)) &&
+      <OtherDetailInput field={attribute.name} description={description} onChange={onDescriptionChange} disabled={busy} />}
     {onAdd && (adding ? <div className="portal-inline">
       <input value={custom} maxLength={80} placeholder="Other / Add New" onChange={(event) => setCustom(event.target.value)} />
       <button type="button" disabled={busy || !custom.trim()} onClick={async () => { await onAdd(custom); setCustom('') }}>Add</button>
