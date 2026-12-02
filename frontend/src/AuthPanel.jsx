@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api'
 
 export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' }) {
@@ -10,6 +10,13 @@ export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  const dialog = useRef(null)
+  useEffect(() => {
+    const element = dialog.current
+    element.showModal()
+    return () => element.close()
+  }, [])
 
   async function submit(event) {
     event.preventDefault()
@@ -39,8 +46,10 @@ export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' })
 
   const heading = mode === 'register' ? 'Create your account' : mode.startsWith('reset') ? 'Reset your password' : 'Welcome back'
   return (
-    <div className="portal-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className="portal-modal" role="dialog" aria-modal="true" aria-label="Account access">
+    <dialog ref={dialog} className="portal-modal-overlay" aria-label="Account access"
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="portal-modal">
         <button type="button" className="portal-close" onClick={onClose} aria-label="Close">×</button>
         <h2>{heading}</h2>
         <p>{mode.startsWith('reset') ? 'Use your account email or a reset link sent to you.' : 'Save cultural crafts and contribute your own stories.'}</p>
@@ -57,6 +66,6 @@ export default function AuthPanel({ onSuccess, onClose, initialMode = 'login' })
           {mode === 'login' ? 'New here? Create an account' : 'Back to login'}
         </button>}
       </section>
-    </div>
+    </dialog>
   )
 }
