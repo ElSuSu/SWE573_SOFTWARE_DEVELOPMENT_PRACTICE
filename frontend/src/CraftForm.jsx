@@ -100,7 +100,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
   const homeGroups = [...new Set(types.map((type) => type.home_group).filter(Boolean))]
   const typeChoices = types.filter((type) => activeFamily === 'Home and Living'
     ? type.home_group === activeGroup : type.category === activeFamily)
-  const curated = currentType?.home_group === 'Home Textiles'
+  const curated = currentType?.home_group === 'Home Textiles' && !currentType.is_custom
   const [options, setOptions] = useState({ choices: [], attributes: [] })
   const [photoIndex, setPhotoIndex] = useState(null)
   const [descriptionMode, setDescriptionMode] = useState(() => initial?.description_mode || (initial?.parts?.length ? 'parts' : 'whole'))
