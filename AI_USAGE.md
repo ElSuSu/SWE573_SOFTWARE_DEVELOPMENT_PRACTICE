@@ -15,5 +15,6 @@
 | OpenAI Codex: add category-scoped product type creation | Implementation assistance | Drafted the form, API, storage migration and category filter regression check. |
 | OpenAI Codex: enable saving edits to published crafts as private draft copies | Implementation assistance | Updated the editor and added a browser regression for an incomplete copy. |
 | OpenAI Codex: add explanations to Other options | Implementation assistance | Drafted craft and part fields and a persistence regression test. |
+| OpenAI Codex: compare peer scenarios and verify delivery flows | Test execution and documentation assistance | Compared Olcay Işık’s published plan to IndigenousCraft and ran the local suites and live smoke checks recorded in the verification evidence. |
 
 This retrospective covers uses identifiable from the project conversation and repository. The contributor should reconcile it with her Milestone 1 log and any work completed outside this conversation before submission. Credits and licences for external images and data require separate source records.
