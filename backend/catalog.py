@@ -124,6 +124,7 @@ def product_type_entry(row):
     category, turkish, _ = TYPE_NAV.get(name, ('Other', name, ()))
     return {'id': row['id'], 'name': name, 'category': row['category'] or category,
             'home_group': row['home_group'] or HOME_LIVING_GROUPS.get(name),
+            'is_custom': row['category'] is not None,
             'label': f'{name} ({turkish})' if turkish != name else name}
 
 
