@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import hmac
+import httpx
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
@@ -103,20 +104,32 @@ class ResetConfirm(BaseModel):
     password: str = Field(min_length=8,max_length=256)
 
 def _send_reset_email(recipient:str, link:str) -> None:
-    """Send via configured SMTP STARTTLS. Raise if unconfigured; never print tokens."""
+    """Deliver a one-time link through the configured HTTPS or SMTP transport."""
     import os
     import smtplib
     from email.message import EmailMessage
     host=os.environ.get('INDIGENOUSCRAFT_SMTP_HOST')
     sender=os.environ.get('INDIGENOUSCRAFT_SMTP_FROM')
+    api_key = os.environ.get('INDIGENOUSCRAFT_RESEND_API_KEY')
+    subject = 'IndigenousCraft password reset'
+    body = 'Use this one-time link within one hour to reset your password:\n' + link
+    if api_key and sender:
+        response = httpx.post(
+            'https://api.resend.com/emails',
+            headers={'Authorization': f'Bearer {api_key}'},
+            json={'from': sender, 'to': [recipient], 'subject': subject, 'text': body},
+            timeout=10,
+        )
+        response.raise_for_status()
+        return
     if not host or not sender:
         raise RuntimeError('SMTP is not configured')
     port=int(os.environ.get('INDIGENOUSCRAFT_SMTP_PORT','587'))
     message=EmailMessage()
     message['From']=sender
     message['To']=recipient
-    message['Subject']='IndigenousCraft password reset'
-    message.set_content('Use this one-time link within one hour to reset your password:\n'+link)
+    message['Subject']=subject
+    message.set_content(body)
     with smtplib.SMTP(host,port,timeout=10) as client:
         client.starttls()
         username=os.environ.get('INDIGENOUSCRAFT_SMTP_USERNAME')
@@ -128,7 +141,8 @@ def _send_reset_email(recipient:str, link:str) -> None:
 @router.post('/password-reset/request',status_code=202)
 def request_reset(data:ResetRequest,db:Annotated[Database,Depends(get_db)]):
     import os
-    if not os.environ.get('INDIGENOUSCRAFT_SMTP_HOST') or not os.environ.get('INDIGENOUSCRAFT_SMTP_FROM'):
+    transport = os.environ.get('INDIGENOUSCRAFT_RESEND_API_KEY') or os.environ.get('INDIGENOUSCRAFT_SMTP_HOST')
+    if not transport or not os.environ.get('INDIGENOUSCRAFT_SMTP_FROM'):
         raise HTTPException(503,'Email service is not configured')
     row=db.execute('SELECT id FROM users WHERE LOWER(email)=LOWER(?)',(str(data.email).lower(),)).fetchone()
     if row:
