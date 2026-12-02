@@ -10,7 +10,7 @@ from .media import MAX_SIZE, UPLOAD_FILENAME
 
 # Parent tables precede their dependents. Identity columns keep their original IDs.
 TABLES = (
-    'users', 'sessions', 'password_reset_tokens', 'product_types', 'products',
+    'users', 'sessions', 'password_reset_tokens', 'product_types', 'custom_product_types', 'products',
     'bookmarks', 'product_images', 'attribute_definitions', 'attribute_options',
     'product_attribute_selections', 'choice_options', 'product_choices', 'craft_contributions', 'moderation_reports',
     'product_context', 'product_descriptions', 'product_parts', 'product_part_choices', 'product_part_attributes',
