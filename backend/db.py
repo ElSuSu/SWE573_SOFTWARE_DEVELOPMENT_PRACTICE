@@ -32,6 +32,12 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_reset_user ON password_reset_tokens(user_id);
 CREATE TABLE IF NOT EXISTS product_types (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE UNIQUE INDEX IF NOT EXISTS product_type_name_ci ON product_types(lower(name));
+CREATE TABLE IF NOT EXISTS custom_product_types (
+ type_id INTEGER PRIMARY KEY REFERENCES product_types(id),
+ category TEXT NOT NULL,
+ home_group TEXT
+);
 CREATE TABLE IF NOT EXISTS products (
  id INTEGER PRIMARY KEY, name TEXT NOT NULL,
  owner_id INTEGER REFERENCES users(id),
