@@ -25,3 +25,7 @@ Production runs FastAPI with the compiled React frontend on the same origin. Nod
 - Import the verified snapshot into production PostgreSQL before starting the web service. Keep the old app read-only during final cutover. SQLite files and local uploads are excluded from the Docker build.
 - Set `INDIGENOUSCRAFT_FRONTEND_URL` to the public HTTPS URL for password reset links. Set the existing `INDIGENOUSCRAFT_SMTP_*` environment variables if password reset emails are needed. Confirm public-use rights for bundled demo images and any migrated images before release.
 - Verify the public root, `/api/v1/product-types`, a published craft and its photo in a signed-out session. Verify sign-in, draft visibility, a new upload and its persistence through a redeploy. Preserve the SQLite snapshot and uploads until the cutover is verified. To revert before accepting production writes, take the new service offline and resume the original app against SQLite.
+
+## Password reset email on Render
+
+Set `INDIGENOUSCRAFT_RESEND_API_KEY` in the service environment and set `INDIGENOUSCRAFT_SMTP_FROM` to a sender on your verified Resend domain. Set `INDIGENOUSCRAFT_FRONTEND_URL` to the public HTTPS frontend origin so reset links open the deployed app. Redeploy after saving the environment. Request a reset for a controlled account, follow the link from its inbox, set a new password and confirm login. Keep the API key and reset link out of issue reports and screenshots.
