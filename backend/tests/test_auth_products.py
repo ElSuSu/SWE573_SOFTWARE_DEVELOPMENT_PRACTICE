@@ -451,3 +451,20 @@ def test_add_product_type_within_category(client):
     published = client.post('/api/v1/products', json=record, headers=owner)
     assert published.status_code == 201, published.text
     assert [item['id'] for item in client.get('/api/v1/products', params={'category': 'Personal care'}).json()] == [published.json()['id']]
+
+
+def test_other_descriptions_round_trip_on_craft_and_part(client):
+    owner = auth(client)
+    data = craft(client, status='published')
+    data['description'] = {'textures': ['Other / Unverified'],
+                           'other_details': {'Surface texture': '  Hammered finish  '}}
+    data['parts'] = [{'name': 'Handle', 'description': {
+        'tools': ['Other / Unverified'], 'other_details': {'Tools': 'Burnisher', 'Colors': ' '}}}]
+    saved = client.post('/api/v1/products', json=data, headers=owner)
+    assert saved.status_code == 201, saved.text
+    product_id = saved.json()['id']
+    for response in (client.get(f'/api/v1/products/{product_id}'),
+                     client.get(f'/api/v1/users/me/products/{product_id}', headers=owner)):
+        result = response.json()
+        assert result['description']['other_details'] == {'Surface texture': 'Hammered finish'}
+        assert result['parts'][0]['description']['other_details'] == {'Tools': 'Burnisher'}
