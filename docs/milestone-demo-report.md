@@ -4,6 +4,8 @@
 
 The project uses FastAPI, React and PostgreSQL. The SQLite import preserved the existing account, session and catalog entries. Uploads now use PostgreSQL on Render. The form loads type-specific choices and supports multiple named components in one craft record.
 
+[Final submission guide](submission-guide.md) links the latest tested release, screenshot archive and instructor walkthrough.
+
 ## Release verification, 3 December 2026
 
 The [tested main revision](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/commit/70b968e52810bd6753b311d108fdbd0e34327821) passed the [FastAPI, Chromium and React build jobs](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46990528884) and the [PostgreSQL migration and Docker workflow](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46990528970).
