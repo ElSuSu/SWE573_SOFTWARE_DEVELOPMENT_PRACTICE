@@ -178,3 +178,21 @@
   .craft-detail-gallery .portal-thumbnails img { width: 54px; height: 48px; }
   .craft-detail-record { margin-top: 28px; }
 }
+
+.portal-profile-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.portal-profile-identity { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.portal-profile-identity h1 { margin: 0; color: #264a39; }
+.portal-profile-identity p { margin: 8px 0 0; white-space: pre-wrap; }
+.portal-author { display: inline-flex; align-items: center; gap: 8px; }
+.portal-author .portal-avatar, .portal-author .portal-avatar-fallback {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  flex-shrink: 0;
+}

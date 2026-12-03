@@ -12,6 +12,13 @@ import './Portal.css'
 
 const emptyFilters = { q: '', product_type: '', location: '', photographed_at: '', photo_pin: '', material: '', technique: '', category: '', tag: '', color: '', year_from: '', year_to: '', sort: 'relevance' }
 
+function Avatar({ person }) {
+  const [failed, setFailed] = useState(false)
+  return person.avatar_url && !failed
+    ? <img className="portal-avatar" src={mediaUrl(person.avatar_url)} alt="" onError={() => setFailed(true)} />
+    : <span className="portal-avatar-fallback" aria-hidden="true">{person.username.slice(0, 1).toUpperCase()}</span>
+}
+
 function CraftCard({ craft, onClick }) {
   return <button type="button" className="portal-card" onClick={onClick}>
     {craft.images?.[0] ? <img loading="lazy" src={mediaUrl(craft.images[0].image_url)} alt={craft.name} /> : <div className="portal-no-photo">No photograph</div>}
@@ -54,7 +61,7 @@ function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack,
       </section>
       <section className="craft-detail-intro">
         <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
-        {craft.author && <button className="portal-text-button" onClick={() => onProfile(craft.author.id)}>By @{craft.author.username} · View profile</button>}
+        {craft.author && <button className="portal-text-button portal-author" onClick={() => onProfile(craft.author.id)}><Avatar key={craft.author.avatar_url} person={craft.author} />By @{craft.author.username} · View profile</button>}
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button></div>
         {story && <section className="craft-detail-story" aria-labelledby="craft-story-heading">
           <h2 id="craft-story-heading">Cultural Story</h2>
@@ -152,6 +159,9 @@ export default function Portal() {
   const [publicProfile, setPublicProfile] = useState(null)
   const [profileBio, setProfileBio] = useState('')
   const [profileAvatar, setProfileAvatar] = useState('')
+  const [profilePhoto, setProfilePhoto] = useState(null)
+  const [editingProfile, setEditingProfile] = useState(false)
+  const [savingProfile, setSavingProfile] = useState(false)
   const [myProducts, setMyProducts] = useState([])
   const [myTab, setMyTab] = useState('published')
   const [savedProducts, setSavedProducts] = useState([])
@@ -239,18 +249,38 @@ export default function Portal() {
     try {
       const profile = await api('/api/v1/users/' + id)
       setPublicProfile(profile)
-      setProfileBio(profile.bio || '')
-      setProfileAvatar(profile.avatar_url || '')
+      setEditingProfile(false)
       navigate('profile')
     } catch (e) { setError(e.message) }
   }
-  async function saveProfile() {
-    if (!token) return
+  function editProfile() {
+    setProfileBio(publicProfile.bio || '')
+    setProfileAvatar(publicProfile.avatar_url || '')
+    setProfilePhoto(null)
+    setEditingProfile(true)
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    if (!token || savingProfile) return
+    setSavingProfile(true)
+    setError('')
     try {
-      const updated = await api('/api/v1/users/me', { method: 'PATCH', token, body: { bio: profileBio, avatar_url: profileAvatar || null } })
-      setPublicProfile((previous) => ({ ...previous, bio: updated.bio, avatar_url: updated.avatar_url }))
+      let avatarUrl = profileAvatar
+      if (profilePhoto) {
+        const form = new FormData()
+        form.append('file', profilePhoto)
+        const uploaded = await api('/api/v1/images', { method: 'POST', token, body: form })
+        avatarUrl = uploaded.image_url
+        setProfileAvatar(avatarUrl)
+        setProfilePhoto(null)
+      }
+      const updated = await api('/api/v1/users/me', { method: 'PATCH', token, body: { bio: profileBio, avatar_url: avatarUrl || null } })
+      setPublicProfile((previous) => previous?.id === updated.id ? { ...previous, bio: updated.bio, avatar_url: updated.avatar_url } : previous)
+      setEditingProfile(false)
       setMessage('Profile updated')
     } catch (e) { setError(e.message) }
+    finally { setSavingProfile(false) }
   }
   async function loggedIn(newToken) {
     sessionStorage.setItem('indigenouscraft_token', newToken)
@@ -355,14 +385,33 @@ export default function Portal() {
     {screen === 'saved' && <main className="portal-page"><h1>Saved Crafts</h1>{savedProducts.length ? <div className="portal-gallery">{savedProducts.map((item) => <CraftCard key={item.id} craft={item} onClick={() => openProduct(item)} />)}</div> : <p>You have not saved any crafts yet.</p>}</main>}
     {screen === 'admin' && user?.is_admin && <ModerationPanel token={token} onBack={backToExplore} />}
     {screen === 'profile' && publicProfile && <main className="portal-page">
-      <div className="portal-section-head"><div><p className="portal-eyebrow">CRAFT CONTRIBUTOR</p><h1>@{publicProfile.username}</h1></div><button className="portal-outline" onClick={backToExplore}>Explore</button></div>
-      {publicProfile.avatar_url ? <img className="portal-avatar" src={mediaUrl(publicProfile.avatar_url)} alt={publicProfile.username} />
-        : <span className="portal-avatar-fallback" aria-hidden="true">{publicProfile.username.slice(0, 1).toUpperCase()}</span>}
-      {publicProfile.bio && <p>{publicProfile.bio}</p>}
-      {user?.id === publicProfile.id && <section className="portal-panel portal-form"><h2>Edit My Profile</h2>
-        <label>Bio<textarea rows={3} maxLength={300} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} /></label>
-        <label>Avatar URL (optional)<input value={profileAvatar} onChange={(e) => setProfileAvatar(e.target.value)} placeholder="HTTPS URL or uploaded /media/ path" /></label>
-        <button className="portal-primary" onClick={saveProfile}>Save Profile</button></section>}
+      <div className="portal-profile-header">
+        <Avatar key={publicProfile.avatar_url} person={publicProfile} />
+        <div className="portal-profile-identity">
+          <h1>@{publicProfile.username}</h1>
+          {publicProfile.bio && <p>{publicProfile.bio}</p>}
+        </div>
+        {user?.id === publicProfile.id && <button type="button" className="portal-outline"
+          aria-expanded={editingProfile} onClick={editProfile} disabled={editingProfile}>Edit profile</button>}
+      </div>
+      {user?.id === publicProfile.id && editingProfile && <form className="portal-panel portal-form" onSubmit={saveProfile}>
+        <h2>Edit My Profile</h2>
+        <label>Profile photo<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+          disabled={savingProfile} onChange={(event) => setProfilePhoto(event.target.files[0] || null)} /></label>
+        {(profileAvatar || profilePhoto) && <button type="button" className="portal-text-button" disabled={savingProfile}
+          onClick={(event) => {
+            event.currentTarget.form.querySelector('input[type="file"]').value = ''
+            setProfilePhoto(null)
+            setProfileAvatar('')
+          }}>Remove photo</button>}
+        <label>Bio<textarea rows={3} maxLength={300} value={profileBio} disabled={savingProfile}
+          onChange={(event) => setProfileBio(event.target.value)} /></label>
+        <div className="portal-actions">
+          <button className="portal-primary" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save Profile'}</button>
+          <button type="button" className="portal-outline" disabled={savingProfile}
+            onClick={() => setEditingProfile(false)}>Cancel</button>
+        </div>
+      </form>}
       <h2>Published Crafts</h2>{publicProfile.products?.length ? <div className="portal-gallery">{publicProfile.products.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : <p>No published crafts yet.</p>}
     </main>}
     {showAuth && <AuthPanel initialMode={authMode} onSuccess={loggedIn} onClose={() => setShowAuth(false)} />}
