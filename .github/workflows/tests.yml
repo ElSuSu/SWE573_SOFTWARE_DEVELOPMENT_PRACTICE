@@ -79,6 +79,19 @@ jobs:
           exit 1
       - name: Exercise real customer journey in Chromium
         run: python -m pytest tests/browser -q
+      - name: Audit public screens for WCAG A and AA findings
+        env:
+          AXE_SCRIPT: /tmp/indigenouscraft-a11y/node_modules/axe-core/axe.min.js
+        run: |
+          npm install --prefix /tmp/indigenouscraft-a11y --no-audit --no-fund axe-core@4.10.3
+          python scripts/check_public_accessibility.py
+      - name: Archive accessibility findings
+        if: ${{ !cancelled() && hashFiles('accessibility-report.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-accessibility
+          path: accessibility-report.json
+          if-no-files-found: error
       - name: Print server logs if browser test fails
         if: failure()
         run: cat /tmp/indigenouscraft-api.log /tmp/indigenouscraft-vite.log || true
