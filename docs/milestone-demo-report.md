@@ -4,6 +4,19 @@
 
 The project uses FastAPI, React and PostgreSQL. The SQLite import preserved the existing account, session and catalog entries. Uploads now use PostgreSQL on Render. The form loads type-specific choices and supports multiple named components in one craft record.
 
+## Release verification, 3 December 2026
+
+The [tested main revision](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/commit/70b968e52810bd6753b311d108fdbd0e34327821) passed the [FastAPI, Chromium and React build jobs](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46990528884) and the [PostgreSQL migration and Docker workflow](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46990528970).
+
+| Walkthrough | What was verified |
+|---|---|
+| Custom product types | At 390 × 844, a contributor added a type under Personal care and under Other. Both incomplete drafts reopened with the chosen type. The Other draft also retained the custom category name. Publication required photos. |
+| Account dialog | Keyboard activation opened registration. Escape closed the dialog and returned focus to Register. |
+| Maps on the public site | The [published figurine](https://indigenouscraft-swe573.onrender.com/?product=24) showed two distinct OpenStreetMap tile views and markers for Istanbul and Uzbekistan. Live form lookup is tracked in [#34](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34). |
+| Account recovery | HTTPS delivery is implemented. Real inbox delivery and password replacement remain open in [#31](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/31). |
+
+The [screenshot archive](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46990528884/artifacts/15662179284) contains Explore, the multipart editor, a published craft and the moderation queue from the isolated Chromium run. The [wireframes and design review](ui-wireframes.md) compare the original sketches with these flows. Physical-phone uploads remain open in [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29).
+
 ## Evidence and remaining work
 
 | Area | Evidence or remaining check |
