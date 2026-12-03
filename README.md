@@ -4,7 +4,9 @@
 
 IndigenousCraft is a product-centered information management system that links craft objects to materials, techniques, production processes, stories and cultural-origin locations.
 
-> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). Render automatically deploys `main`.
+> **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The application is deployed from `main`.
+
+**Course submission:** [Start here](docs/submission-guide.md) for the demo, verified revision, documents and open checks.
 
 ## Technology and architecture
 - **Backend:** FastAPI on Render with Neon PostgreSQL. SQLite remains available for local development.
@@ -23,8 +25,8 @@ IndigenousCraft is a product-centered information management system that links c
 - Product-type-specific selectable values and Other/Add New, immediately reusable within that Product Type without admin pre-approval.
 - Photo uploads, chosen cover, reordering and optional caption/source.
 - Private Saved Crafts bookmarks and personal Draft/Published tabs.
-- Public profile API and editable profile API; public creator profile and self-profile editor screens are connected.
-- Report-based moderation: user reports, protected admin queue, soft hiding of products/options without erasing historical references. Admin accounts require explicit local promotion.
+- Public creator profiles with avatar upload, editable bio and published crafts.
+- Reports and a protected admin queue. Admins can also soft-hide a published craft directly from its detail page. Admin accounts require explicit local promotion.
 
 ## Release checks
 
@@ -74,10 +76,10 @@ python -m pytest backend/tests -q
 - [Traceability matrix](docs/traceability-matrix.md)
 - [Data integrity and deletion decisions](docs/data-integrity.md)
 - [10-minute customer demo script](docs/demo-script.md)
-- [Milestone report draft](docs/milestone-demo-report.md)
+- [Milestone report](docs/milestone-demo-report.md)
 - [Issues](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues)
 
-**Instructor constraints:** Python backend is required. Confirm exact hosting/Node development restrictions and release deadline in issue #17 before deployment.
+**Instructor constraints:** Python backend is required. Instructor confirmation of the exact hosting and submission rules is tracked in [#17](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/17).
 
 ## PostgreSQL and deployment
 
