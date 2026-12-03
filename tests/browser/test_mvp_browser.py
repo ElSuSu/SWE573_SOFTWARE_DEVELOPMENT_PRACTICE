@@ -113,6 +113,12 @@ def test_customer_facing_craft_journey():
             motif = page.get_by_role('group',name='Motif '+suffix,exact=True)
             motif.get_by_role('button',name='Other / Add New',exact=True).click()
             motif.get_by_placeholder('Other / Add New').fill('Diamond Motif')
+            page.route('**/attributes/*/options', lambda route: route.fulfill(
+                status=503, json={'detail': 'Temporary option service failure'}
+            ), times=1)
+            motif.get_by_role('button',name='Add',exact=True).click()
+            expect(page.get_by_role('alert').filter(has_text='Temporary option service failure')).to_be_visible()
+            expect(motif.get_by_placeholder('Other / Add New')).to_have_value('Diamond Motif')
             motif.get_by_role('button',name='Add',exact=True).click()
             expect(page.get_by_label('Diamond Motif')).to_be_checked()
 
