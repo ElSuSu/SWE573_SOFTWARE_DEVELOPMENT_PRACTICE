@@ -23,7 +23,7 @@ The [form retry regression](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMEN
 
 ## Accessibility verification
 
-The [main release checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47042508537) include an axe-core audit of Explore and Register at 390 px and 1280 px. All four checks passed under the selected WCAG 2.0/2.1 A and AA rules after the Explore text contrast rose from 4.41:1 to 5.85:1. The broader accessibility review remains in [#39](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/39).
+The [main release checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47042508606) include an axe-core audit of Explore and Register at 390 px and 1280 px. All four checks passed under the selected WCAG 2.0/2.1 A and AA rules after the Explore text contrast rose from 4.41:1 to 5.85:1. The broader accessibility review remains in [#39](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/39).
 
 ## Evidence and remaining work
 
