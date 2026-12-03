@@ -1,6 +1,7 @@
 """Minimal report-based moderation with durable soft hiding and auditable resolution."""
 from datetime import datetime, timedelta, timezone
 from math import ceil
+import logging
 from typing import Annotated,Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel,Field
@@ -8,6 +9,8 @@ from .auth import current_user
 from .db import get_db, Database, PostgresConnection
 
 router=APIRouter(prefix='/api/v1/moderation',tags=['Moderation'])
+
+logger = logging.getLogger('uvicorn.error')
 
 REPORT_LIMIT = 10
 REPORT_WINDOW = timedelta(hours=1)
@@ -142,3 +145,17 @@ def resolve_report(report_id:int,data:Decision,admin:Annotated[dict,Depends(requ
             db.execute(f'UPDATE {table} SET is_active=0 WHERE id=?', (row['subject_id'],))
     db.commit()
     return {'id': report_id, 'status': status}
+
+
+@router.post('/products/{product_id}/hide', status_code=204)
+def hide_published_product(product_id: int, admin: Annotated[dict, Depends(require_admin)],
+                           db: Annotated[Database, Depends(get_db)]):
+    product = db.execute("""
+        UPDATE products SET is_deleted=1
+        WHERE id=? AND status='published' AND is_deleted=0
+        RETURNING id
+    """, (product_id,)).fetchone()
+    if product is None:
+        raise HTTPException(404, 'Published craft not found or already hidden')
+    db.commit()
+    logger.info('Administrator %s hid published craft %s', admin['id'], product_id)
