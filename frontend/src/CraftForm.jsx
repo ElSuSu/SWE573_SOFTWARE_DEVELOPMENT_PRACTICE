@@ -38,7 +38,7 @@ function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy, re
   async function add(event) {
     event.preventDefault()
     if (!custom.trim()) return
-    await onAdd(kind, custom.trim())
+    if (!await onAdd(kind, custom.trim())) return
     setCustom('')
     setAdding(false)
   }
@@ -56,7 +56,7 @@ function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy, re
       </div>
       {onAdd && (!adding ? <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>+ Other / Add New</button> : (
         <div className="portal-inline">
-          <input aria-label={'New ' + kind} value={custom} onChange={(event) => setCustom(event.target.value)} maxLength={80} placeholder={'New ' + kind} />
+          <input aria-label={'New ' + kind} value={custom} disabled={busy} onChange={(event) => setCustom(event.target.value)} maxLength={80} placeholder={'New ' + kind} />
           <button type="button" disabled={busy || !custom.trim()} onClick={add}>Add</button>
           <button type="button" onClick={() => setAdding(false)}>Cancel</button>
         </div>
@@ -223,7 +223,11 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
       const patch = { [key]: [...new Set([...item[key], created.id])] }
       if (partIndex === null) update(patch)
       else updatePart(partIndex, patch)
-    } catch (failure) { setError(failure.message) }
+      return true
+    } catch (failure) {
+      setError(failure.message)
+      return false
+    }
     finally { setBusy(false) }
   }
 
@@ -277,7 +281,11 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
       const patch = { attribute_option_ids: [...new Set([...item.attribute_option_ids, option.id])] }
       if (partIndex === null) update(patch)
       else updatePart(partIndex, patch)
-    } catch (failure) { setError(failure.message) }
+      return true
+    } catch (failure) {
+      setError(failure.message)
+      return false
+    }
     finally { setBusy(false) }
   }
 
@@ -756,8 +764,8 @@ function AttributeRow({ attribute, selected, onToggle, onAdd, busy, description,
     {attribute.options.some((option) => selected.includes(option.id) && isOtherOption(option.value)) &&
       <OtherDetailInput field={attribute.name} description={description} onChange={onDescriptionChange} disabled={busy} />}
     {onAdd && (adding ? <div className="portal-inline">
-      <input value={custom} maxLength={80} placeholder="Other / Add New" onChange={(event) => setCustom(event.target.value)} />
-      <button type="button" disabled={busy || !custom.trim()} onClick={async () => { await onAdd(custom); setCustom('') }}>Add</button>
+      <input value={custom} disabled={busy} maxLength={80} placeholder="Other / Add New" onChange={(event) => setCustom(event.target.value)} />
+      <button type="button" disabled={busy || !custom.trim()} onClick={async () => { if (await onAdd(custom.trim())) setCustom('') }}>Add</button>
       <button type="button" onClick={() => setAdding(false)}>Cancel</button>
     </div> : <button type="button" className="portal-text-button" onClick={() => setAdding(true)}>Other / Add New</button>)}
   </fieldset>
