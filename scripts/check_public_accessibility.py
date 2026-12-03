@@ -40,6 +40,9 @@ def main():
             page.close()
         browser.close()
     Path("accessibility-report.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+    if any(results.values()):
+        raise SystemExit("Accessibility findings on the audited public screens")
+    print("All four public-screen checks passed.")
 
 
 if __name__ == "__main__":
