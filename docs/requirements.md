@@ -18,7 +18,7 @@ The catalog uses one Product Type per craft. Families, subtypes and part suggest
 | FR-01 | Visitors can view published products and public profiles and use basic and advanced search without logging in. |
 | FR-02 | Users can sign up with a unique username, unique email, and password; log in via email/password; and log out. |
 | FR-03 | A user can request a time-limited, single-use password-reset link by email. |
-| FR-04 | The public profile shows username, optional profile picture, optional bio, and published products. Missing pictures use a default avatar. |
+| FR-04 | The public profile shows username, optional profile picture, optional bio, and published products. Missing pictures use the first letter of the username. The owner can upload or remove a profile photo from the profile editor. |
 | FR-05 | An account owner can edit their profile and manage products privately in **My Products**, with separate Drafts and Published tabs. |
 
 ### Product content and creation
@@ -60,7 +60,7 @@ The catalog uses one Product Type per craft. Families, subtypes and part suggest
 
 | ID | Requirement |
 | --- | --- |
-| FR-31 | Signed-in users can report published crafts. Administrators review and dismiss reports or hide the reported content. Reported catalog options can be deactivated while existing craft references are retained. Option reporting is available through the API. |
+| FR-31 | Signed-in users can report published crafts. Administrators review and dismiss reports or hide the reported content. Reported catalog options can be deactivated while existing craft references are retained. Option reporting is available through the API. Administrators can also hide a published craft directly from its detail page after confirming the action. |
 
 ### Explicitly deferred / out of scope
 
