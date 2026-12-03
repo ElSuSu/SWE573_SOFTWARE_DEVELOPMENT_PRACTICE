@@ -45,6 +45,19 @@ def main():
         missing = sum(not (photo["source_name"] or photo["source_url"]) for photo in photos)
         print(f"{len(products)} published crafts, {len(photos)} photographs, {missing} without credit or source URL.")
 
+        gaps = []
+        for craft in products:
+            positions = [
+                index for index, image in enumerate(craft["images"], start=1)
+                if not (image.get("source_name") or image.get("source_url"))
+            ]
+            if positions:
+                gaps.append({"id": craft["id"], "name": craft["name"], "positions": positions})
+        (OUTPUT / "missing-photo-credits.json").write_text(
+            json.dumps(gaps, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        print("Photo credit review " + json.dumps(gaps, ensure_ascii=True))
+
         # The demo walkthrough uses the published multipart chess set.
         chess = next(craft for craft in products if craft["id"] == 18)
         page.goto(f"{SITE}/?product=18", wait_until="domcontentloaded")
