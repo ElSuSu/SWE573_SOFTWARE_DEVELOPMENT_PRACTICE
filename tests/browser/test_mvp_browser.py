@@ -287,6 +287,18 @@ def test_customer_facing_craft_journey():
                 expect(page.get_by_text('Report dismissed.',exact=True)).to_be_visible()
                 page.get_by_role('button',name='Dismissed',exact=True).click()
                 expect(page.get_by_role('article').filter(has_text=reason)).to_be_visible()
+                page.goto(shared_url)
+                hide = page.get_by_role('button', name='Hide craft', exact=True)
+                expect(hide).to_be_visible()
+                page.once('dialog', lambda dialog: dialog.dismiss())
+                hide.click()
+                expect(hide).to_be_visible()
+                page.once('dialog', lambda dialog: dialog.accept())
+                hide.click()
+                expect(page.get_by_text('Craft hidden from the public catalog.', exact=True)).to_be_visible()
+                assert page.request.get(
+                    shared_url.replace('127.0.0.1:5173/?product=', '127.0.0.1:8000/api/v1/products/')
+                ).status == 404
         finally:
             page.screenshot(path='/tmp/indigenouscraft-browser-smoke.png',full_page=True)
             browser.close()
