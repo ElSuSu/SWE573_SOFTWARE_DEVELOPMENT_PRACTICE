@@ -39,6 +39,7 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | /api/v1/moderation/reports | Admin | List reports |
 | GET | /api/v1/moderation/summary | Admin | Moderation and account counts |
 | POST | /api/v1/moderation/reports/{report_id}/resolve | Admin | Dismiss report or hide target |
+| POST | /api/v1/moderation/products/{product_id}/hide | Admin | Soft-hide a published craft directly. Returns 204 on success. |
 
 ## Filtering examples
 
