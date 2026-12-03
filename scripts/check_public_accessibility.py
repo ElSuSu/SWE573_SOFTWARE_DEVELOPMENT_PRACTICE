@@ -20,6 +20,8 @@ def audit(page, screen, width):
     }""")
     for rule in result:
         print(f"{screen} {width}px: {rule['id']} ({rule['impact']}, {len(rule['affected'])} affected)")
+        for node in rule["affected"]:
+            print(f"  {node['target']}: {node['reason']}")
     return result
 
 
