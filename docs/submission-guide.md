@@ -35,9 +35,13 @@ Use the isolated browser captures for account and admin screens when presenting 
 
 The verified release passed 49 FastAPI tests, four Chromium scenarios and the Vite build. The API job skipped one integration test. The separate PostgreSQL migration and Docker workflow passed. The Explore and Register scans passed at both 390 px and 1280 px. See the linked runs for the exact scope.
 
-## Outstanding before submission
+## Course milestones
 
-- Confirm the required artifacts, hosting rules and submission location with the instructor. The backend runs in Python. Node builds the React frontend. [Course constraints](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/17)
+The project records the MVP Moodle upload and demo as completed, as reported by the project owner. The recorded course schedule lists the separate milestone review on **5 December at 23:59** and the final demo on **8 December**. [Schedule and MVP submission record](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/18)
+
+## Outstanding before final delivery
+
+- Confirm the required final artifacts, hosting rules and final submission location with the instructor. The backend runs in Python. Node builds the React frontend. [Course constraints](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/17)
 - Configure a verified sender and complete a password reset using a real inbox. [Account recovery](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/31)
 - Confirm publication rights and fill the missing photo sources. [Photo credit review](photo-credit-review.md)
 - Retest physical-phone photo uploads and signed-in geocoding on the deployed site. [Uploads](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) · [Map lookup](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34)
