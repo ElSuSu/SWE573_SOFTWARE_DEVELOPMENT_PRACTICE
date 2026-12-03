@@ -17,6 +17,10 @@ The [tested main revision](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT
 
 The [screenshot archive](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46990528884/artifacts/15662179284) contains Explore, the multipart editor, a published craft and the moderation queue from the isolated Chromium run. The [wireframes and design review](ui-wireframes.md) compare the original sketches with these flows. Physical-phone uploads remain open in [#29](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29).
 
+The [production archive](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47040404839/artifacts/15688252377) contains signed-out Explore and published chess screenshots, plus the photo credit inventory. The live review counted 144 photographs across 41 published crafts. Of these, 105 had neither a source name nor a source URL. [Photo permissions](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/40) remain under review. Sources that are named still require permission verification.
+
+The [form retry regression](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47040269314) verified that a failed custom attribute request retains the contributor's text for a successful second attempt.
+
 ## Evidence and remaining work
 
 | Area | Evidence or remaining check |
