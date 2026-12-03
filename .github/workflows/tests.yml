@@ -86,6 +86,7 @@ jobs:
           npm install --prefix /tmp/indigenouscraft-a11y --no-audit --no-fund axe-core@4.10.3
           python scripts/check_public_accessibility.py
       - name: Archive accessibility findings
+        if: ${{ !cancelled() && hashFiles('accessibility-report.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: public-accessibility
