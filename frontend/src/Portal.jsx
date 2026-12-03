@@ -36,7 +36,7 @@ const storyRelationshipLabels = {
   personal: 'Personal', family: 'Family', community: 'Community', observed: 'Observed',
 }
 
-function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack, onOpen, onProfile, onReport, token, user, onLogin }) {
+function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack, onOpen, onProfile, onReport, onHide, hiding, token, user, onLogin }) {
   const [active, setActive] = useState(0)
   const [lightbox, setLightbox] = useState(false)
   const [storyExpanded, setStoryExpanded] = useState(false)
@@ -62,7 +62,7 @@ function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack,
       <section className="craft-detail-intro">
         <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
         {craft.author && <button className="portal-text-button portal-author" onClick={() => onProfile(craft.author.id)}><Avatar key={craft.author.avatar_url} person={craft.author} />By @{craft.author.username} · View profile</button>}
-        <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button></div>
+        <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button>{user?.is_admin && <button type="button" className="portal-danger" disabled={hiding} onClick={onHide}>Hide craft</button>}</div>
         {story && <section className="craft-detail-story" aria-labelledby="craft-story-heading">
           <h2 id="craft-story-heading">Cultural Story</h2>
           {storyBasisLabels[craft.description?.story_basis] &&
@@ -155,6 +155,7 @@ export default function Portal() {
   const [hasMore, setHasMore] = useState(false)
   const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState(null)
+  const [hidingCraft, setHidingCraft] = useState(false)
   const [related, setRelated] = useState([])
   const [publicProfile, setPublicProfile] = useState(null)
   const [profileBio, setProfileBio] = useState('')
@@ -303,6 +304,23 @@ export default function Portal() {
     navigate('explore', true)
   }
   function requireLogin(next) { if (!token) { setShowAuth(true); return } next() }
+  async function hideCraft() {
+    if (hidingCraft || !selected || !user?.is_admin) return
+    if (!window.confirm('Hide “' + selected.name + '” from the public catalog?')) return
+    setHidingCraft(true)
+    setError('')
+    try {
+      await api('/api/v1/moderation/products/' + selected.id + '/hide', { method: 'POST', token })
+      backToExplore()
+      setRevision((current) => current + 1)
+      setMessage('Craft hidden from the public catalog.')
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setHidingCraft(false)
+    }
+  }
+
   async function reportProduct() {
     if (!token) { setShowAuth(true); return }
     if (user?.id === selected.author?.id) { setError('You cannot report your own craft.'); return }
@@ -378,7 +396,7 @@ export default function Portal() {
         {loading && results.length === 0 ? <p>Loading crafts…</p> : results.length ? <div className="portal-gallery">{results.map((craft) => <CraftCard key={craft.id} craft={craft} onClick={() => openProduct(craft)} />)}</div> : !error && <div className="portal-empty"><h3>No crafts match these filters</h3><p>Clear a filter or browse all categories.</p><button className="portal-primary" onClick={() => requireLogin(() => { setEditing(null); navigate('add') })}>Add Craft</button></div>}
         {hasMore && <div ref={sentinel} className="portal-pagination">{loading ? 'Loading more…' : <button className="portal-outline" onClick={() => setOffset((n) => n + 20)}>Load More</button>}</div>}
       </section></main>}
-    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} onMoreRelated={exploreRelated} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} onReport={reportProduct} token={token} user={user} onLogin={() => { setAuthMode('login'); setShowAuth(true) }} />}
+    {screen === 'detail' && selected && <CraftDetail craft={selected} related={related} onMoreRelated={exploreRelated} saved={savedProducts.some((p) => p.id === selected.id)} onBookmark={toggleBookmark} onBack={backToExplore} onOpen={openProduct} onProfile={openProfile} onReport={reportProduct} onHide={hideCraft} hiding={hidingCraft} token={token} user={user} onLogin={() => { setAuthMode('login'); setShowAuth(true) }} />}
     {(screen === 'add' || screen === 'edit') && token && <CraftForm key={editing?.id || 'new'} token={token} types={types} initial={editing} onTypeAdded={(type) => setTypes((prior) => prior.some((item) => item.id === type.id) ? prior : [...prior, type])} onSave={(status) => { setMyTab(status); setRevision((i) => i + 1); navigate('my', true); setMessage('Craft saved successfully') }} onCancel={() => navigate('my', true)} />}
     {screen === 'my' && <main className="portal-page"><div className="portal-section-head"><h1>My Products</h1><button className="portal-primary" onClick={() => { setEditing(null); navigate('add') }}>+ Add Craft</button></div><div className="portal-tabs">{['published', 'draft'].map((name) => <button key={name} className={name === myTab ? 'active' : ''} onClick={() => setMyTab(name)}>{name === 'draft' ? 'Drafts' : 'Published'}</button>)}</div>
       <div className="portal-list">{myProducts.filter((p) => p.status === myTab).map((item) => <div className="portal-list-item" key={item.id}>{item.images?.[0] && <img src={mediaUrl(item.images[0].image_url)} alt={item.name} />}<div><strong>{item.name || 'Untitled draft'}</strong><p>{item.product_type} · {item.status}</p></div><button className="portal-outline" onClick={() => { setEditing(item); navigate('edit') }}>Edit</button>{item.status === 'published' && <button className="portal-outline" onClick={() => openProduct(item)}>View</button>}<button className="portal-outline" onClick={() => deleteMine(item.id)}>Delete</button></div>)}{myProducts.filter((p) => p.status === myTab).length === 0 && <p>No {myTab} crafts yet.</p>}</div></main>}
