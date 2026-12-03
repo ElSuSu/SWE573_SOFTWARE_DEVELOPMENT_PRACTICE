@@ -5,6 +5,7 @@ geocoding is explicitly mocked to keep course CI reproducible.
 """
 from io import BytesIO
 import os
+import re
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
@@ -190,6 +191,24 @@ def test_customer_facing_craft_journey():
             expect(guest.get_by_role('heading', name='Published Crafts')).to_be_visible()
             expect(guest.locator('.portal-avatar-fallback')).to_have_text('A')
             expect(guest.get_by_text('Incomplete copy '+suffix)).to_have_count(0)
+            expect(guest.get_by_role('button', name='Edit profile', exact=True)).to_have_count(0)
+            page.get_by_role('button', name='Log in', exact=True).click()
+            page.get_by_label('Email').fill('alice'+suffix+'@example.com')
+            page.get_by_label('Password').fill('test-password-123')
+            page.get_by_role('dialog').get_by_role('button', name='Log in', exact=True).click()
+            page.get_by_role('button', name='My Profile', exact=True).click()
+            expect(page.get_by_label('Bio', exact=True)).to_have_count(0)
+            page.get_by_role('button', name='Edit profile', exact=True).click()
+            page.get_by_label('Profile photo').set_input_files(
+                {'name': 'avatar.png', 'mimeType': 'image/png', 'buffer': png.getvalue()}
+            )
+            page.get_by_role('button', name='Save Profile', exact=True).click()
+            expect(page.get_by_text('Profile updated', exact=True)).to_be_visible()
+            expect(page.get_by_label('Bio', exact=True)).to_have_count(0)
+            expect(page.locator('.portal-profile-header img')).to_have_attribute('src', re.compile(r'/media/'))
+            guest.goto(shared_url)
+            expect(guest.locator('.portal-author img')).to_have_attribute('src', re.compile(r'/media/'))
+            page.get_by_role('button', name='Log out', exact=True).click()
             guest.close()
 
             # A separate registered user sees the shared Kilim option and can bookmark.
