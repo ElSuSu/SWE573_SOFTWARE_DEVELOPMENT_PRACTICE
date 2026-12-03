@@ -21,6 +21,10 @@ The [production archive](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_P
 
 The [form retry regression](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47040269314) verified that a failed custom attribute request retains the contributor's text for a successful second attempt.
 
+## Accessibility verification
+
+The [main release checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47042508537) include an axe-core audit of Explore and Register at 390 px and 1280 px. All four checks passed under the selected WCAG 2.0/2.1 A and AA rules after the Explore text contrast rose from 4.41:1 to 5.85:1. The broader accessibility review remains in [#39](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/39).
+
 ## Evidence and remaining work
 
 | Area | Evidence or remaining check |
@@ -28,7 +32,7 @@ The [form retry regression](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMEN
 | Deployment | Public homepage and type-option endpoints were checked on Render. |
 | Data migration and build | GitHub Actions exercised SQLite import into PostgreSQL, retained uploads and built the Docker image. |
 | Component details and photo location | API tests cover independent selections, editing, search and unverified origin. |
-| Live craft walkthrough | Follow [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) for draft reopen and signed-out detail. |
+| Live craft walkthrough | [#47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) records the verified multipart chess walkthrough. |
 | Delivery | Confirm course constraints, photo rights and final release checks in [#17](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/17), [#40](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/40) and [#28](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/28). |
 
 [Demo script](demo-script.md) · [Test plan](test-plan.md)
