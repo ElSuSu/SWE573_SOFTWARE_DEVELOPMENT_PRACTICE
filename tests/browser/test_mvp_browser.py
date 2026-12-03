@@ -8,6 +8,7 @@ import os
 import re
 from pathlib import Path
 import sqlite3
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 from PIL import Image
@@ -33,8 +34,12 @@ def test_customer_facing_craft_journey():
         page.set_default_timeout(12000)
 
         def fake_geocoding(route):
-            route.fulfill(status=200,content_type='application/json',
-                body='[{"place_id":123,"display_name":"Istanbul, Türkiye","lat":"41.01","lon":"28.98"}]')
+            query = parse_qs(urlsplit(route.request.url).query)['q'][0]
+            places = {
+                'Istanbul': {'place_id': 123, 'display_name': 'Istanbul, Türkiye', 'lat': '41.01', 'lon': '28.98'},
+                'Ankara': {'place_id': 456, 'display_name': 'Ankara, Türkiye', 'lat': '39.93', 'lon': '32.86'},
+            }
+            route.fulfill(status=200, json=[places[query]] if query in places else [])
         page.route('https://nominatim.openstreetmap.org/search?*',fake_geocoding)
 
         try:
@@ -123,11 +128,16 @@ def test_customer_facing_craft_journey():
             motif.get_by_role('button',name='Add',exact=True).click()
             expect(page.get_by_label('Diamond Motif')).to_be_checked()
 
+            page.clock.install()
             page.get_by_placeholder('Search a town, region, or country').fill('Istanbul')
             page.get_by_role('button',name='Find location').click()
             page.get_by_role('button',name='Istanbul, Türkiye').click()
-            page.get_by_label('Photographed At').fill('Museum in Istanbul')
-            expect(page.get_by_role('button',name='Find photographed location on map')).to_be_enabled()
+            page.clock.fast_forward(1300)
+            page.get_by_label('Photographed At').fill('Ankara')
+            page.get_by_role('button', name='Find photographed location on map').click()
+            page.get_by_role('button', name='Ankara, Türkiye', exact=True).click()
+            expect(page.get_by_text('Photographed location pinned')).to_be_visible()
+            expect(page.get_by_text('Selected: Istanbul, Türkiye')).to_be_visible()
 
             page.get_by_label('Cultural Story').fill('A traditional Kilim recorded for our university demo.')
             page.get_by_text('Production steps', exact=True).click()
@@ -181,6 +191,14 @@ def test_customer_facing_craft_journey():
             guest.wait_for_function("async () => (await navigator.clipboard.readText()).includes('/?product=')")
             shared_url = guest.evaluate('navigator.clipboard.readText()')
             assert shared_url.startswith('http://127.0.0.1:5173/?product=')
+            craft_id = parse_qs(urlsplit(shared_url).query)['product'][0]
+            response = guest.request.get(f'http://127.0.0.1:8000/api/v1/products/{craft_id}')
+            assert response.ok
+            published = response.json()
+            assert published['location']['place_name'] == 'Istanbul, Türkiye'
+            assert (published['location']['latitude'], published['location']['longitude']) == (41.01, 28.98)
+            assert published['photographed_at'] == 'Ankara, Türkiye'
+            assert (published['photo_latitude'], published['photo_longitude']) == (39.93, 32.86)
             guest.goto(shared_url)
             expect(guest.get_by_role('heading', name='CI Diamond Kilim '+suffix, exact=True)).to_be_visible()
             guest.get_by_role('button', name='♡ Save Craft', exact=True).click()
