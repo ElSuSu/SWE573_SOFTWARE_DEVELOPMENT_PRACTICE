@@ -93,6 +93,19 @@ def test_reported_product_is_soft_hidden_and_ownership_enforced(client):
     created=client.post('/api/v1/products',json=craft,headers=alice)
     assert created.status_code==201,created.text
     id=created.json()['id']
+    unreported = client.post('/api/v1/products', json={**craft, 'name': 'Unreported craft'}, headers=alice)
+    assert unreported.status_code == 201, unreported.text
+    unreported_id = unreported.json()['id']
+    endpoint = f'/api/v1/moderation/products/{unreported_id}/hide'
+    assert client.post(endpoint).status_code == 401
+    assert client.post(endpoint, headers=bob).status_code == 403
+    assert client.get('/api/v1/moderation/reports', headers=admin).json() == []
+    assert client.post(endpoint, headers=admin).status_code == 204
+    assert client.get(f'/api/v1/products/{unreported_id}').status_code == 404
+    assert client.post(endpoint, headers=admin).status_code == 404
+    with open_db() as db:
+        assert db.execute('SELECT is_deleted FROM products WHERE id=?', (unreported_id,)).fetchone()[0] == 1
+
     report_data={'subject_type':'product','subject_id':id,'reason':'Misleading claim'}
     assert client.post('/api/v1/moderation/reports',json=report_data,headers=alice).status_code==422
     assert client.post('/api/v1/moderation/reports',json=report_data,headers=bob).status_code==201

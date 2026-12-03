@@ -196,3 +196,40 @@
   font-size: 14px;
   flex-shrink: 0;
 }
+
+
+.app {
+  --clay: #963f29;
+  --forest: #284b38;
+  --cream: #f5ead9;
+  --paper: #fffaf0;
+  background: var(--cream);
+}
+.app .navbar { background: #f3dfc4; border-bottom: 3px solid #af6042; }
+.app .collection-main, .app .portal-detail { background: var(--cream); }
+.app .section-heading p, .app .section-heading span { color: #52463e; }
+.app .collection-hero.hero { background: var(--forest); }
+.app .collection-link { background: #f1c98f; color: #362518; }
+.app .collection-main .search-area { background: #f4d8b7; border-color: #be8c60; }
+.app .advanced-panel { background: #e1e8d6; border-color: #899c80; }
+.app .search-row input, .app .advanced-panel input, .app .advanced-panel select { background: var(--paper); }
+.app .advanced-button, .app .portal-primary, .app .signup-button {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: var(--paper);
+}
+.app .portal-panel, .app .portal-gallery .portal-card { background: var(--paper); border-color: #cba986; }
+.app .portal-card-info { border-top: 3px solid #b76647; }
+.app .portal-card:hover { border-color: var(--clay); box-shadow: 0 7px 20px #50332322; }
+.app :focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.app .collection-hero :focus-visible { outline-color: #f1c98f; }
+.portal-danger {
+  border: 1px solid #963f29;
+  border-radius: 25px;
+  background: #f8e1d8;
+  color: #76301f;
+  padding: 12px 22px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.portal-danger:disabled { opacity: .6; cursor: default; }
