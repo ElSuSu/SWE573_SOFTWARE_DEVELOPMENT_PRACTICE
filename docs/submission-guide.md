@@ -46,3 +46,15 @@ The project records the MVP Moodle upload and demo as completed, as reported by 
 - Confirm publication rights and fill the missing photo sources. [Photo credit review](photo-credit-review.md)
 - Retest physical-phone photo uploads and signed-in geocoding on the deployed site. [Uploads](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/29) · [Map lookup](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/34)
 - Track final submission and screenshot evidence in GitHub. [Submission checklist](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/28) · [Screenshots](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/41)
+
+
+## Last 24 hours before the review
+
+| Window | Acceptance work | Evidence |
+| --- | --- | --- |
+| First 4 hours | Run the instructor's cases when available. Start with sign-in, incomplete private draft, publish validation, photo handling, and reopening a multipart craft. Confirm the signed-out catalog shows the published record. | Record each actual result in the release checklist. |
+| Hours 4–12 | Use two test users to verify ownership, private bookmarks and reuse of custom values within the same Product Type. Exercise admin hiding with a disposable craft. Resolve failures that prevent these flows. | [Main CI](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47176236362) covers these paths in isolated test data. |
+| Hours 12–18 | Rehearse on Render. Confirm search, details, public share links, phone photo upload and signed-in location search. Test password reset when a verified sender is available. | On 4 December, a signed-out browser loaded the chess detail after the Render wake-up. Board and Pieces were visible and the photo viewer reached 150% zoom. |
+| Last 6 hours | Re-run CI for any application patch, compare the deployed commit with the tested application revision, update the submission checklist and rehearse the 10-minute demo. | [Latest checked main CI](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47176236362) · [Migration and Docker](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47176236723) · [GitHub backlog](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/13) |
+
+The instructor's test cases are needed to verify any expectations beyond the documented SWE573 project test plan. Live reset email depends on a verified sender and inbox. Photo permissions require source or owner confirmation. The public catalog and isolated test fixtures are available for the rehearsal.
