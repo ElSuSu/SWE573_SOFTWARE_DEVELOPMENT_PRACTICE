@@ -13,11 +13,11 @@ curl -sS -X POST "$BASE_URL/api/v1/products" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   --data '{
-    "name": "Chess set draft",
+    "name": "Kilim draft",
     "product_type_id": 1,
     "status": "draft",
     "description_mode": "parts",
-    "parts": [{"name":"Board"},{"name":"Pieces"}]
+    "parts": [{"name":"Field"},{"name":"Border"}]
   }'
 ```
 
