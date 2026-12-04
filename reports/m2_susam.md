@@ -99,3 +99,46 @@ Open `http://localhost:8000/` and `http://localhost:8000/docs`. The [Dockerfile]
 ## Remaining delivery work
 
 Repeat the original phone upload, reconcile the individual contribution and AI records, confirm media rights, complete independent review and merge, then tag the evaluated commit. The separate Milestone Review is due 5 December 2026 at 23:59.
+
+## Milestone Review
+
+**Post-presentation review · 4 December 2026**
+
+The sections above record the pre-demo report and candidate results. This review records the post-demo state for the separate Moodle submission. The [MVP pre-release `0.2.0-beta` with tag `milestone-2`](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/releases/tag/milestone-2) is available. The deployment now serves the application from `main`.
+
+### Project status and requirements addressed
+
+Visitors can explore, filter and open published crafts. A contributor can create an incomplete private draft, reopen it, complete the required fields and publish. The published chess example shows the Board and Pieces separately. Public profiles now display an uploaded avatar, and administrators can hide a published craft directly from its detail view. Password reset produces a single-use link in automated tests. Live delivery to a verified inbox remains open.
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| FR-26 · Separate craft parts | Completed | [Design](../docs/craft-design.md) · [Implementation and draft/privacy verification](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) · [Published chess set](https://indigenouscraft-swe573.onrender.com/?product=18) |
+| FR-13 / FR-14 · Private incomplete drafts and publication validation | Completed | [SRS](../docs/requirements.md) · [Product implementation](../backend/products.py) · [Browser test](../tests/browser/test_mvp_browser.py) · [Live entry](https://indigenouscraft-swe573.onrender.com/) |
+| FR-04 / FR-05 · Public profile and owner editing | Completed | [Profile photo change](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/pull/89) · [Browser and API checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47135148650) · [Live entry](https://indigenouscraft-swe573.onrender.com/) |
+| FR-31 · Report handling and admin hide | Completed | [Direct admin hide](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/pull/90) · [Authorization and confirmation checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47137358754) · [Live API](https://indigenouscraft-swe573.onrender.com/docs) |
+| FR-11 / FR-27 / FR-30 · Two place fields and maps | Partial | Both maps rendered on a [published example](https://indigenouscraft-swe573.onrender.com/?product=24). [Browser tests](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47174358900) verified distinct coordinates using geocoder fixtures. Signed-in lookup against the live provider remains open. |
+| FR-03 · Password reset | Partial | [Token lifecycle tests](../backend/tests/test_password_reset.py) · [Production email verification](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/31) |
+
+### Feedback and design decisions
+
+The post-demo notes identified three practical improvements. Contributors needed to see how to add a custom part, understand specialist fields, and clarify their relationship to a craft when writing its story. The related issue records document the feedback and acceptance criteria. The peer-demo review also prompted a regression check to make sure the product name survives a mixed valid and invalid image upload and draft reopening. [Custom parts](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/55) · [Field explanations](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/52) · [Story context](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/54) · [Peer-demo review](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/50)
+
+The Milestone 1 model treated materials and techniques mainly as properties of the whole craft. The chess set exposed the need to attach different selections to the board and pieces while keeping one catalogue entry. Photograph location and cultural origin became independent because objects can be photographed far from their source. The PostgreSQL migration stores both application data and uploaded media so a replacement container can serve the same records. [Current design](../docs/craft-design.md) · [Data model](../docs/data-model.md) · [Deployment and migration](../docs/postgresql-deployment.md)
+
+Comparison, following and notification feeds were deferred to keep scope on contributor data entry, discovery and moderation. Production mail verification and photo attribution remain outstanding rather than deferred features. [Scope decisions](../docs/post-mvp-peer-demo-review.md) · [Photo source and permission review](../docs/photo-credit-review.md)
+
+### Testing and deployment
+
+The application workflow for the deployed revision reported **49 FastAPI tests passed, one skipped, and four Chromium scenarios passed**. The React build and separate PostgreSQL migration and Docker workflow passed. Browser coverage includes account access, publishing, drafts, photo upload, bookmarks and moderation. Real inbox delivery, physical-phone photo uploads and signed-in live geocoding still require checks because the automated runs use controlled inputs and provider fixtures. The accessibility checks cover Explore and Register at two viewport widths. [Application run](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47137358754) · [PostgreSQL and Docker run](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47137358612) · [Test plan](../docs/test-plan.md)
+
+The [public Docker deployment](https://indigenouscraft-swe573.onrender.com/) runs FastAPI on Render with Neon PostgreSQL. The [live application revision](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/commit/01a5a69a99375604e3dcb15f4338c2d41a72af11) is distinct from the original MVP tag. A signed-out live check on 4 December confirmed the chess parts and 150% image zoom after the service woke up. [Swagger UI](https://indigenouscraft-swe573.onrender.com/docs) · [Dockerfile](../Dockerfile) · [Submission guide](../docs/submission-guide.md)
+
+### Reflection and plan to the final milestone
+
+The build exposed two assumptions in the plan. A structured record needed enough flexibility to describe composite objects without forcing users to invent generic workarounds. A passing API test also answered a different question from a successful live workflow. The mobile upload reports, moderation fixture failure and email-provider configuration showed that device, test-data and hosting behavior need separate evidence.
+
+Before the final demo, prioritize the instructor's supplied cases, rerun the core workflows against the final revision, and record any failure next to the requirement it affects. Finish the live checks that have the necessary inputs and keep remaining limitations visible in the final hand-in. [Final delivery checklist](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/28) · [Demo walkthrough](../docs/submission-guide.md)
+
+### AI usage summary
+
+ChatGPT and Codex assisted with design discussion, implementation, test maintenance and drafting this review. Reliance was substantial for implementation and first drafts. Validation used repository inspection, API and Chromium runs, and live checks where recorded. The review distinguishes direct observations, test fixtures and unresolved production checks. [Detailed AI usage record](../AI_USAGE.md)
