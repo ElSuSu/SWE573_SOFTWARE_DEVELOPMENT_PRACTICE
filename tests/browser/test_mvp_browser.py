@@ -183,10 +183,10 @@ def test_customer_facing_craft_journey():
             # The same public craft must satisfy all advanced filters.
             page.get_by_role('button', name='Advanced Search', exact=True).click()
             query = page.get_by_placeholder('Search crafts, materials, locations...')
-            product_type = page.get_by_label('Product Type', exact=True)
+            product_type = page.locator('.portal-catalog-type select')
             material = page.get_by_label('Material', exact=True)
             technique = page.get_by_label('Technique', exact=True)
-            sort = page.get_by_label('Sort By', exact=True)
+            sort = page.locator('.advanced-panel label').filter(has_text='Sort By').locator('select')
             card = page.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix)
             query.fill('CI Diamond Kilim '+suffix)
             product_type.select_option('Kilim')
