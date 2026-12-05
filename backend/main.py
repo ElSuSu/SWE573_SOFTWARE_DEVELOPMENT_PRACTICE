@@ -68,7 +68,7 @@ if not frontend_dir:
     def home():
         return {"message": "Welcome to IndigenousCraft API!"}
 
-@app.get("/crafts")
+@app.get("/crafts", deprecated=True)
 def get_crafts():
     """Legacy demo endpoint; use /api/v1/products for persistent records."""
     return [

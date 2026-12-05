@@ -48,6 +48,10 @@ The project records the MVP Moodle upload and demo as completed, as reported by 
 - Track final submission and screenshot evidence in GitHub. [Submission checklist](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/28) · [Screenshots](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/41)
 
 
+## Code freeze and final hand-in
+
+Use the [final deliverables index](../deliverables/README.md) for the course deadlines, the Moodle fields and the API scenarios. The code freeze is on 6 December at 23:59 İstanbul time.
+
 ## Last 24 hours before the review
 
 | Window | Acceptance work | Evidence |

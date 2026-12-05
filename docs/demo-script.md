@@ -2,7 +2,7 @@
 
 > SWE573 · Presentation preparation · 28 November 2026
 >
-> This is a **demo plan**, not a claim that every browser flow has passed acceptance testing. Instructor's exact presentation slot and LMS deliverable deadline are not yet confirmed.
+> This is a **demo plan**, not a claim that every browser flow has passed acceptance testing. This walkthrough was prepared for the MVP. Use the [final demo guide](submission-guide.md) for the 8 December in-person demo and the [deliverables index](../deliverables/README.md) for deadlines.
 
 ## Demo goal and story
 

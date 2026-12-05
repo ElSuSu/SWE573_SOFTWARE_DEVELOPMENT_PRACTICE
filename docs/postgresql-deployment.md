@@ -19,6 +19,19 @@ Production runs FastAPI with the compiled React frontend on the same origin. Nod
 
 4. Compare counts and test sign-in, representative products and drafts, bookmarks, search, photo download and a new upload. Restart FastAPI and check that the uploaded photo still loads. Use the existing Vite dev server for local frontend development.
 
+## Build and run the production container
+
+Use a Docker engine and a reachable PostgreSQL database. The build uses Node.js 22 and Python 3.12 in separate image stages. Set `INDIGENOUSCRAFT_DATABASE_URL` in the local shell or secret manager before running the container. Use a test database for a local trial.
+
+```sh
+docker build -t indigenouscraft:review .
+docker run --rm -p 8000:8000 \
+  --env INDIGENOUSCRAFT_DATABASE_URL \
+  indigenouscraft:review
+```
+
+Open `http://localhost:8000/` and `http://localhost:8000/docs`. The image sets the frontend directory and defaults to port 8000. Render may override the port via `PORT`. Email transport is configured separately below.
+
 ## Public deployment
 
 - Create a PostgreSQL 16 database with backups and a Docker web service on a host that runs Python containers (for example Render). Select `main`, the repository-root Dockerfile, and configure `INDIGENOUSCRAFT_DATABASE_URL` as a secret. For managed PostgreSQL, use the host's private connection string in the application and its approved TLS connection from the migration machine.

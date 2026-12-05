@@ -1,6 +1,6 @@
-# IndigenousCraft — Requirements v1.2
+# IndigenousCraft — Requirements v1.3
 
-> SWE573 Cultural Crafts Portal · Requirements elicitation record · Updated 28 November 2026 (baseline 14 November; option-sharing change 17 November)
+> SWE573 Cultural Crafts Portal · Requirements elicitation record · Updated 5 December 2026 (baseline 14 November 2026)
 > Requirements for IndigenousCraft. See [implemented API routes](api-implemented.md) and [craft classification](craft-classification.md).
 
 ## Purpose and scope
@@ -26,15 +26,15 @@ The catalog uses one Product Type per craft. Families, subtypes and part suggest
 | ID | Requirement |
 | --- | --- |
 | FR-06 | A registered user can create a Product via a single-page form. The form has two sections: Identity and location, then Describe the craft. The first section shows the same fields for every Product Type. Expand Parts, Appearance and measurements, Materials and making, or Cultural story to enter the relevant details. |
-| FR-07 | A craft has one Product Type, a name, a Cultural Story, at least one image, an origin declaration, and selections for materials, techniques and production process. Each required selection group can be satisfied on the craft, on one or more components, or both. |
-| FR-08 | Cultural Story is the single free-form narrative field in the editor. Product Name, custom component name and Photographed At are short identifiers. Materials, techniques, production steps, colors, surface textures, tools and category attributes use catalog options. Measurements use numbers and a unit. |
-| FR-09 | Materials, Techniques, and Production Process permit multiple selected options. Materials and Techniques display options relevant to the selected Product Type. Production Process is **not ordered**. |
+| FR-07 | A craft has one Product Type, a name, at least one image, an origin declaration, and selections for materials, techniques and production process. Whole-craft publication also requires a Cultural Story. Each required selection group can be satisfied on the craft, on one or more components, or both. |
+| FR-08 | Cultural Story is the craft narrative. Contributors can also enter titles and explanations for ordered production steps. Product Name, custom component name and Photographed At are short identifiers. Materials, techniques, process categories, colors, surface textures, tools and category attributes use catalog options. Measurements use numbers and a unit. |
+| FR-09 | Materials, Techniques, and Production Process permit multiple selected options. Materials and Techniques display options relevant to the selected Product Type. Production Process categories are unordered. Ordered production steps are recorded independently (FR-33). |
 | FR-10 | Type-specific attributes (e.g., Kilim → Pattern) have small predefined option lists. The form provides **Other / Add New** for adding a missing option. The new value is saved with the Product and is immediately available as a selectable option **within the same Product Type and attribute** for later submissions, without administrator pre-approval. It must not appear under other Product Types or unrelated attributes. |
 | FR-11 | The user can select a cultural origin through Nominatim place search with an OpenStreetMap preview or mark the origin unverified. An unverified origin has no coordinates. |
-| FR-12 | Each Product contains **1–10 images**. Users choose files for upload, select a cover image, reorder images after upload, remove/replace images, and optionally attach a caption, source name, and source URL to each image. |
+| FR-12 | A published Product contains **1–10 images**. A draft can have zero images. Users choose files for upload, select a cover image, reorder images after upload, remove/replace images, and optionally attach a caption, source name, and source URL to each image. |
 | FR-13 | Publishing requires complete core fields. A draft may contain only the selected type and whatever the creator has entered. Components are required only when the contributor chooses to describe by parts. |
 | FR-14 | Users can **Save as Draft** or **Publish**. Save as Draft retains incomplete entries. Publish occurs immediately without confirmation or admin approval. Drafts remain private and are retained indefinitely until the user deletes them. |
-| FR-15 | Users can edit their own Draft or Published Products. Changes to published products become immediately public; no Published → Draft (unpublish) action. |
+| FR-15 | Users can edit their own Draft or Published Products. Saving a published update makes it public. Saving a draft copy creates a separate private record and leaves the published record available. |
 | FR-16 | Users can delete their own products after a confirmation dialog. Deletion is **soft delete**: the product remains in storage but disappears from public and active user views. Self-service restore is outside v1. |
 | FR-17 | Product forms save **only on explicit Save as Draft / Publish**. Unsaved edits trigger a warning when leaving. There is no autosave and no special Draft preview page. |
 
@@ -42,7 +42,7 @@ The catalog uses one Product Type per craft. Families, subtypes and part suggest
 
 | ID | Requirement |
 | --- | --- |
-| FR-18 | Homepage shows a Pinterest-like **masonry** gallery of published Products with a randomized **Explore** order, clickable cards, and **infinite scroll**, without repeating items within a browsing session. |
+| FR-18 | Homepage shows a responsive card grid of published Products with a randomized **Explore** order, clickable cards, and **infinite scroll**, without repeating items within a browsing session. |
 | FR-19 | Basic search includes craft names, cultural stories, product types, cultural origins, photographed locations, component names, choice labels and attribute values. |
 | FR-20 | Advanced Search supports multiple selected criteria and displays products matching **all specified criteria**; blank criteria do not restrict results. Users are not shown AND/OR controls. |
 | FR-21 | Search results default to **Most Relevant**, with a compact **Sort By** menu offering Newest First and Oldest First. |
@@ -62,11 +62,17 @@ The catalog uses one Product Type per craft. Families, subtypes and part suggest
 | --- | --- |
 | FR-31 | Signed-in users can report published crafts. Administrators review and dismiss reports or hide the reported content. Reported catalog options can be deactivated while existing craft references are retained. Option reporting is available through the API. Administrators can also hide a published craft directly from its detail page after confirming the action. |
 
+### Post-MVP contributions and documentation
+
+| ID | Requirement |
+| --- | --- |
+| FR-32 | Signed-in users can post comments or community stories on published crafts and edit or remove their own contributions. Visitors can read public contributions. Users can report another author's contribution for moderation. |
+| FR-33 | Contributors can record ordered production steps with a title and explanation. Drafts retain incomplete steps. Publication requires both values for each supplied step. |
+
 ### Explicitly deferred / out of scope
 
 - **Pre-approval of newly proposed attribute values:** **not required**. Reusable options are immediately visible within their Product Type/attribute (17 November decision).
 - **Compare Crafts:** conceptual direction recorded as up to **two** products of any types; detailed flow/implementation is deferred.
-- **Comments:** intentionally **not supported**.
 - No dedicated social sharing menu; Copy Link only.
 - Purchasing and payments are outside the catalog scope.
 
@@ -91,7 +97,7 @@ These defaults may be revised after initial implementation/testing.
 
 ## User interface outline
 
-- **Home**: search, Advanced Search, randomized masonry gallery, infinite scroll, account entry.
+- **Home**: search, Advanced Search, randomized card grid, infinite scroll, account entry.
 - **Add / Edit Product**: select-file images first; Product Name, Product Type, product-specific multi-selections and Other/Add New; map selection; one Cultural Story text area; Save as Draft/Publish.
 - **Product Detail**: large gallery + thumbnails + lightbox; structured fields, cultural story, visible available source credits, related products, bookmark, copy link.
 - **Public Profile**: username, optional picture/bio, published products.
@@ -100,6 +106,8 @@ These defaults may be revised after initial implementation/testing.
 - **Authentication**: sign up, login modal where appropriate, password reset.
 
 ## Change log
+
+- **5 December 2026 — Final reconciliation:** recorded post-MVP contributions and ordered production steps, clarified draft image rules and draft copies, and matched the Explore layout to the shipped card grid. The original MVP decisions remain in the milestone report.
 
 - **30 November 2026 — FR-28 to FR-30:** Recording appearance at component level preserves material and technique differences. Contributors can describe the parts once and separately locate the photograph and the cultural origin. See the [milestone evidence](../reports/m2_susam.md).
 
