@@ -102,7 +102,9 @@ Repeat the original phone upload, reconcile the individual contribution and AI r
 
 ## Milestone Review
 
-**Post-presentation review · 4 December 2026**
+**Post-presentation review · updated 5 December 2026**
+
+On 5 December, 26 published craft records were updated in response to feedback about story context. Each now includes a fictional demo narrative drafted with Codex, marked “Fictional or imagined” in the editor, followed by the existing object notes. The application confirmed all 26 saves. The [Green Pomegranate Ornament](https://indigenouscraft-swe573.onrender.com/?product=19) was reopened to verify the published story.
 
 The sections above record the pre-demo report and candidate results. This review records the post-demo state for the separate Moodle submission. The [MVP pre-release `0.2.0-beta` with tag `milestone-2`](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/releases/tag/milestone-2) is available. The deployment now serves the application from `main`.
 
