@@ -48,6 +48,7 @@ function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack,
   const story = craft.cultural_story || ''
   const storyCut = story.lastIndexOf(' ', 320)
   const storyCanExpand = story.length > 360
+  const subtypeName = craft.description?.other_details?.Subtype || craft.subtype
   const storyPreview = story.slice(0, storyCut > 200 ? storyCut : 320)
   useEffect(() => { setActive(0); setLightbox(false); setStoryExpanded(false) }, [craft.id])
   return <main className="portal-page portal-detail">
@@ -60,7 +61,7 @@ function CraftDetail({ craft, related, onMoreRelated, saved, onBookmark, onBack,
         <PhotoCredit photo={image} />
       </section>
       <section className="craft-detail-intro">
-        <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{craft.subtype && <p className="portal-muted">{craft.subtype}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
+        <h1>{craft.name}</h1>{craft.production_year != null && <p>Production year: {craft.production_year}{craft.production_year_end != null && '–' + craft.production_year_end}</p>}{subtypeName && <p className="portal-muted">{subtypeName}</p>}<p>📍 {craft.location?.place_name || 'Location unavailable'}</p>
         {craft.author && <button className="portal-text-button portal-author" onClick={() => onProfile(craft.author.id)}><Avatar key={craft.author.avatar_url} person={craft.author} />By @{craft.author.username} · View profile</button>}
         <div className="portal-actions"><button type="button" className="portal-outline" onClick={onBookmark}>{saved ? '♥ Saved' : '♡ Save Craft'}</button><button type="button" className="portal-outline" onClick={() => navigator.clipboard.writeText(window.location.origin + '/?product=' + craft.id).catch(() => window.prompt('Copy link:', window.location.origin + '/?product=' + craft.id))}>Copy Link</button><button type="button" className="portal-outline" onClick={onReport}>Report</button>{user?.is_admin && <button type="button" className="portal-danger" disabled={hiding} onClick={onHide}>Hide craft</button>}</div>
         {story && <section className="craft-detail-story" aria-labelledby="craft-story-heading">

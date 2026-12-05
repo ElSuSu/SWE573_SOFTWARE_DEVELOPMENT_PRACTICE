@@ -65,6 +65,7 @@ function ChoiceGroup({ title, kind, choices, selected, onChange, onAdd, busy, re
   )
 }
 
+const isCustomSubtype = (label) => label === 'Unclassified object' || isOtherOption(label)
 const unknownOrigin = 'Unknown / Unverified'
 const selectionKeys = { material: 'material_ids', technique: 'technique_ids', process: 'production_process_ids' }
 const blankPart = (name) => ({
@@ -85,6 +86,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
     product_type_id: initial.product_type_id || types.find((t) => t.name === initial.product_type)?.id || 1,
     cover_index: Math.max(0, initial.images?.findIndex((image) => image.is_cover) ?? 0),
   }) : blank())
+  const [writeSubtype, setWriteSubtype] = useState(Boolean(initial?.description?.other_details?.Subtype))
   const [tagInput, setTagInput] = useState('')
   const [tagNotice, setTagNotice] = useState('')
   const tags = value.description?.tags || []
@@ -163,6 +165,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
     setOptions({ choices: [], attributes: [] })
     setPartName('')
     setCustomPart('')
+    setWriteSubtype(false)
     const otherDetails = Object.fromEntries(Object.entries(value.description?.other_details || {})
       .filter(([field]) => ['Colors', 'Surface texture', 'Tools'].includes(field)))
     update({ description: value.description && { ...value.description, other_details: otherDetails },
@@ -452,7 +455,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
           <h3 id="craft-name-type">Name and product type</h3>
           <label>Cultural Story<textarea rows={7} maxLength={5000} value={value.cultural_story}
                 onChange={(event) => update({ cultural_story: event.target.value })}
-                placeholder="Tell a story about this object. Who is connected to it, and why does it matter to them?" /></label>
+                placeholder="What do you remember about making, receiving, or using this craft? Start with one moment: where were you, who was there, and what stayed with you?" /></label>
           <p className="portal-muted">If someone told you the story or you found it in a source, credit them here. Label imagined stories as fictional.</p>
           <div className="portal-inline">
             <label>Your relationship to the story
@@ -570,21 +573,22 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
       </section>
       <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-description-heading">
         <h2 id="craft-description-heading">2. Describe the craft</h2>
-        {subtype && <><label>Subtype (Alt tür)<select value={selectedSubtype?.id || ''}
+        <label>Subtype (optional)<select value={selectedSubtype?.id || (writeSubtype ? 'custom' : '')}
           onChange={(event) => {
-            const id = Number(event.target.value)
-            const option = subtype.options.find((item) => item.id === id)
+            const option = subtype?.options.find((item) => String(item.id) === event.target.value)
+            const custom = event.target.value === 'custom' || isCustomSubtype(option?.value)
+            setWriteSubtype(custom)
             update({
-              attribute_option_ids: [...value.attribute_option_ids.filter((item) => !subtypeIds.includes(item)), ...[id].filter(Boolean)],
-              description: isOtherOption(option?.value) ? value.description : withOtherDetail(value.description, 'Subtype', ''),
+              attribute_option_ids: [...value.attribute_option_ids.filter((id) => !subtypeIds.includes(id)), ...(option ? [option.id] : [])],
+              description: custom ? value.description : withOtherDetail(value.description, 'Subtype', ''),
             })
           }}>
           <option value="">Select a subtype</option>
-          {subtype.options.map((option) => <option key={option.id} value={option.id}>{option.value}</option>)}
+          {subtype?.options.map((option) => <option key={option.id} value={option.id}>{isCustomSubtype(option.value) ? 'Other' : option.value}</option>)}
+          {!subtype?.options.some((option) => isCustomSubtype(option.value)) && <option value="custom">Other</option>}
         </select></label>
-          {isOtherOption(selectedSubtype?.value) && <OtherDetailInput field="Subtype" description={value.description}
-            onChange={(description) => update({ description })} disabled={busy} />}
-        </>}
+        {(writeSubtype || isCustomSubtype(selectedSubtype?.value)) && <OtherDetailInput field="Subtype" description={value.description}
+          onChange={(description) => update({ description })} disabled={busy} />}
         <fieldset className="portal-fieldset">
           <legend>How would you describe this craft?</legend>
           <div className="portal-checks">
