@@ -179,6 +179,38 @@ def test_customer_facing_craft_journey():
             page.get_by_placeholder('Search crafts, materials, locations...').fill('Diamond Motif')
             expect(page.get_by_text('CI Diamond Kilim '+suffix)).to_be_visible()
             capture_release_view(page, "explore")
+
+            # The same public craft must satisfy all advanced filters.
+            page.get_by_role('button', name='Advanced Search', exact=True).click()
+            query = page.get_by_placeholder('Search crafts, materials, locations...')
+            product_type = page.locator('.portal-catalog-type select')
+            material = page.get_by_label('Material', exact=True)
+            technique = page.get_by_label('Technique', exact=True)
+            sort = page.locator('.advanced-panel label').filter(has_text='Sort By').locator('select')
+            card = page.locator('.portal-card').filter(has_text='CI Diamond Kilim '+suffix)
+            query.fill('CI Diamond Kilim '+suffix)
+            product_type.select_option('Kilim')
+            material.fill('Wool')
+            technique.fill('nonexistent technique')
+            expect(page.get_by_role('heading', name='No crafts match these filters')).to_be_visible()
+            technique.fill('weaving')
+            expect(card).to_be_visible()
+            product_type.select_option('Bowl')
+            expect(page.get_by_role('heading', name='No crafts match these filters')).to_be_visible()
+            product_type.select_option('Kilim')
+            expect(card).to_be_visible()
+            with page.expect_response(lambda response: '/api/v1/products?' in response.url
+                                      and 'sort=oldest' in response.url) as sorted_response:
+                sort.select_option('oldest')
+            assert sorted_response.value.ok
+            page.get_by_role('button', name='Clear Filters', exact=True).click()
+            expect(query).to_have_value('')
+            expect(product_type).to_have_value('')
+            expect(material).to_have_value('')
+            expect(technique).to_have_value('')
+            expect(sort).to_have_value('relevance')
+            expect(card).to_be_visible()
+
             page.get_by_role('button',name='Log out').click()
 
             # Public sharing, profile and the guest bookmark prompt.
