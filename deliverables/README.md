@@ -23,6 +23,7 @@ SWE573 Software Development Practice · Elif Sude Susam
 | Test login | Provide privately in the Moodle submission |
 | SRS and implementation status | [Requirements](../docs/requirements.md) · [Traceability](../docs/traceability-matrix.md) |
 | System design | [Architecture](../docs/architecture.md) · [Data model](../docs/data-model.md) · [Use cases and craft design](../docs/craft-design.md) |
+| User manual and end-to-end exchange | [User manual](user-manual.md) |
 | API scenarios | [Three write workflows with cURL and JSON](api-scenarios.md) |
 | Setup and deployment | [Development and installation](../docs/development.md) · [Docker deployment](../docs/postgresql-deployment.md) |
 | Tests and evidence | [Test plan](../docs/test-plan.md) · [Verification evidence](../docs/verification-evidence.md) · [Live walkthrough](../docs/submission-guide.md) |
