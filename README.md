@@ -6,7 +6,7 @@ IndigenousCraft is a product-centered information management system that links c
 
 > **Live demo:** [IndigenousCraft on Render](https://indigenouscraft-swe573.onrender.com/). The application is deployed from `main`.
 
-**Course submission:** [Start here](docs/submission-guide.md) for the demo, verified revision, documents and open checks.
+**Course submission:** [Final deliverables](deliverables/README.md) · [Demo and verification guide](docs/submission-guide.md).
 
 ## Technology and architecture
 - **Backend:** FastAPI on Render with Neon PostgreSQL. SQLite remains available for local development.
@@ -26,6 +26,7 @@ IndigenousCraft is a product-centered information management system that links c
 - Photo uploads, chosen cover, reordering and optional caption/source.
 - Private Saved Crafts bookmarks and personal Draft/Published tabs.
 - Public creator profiles with avatar upload, editable bio and published crafts.
+- Community comments and stories on published crafts, with author controls and reporting.
 - Reports and a protected admin queue. Admins can also soft-hide a published craft directly from its detail page. Admin accounts require explicit local promotion.
 
 ## Release checks
@@ -37,7 +38,7 @@ IndigenousCraft is a product-centered information management system that links c
 
 ## How to run
 
-See [Step-by-step development guide](docs/development.md) for Windows/VS Code instructions, isolated demo seed, exact commands and test checklists.
+See the [development guide](docs/development.md) for Windows setup and [Docker deployment](docs/postgresql-deployment.md) for a containerized installation.
 
 Quick start (repository root; Python environment activated):
 
@@ -65,13 +66,11 @@ python -m pytest backend/tests -q
 ## Project management and specifications
 
 - [Use cases and diagrams](docs/craft-design.md)
-- [Requirements traceability](docs/traceability-matrix.md)
-
 - [Project management plan](docs/project-management.md)
 - [Requirements](docs/requirements.md)
 - [Data model](docs/data-model.md)
 - [User stories](docs/user-stories.md)
-- [API contract](docs/api-contract.md)
+- [Implemented API](docs/api-implemented.md)
 - [QA strategy](docs/test-plan.md)
 - [Traceability matrix](docs/traceability-matrix.md)
 - [Data integrity and deletion decisions](docs/data-integrity.md)
