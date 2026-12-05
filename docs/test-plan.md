@@ -58,13 +58,13 @@ No untested high-priority functions presented as complete. Track blockers in #22
 ## Verified draft-branch backend test evidence (28 November 2026)
 
 - The reconstructed feature-branch Python code was executed locally using `python -m pytest backend/tests -q` and **17 tests passed** after implementing stable Explore pagination.
-- GitHub Actions on PR #45 has successfully run the Python tests and Vite frontend build on several earlier heads. Verify the latest head's workflow after final edits before marking the pull request ready.
+- Earlier MVP runs are recorded in the [verification history](verification-evidence.md). For release checks see [application CI](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47375882645) and [PostgreSQL and Docker CI](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/47375882897).
 - **These results are automated checks, not a browser acceptance test or production deployment proof.** Manual frontend tests and instructor review remain open in #39 and #28.
 
 ## Current live checks
 
 - [ ] Save a chess draft and reopen it with distinct Board and Pieces selections.
 - [ ] Publish it and check the detail page signed out, including the photographed location and unverified origin.
-- [ ] Verify live SMTP password-reset delivery if configured.
+- [ ] Verify the live password-reset email with a configured sender and controlled inbox.
 
 [Issue #47](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/issues/47) · [Live demo](https://indigenouscraft-swe573.onrender.com/) · [PostgreSQL and Docker checks](https://github.com/ElSuSu/SWE573_SOFTWARE_DEVELOPMENT_PRACTICE/actions/runs/46167228501)
