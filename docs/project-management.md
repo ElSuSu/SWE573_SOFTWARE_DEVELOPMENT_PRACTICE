@@ -1,10 +1,10 @@
 # IndigenousCraft — Project Management Plan
 
-> SWE573 Software Development Practice · Updated 28 November 2026
+> SWE573 Software Development Practice · Updated 5 December 2026
 > This plan tracks verified progress. It is not proof that the application has been completed.
 
 ## Goal
-Deliver a usable cultural-crafts information management MVP with a **Python (FastAPI) backend**, React frontend and persistent storage. The exact instructor deployment restrictions and final deadline need confirmation (#17).
+Deliver a usable cultural-crafts information management MVP with a **Python (FastAPI) backend**, React frontend and persistent storage. The confirmed final deadlines appear below. The Docker runtime uses Python.
 
 ## Current scope
 
@@ -23,7 +23,7 @@ The following are **planned phases**, NOT claims that actual GitHub milestones h
 | M4 Verification & Release Prep | Tests, README, API specs, architecture, QA, licensing | Test evidence, reproducible instructions, documented limitations | #22, #23, #25, #26, #38–#41 |
 | M5 Final Delivery | Demo, final checks, instructor submission | Final checklist complete and submission confirmed | #27, #28 |
 
-**Due dates:** pending confirmation of instructor deadline; do not fabricate dates.
+**Course deadlines (İstanbul):** Milestone Review on 5 December at 23:59, code freeze on 6 December at 23:59, in-person demo on 8 December, report PDF on 11 December at 23:59, and signed bound copy on 15 December by 18:45. [Final deliverables](../deliverables/README.md) · [Course specification](https://moodle.bogazici.edu.tr/mod/page/view.php?id=1137108).
 
 ## Board policy
 - **Todo**: defined but not started. Default for newly created implementation/PM tasks.
