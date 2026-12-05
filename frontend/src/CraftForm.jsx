@@ -573,7 +573,7 @@ export default function CraftForm({ token, types, initial, onSave, onCancel, onT
       </section>
       <section className="portal-panel portal-form craft-editor-section" aria-labelledby="craft-description-heading">
         <h2 id="craft-description-heading">2. Describe the craft</h2>
-        <label>Subtype (optional)<select value={selectedSubtype?.id || (writeSubtype ? 'custom' : '')}
+        <label>Subtype (optional)<select aria-label="Subtype (optional)" value={selectedSubtype?.id || (writeSubtype ? 'custom' : '')}
           onChange={(event) => {
             const option = subtype?.options.find((item) => String(item.id) === event.target.value)
             const custom = event.target.value === 'custom' || isCustomSubtype(option?.value)
