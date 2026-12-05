@@ -6,8 +6,9 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | --- | --- | --- | --- |
 | GET | / | Public | React app on Render; welcome response in API-only local mode |
 | GET | /docs | Public | FastAPI interactive OpenAPI docs |
-| GET | /crafts | Public | Legacy hardcoded demo API |
+| GET | /crafts | Public | Deprecated hardcoded demo API. Use `/api/v1/products`. |
 | GET | /api/v1/product-types | Public | Product Types and catalog categories |
+| POST | /api/v1/product-types | Login | Create a custom Product Type in a catalog category |
 | GET | /api/v1/product-types/{type_id}/options | Public | Type-specific choices, attributes and suggested components |
 | POST | /api/v1/product-types/{type_id}/choices | Login | Add Material, Technique or Process option |
 | POST | /api/v1/product-types/{type_id}/attributes | Login | Create same-type Attribute Definition |
@@ -15,7 +16,7 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | /api/v1/catalog-colors | Public | Shared catalog color palette |
 | GET | /api/v1/products | Public | Search/filter/sort published-only products |
 | GET | /api/v1/products/{product_id} | Public | Published product details |
-| GET | /api/v1/products/{product_id}/related | Public | Same-type related products, max 6 |
+| GET | /api/v1/products/{product_id}/related | Public | Same-type related products, default 6, up to 7 for the View More check |
 | POST | /api/v1/products | Login | Save a partial draft or publish a complete craft |
 | GET | /api/v1/users/me/products | Owner | Own Draft and Published products |
 | GET | /api/v1/users/me/products/{product_id} | Owner | Own product including Draft |
@@ -25,7 +26,7 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | POST | /api/v1/auth/login | Public | Exchange credentials for expiring bearer token |
 | POST | /api/v1/auth/logout | Login | Revoke active session |
 | GET | /api/v1/auth/me | Login | Current session identity |
-| POST | /api/v1/auth/password-reset/request | Public | SMTP-configured one-time reset email |
+| POST | /api/v1/auth/password-reset/request | Public | One-time reset email through the configured HTTPS or SMTP transport |
 | POST | /api/v1/auth/password-reset/confirm | Reset token | Change password, revoke sessions |
 | POST | /api/v1/images | Login | JPG/PNG/WebP/HEIC upload, up to 25 MB input and 5 MB stored |
 | GET | /media/{filename} | Public | Serve uploaded photo |
@@ -35,11 +36,17 @@ Base URL: `https://indigenouscraft-swe573.onrender.com`. [OpenAPI UI](https://in
 | GET | /api/v1/users/me | Login | Own profile including email |
 | PATCH | /api/v1/users/me | Login | Update bio/avatar |
 | GET | /api/v1/users/{user_id} | Public | Public profile with published crafts, no email |
-| POST | /api/v1/moderation/reports | Login | Report a published craft or active option |
+| GET | /api/v1/products/{product_id}/contributions | Public | Paginated comments and community stories |
+| POST | /api/v1/products/{product_id}/contributions | Login | Add a comment or story to a published craft |
+| PUT | /api/v1/products/{product_id}/contributions/{contribution_id} | Author | Edit an active contribution |
+| DELETE | /api/v1/products/{product_id}/contributions/{contribution_id} | Author | Soft-hide the author's contribution |
+| POST | /api/v1/moderation/reports | Login | Report published craft content, a contribution or an active option |
 | GET | /api/v1/moderation/reports | Admin | List reports |
 | GET | /api/v1/moderation/summary | Admin | Moderation and account counts |
 | POST | /api/v1/moderation/reports/{report_id}/resolve | Admin | Dismiss report or hide target |
 | POST | /api/v1/moderation/products/{product_id}/hide | Admin | Soft-hide a published craft directly. Returns 204 on success. |
+
+For authenticated write examples and JSON responses, see the [final API scenarios](../deliverables/api-scenarios.md).
 
 ## Filtering examples
 
@@ -61,7 +68,7 @@ GET /api/v1/products?material=Wool&technique=Weaving&sort=newest&limit=20&offset
 
 ## Operational limits
 
-- Password-reset email requires SMTP configuration and a live delivery test.
+- Password-reset email requires a configured Resend sender or SMTP server. Live delivery verification remains open.
 - The upload route validates MIME, signature, size and image decoding. Uploaded images are served by URL. Media URLs can be accessed directly if known, including for an unpublished record.
 - Product-origin search and map preview use Nominatim and OpenStreetMap. Upload ownership and orphan-file cleanup remain areas for review.
 
