@@ -41,3 +41,39 @@ def public_profile(user_id:int,db:Annotated[Database,Depends(get_db)]):
                            WHERE p.owner_id=? AND p.status='published' AND p.is_deleted=0
                            ORDER BY p.id DESC''',(user_id,)).fetchall()
     return {**dict(user),'products':[serialize_product(product,db) for product in products]}
+
+
+@router.get('/{user_id}/follow')
+def follow_status(user_id: int, user: Annotated[dict, Depends(current_user)],
+                  db: Annotated[Database, Depends(get_db)]):
+    row = db.execute(
+        'SELECT 1 FROM user_follows WHERE follower_id=? AND followed_id=?',
+        (user['id'], user_id),
+    ).fetchone()
+    return {'following': row is not None}
+
+
+@router.put('/{user_id}/follow')
+def follow_user(user_id: int, user: Annotated[dict, Depends(current_user)],
+                db: Annotated[Database, Depends(get_db)]):
+    if user_id == user['id']:
+        raise HTTPException(400, 'You cannot follow yourself')
+    if not db.execute('SELECT 1 FROM users WHERE id=?', (user_id,)).fetchone():
+        raise HTTPException(404, 'User not found')
+    db.execute(
+        'INSERT INTO user_follows (follower_id, followed_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        (user['id'], user_id),
+    )
+    db.commit()
+    return {'following': True}
+
+
+@router.delete('/{user_id}/follow')
+def unfollow_user(user_id: int, user: Annotated[dict, Depends(current_user)],
+                  db: Annotated[Database, Depends(get_db)]):
+    db.execute(
+        'DELETE FROM user_follows WHERE follower_id=? AND followed_id=?',
+        (user['id'], user_id),
+    )
+    db.commit()
+    return {'following': False}

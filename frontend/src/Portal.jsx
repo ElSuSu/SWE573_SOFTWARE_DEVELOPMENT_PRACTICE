@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from './api'
 import CraftContributions from './CraftContributions'
 import AuthPanel from './AuthPanel'
+import FollowButton from './FollowButton'
 import CraftForm from './CraftForm'
 import ModerationPanel from './ModerationPanel'
 import './App.css'
@@ -410,6 +411,9 @@ export default function Portal() {
           <h1>@{publicProfile.username}</h1>
           {publicProfile.bio && <p>{publicProfile.bio}</p>}
         </div>
+        {(!token || (user && user.id !== publicProfile.id)) && <FollowButton
+          key={publicProfile.id + ':' + Boolean(token)} profileId={publicProfile.id} token={token}
+          onLogin={() => { setAuthMode('login'); setShowAuth(true) }} />}
         {user?.id === publicProfile.id && <button type="button" className="portal-outline"
           aria-expanded={editingProfile} onClick={editProfile} disabled={editingProfile}>Edit profile</button>}
       </div>
